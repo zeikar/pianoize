@@ -1,8 +1,8 @@
-"""Whether a score is playable by an intermediate-to-advanced pianist, hand by hand, and whether
-its accompaniment fits the score's own chords. It checks the notes the build plays, and lists the
-vocal notes the top of its right hand leaves out. A full arrangement, written for listening, has
-no limits on the hands: only a key struck twice or in both hands, the melody on top and the
-harmony are checked."""
+"""Whether a score is playable by an advanced pianist, or with tighter limits by an intermediate
+one, hand by hand, and whether its accompaniment fits the score's own chords. It checks the notes
+the build plays, and lists the vocal notes the top of its right hand leaves out. A full
+arrangement, written for listening, has no limits on the hands: only a key struck twice or in
+both hands, the melody on top and the harmony are checked."""
 
 from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
@@ -25,15 +25,28 @@ from .bars import Meter, halves, nearest, where
 from .melody import pitch_name
 from .notes import seconds_at, tick_in
 
-NOTES_PER_HAND = 7
-SPAN_MAX = 19  # semitones, a twelfth: a wider span is flagged
-SPAN_WIDE = 16  # a tenth: a wider span is listed, not flagged
-JUMPS = ((19, 0.2), (26, 0.36))  # (semitones, seconds): a shift this wide in less time is flagged
-JUMP_MAX = 36  # three octaves: a wider shift is flagged at any speed
+
+@dataclass(frozen=True)
+class Limits:
+    """The limits on one hand."""
+
+    notes: int  # more keys held at an attack are flagged
+    span_max: int  # semitones: a wider span is flagged
+    span_wide: int  # semitones: a wider span is listed, not flagged
+    jumps: tuple[tuple[int, float], ...]  # (semitones, seconds): this wide in less time is flagged
+    jump_max: int  # semitones: a wider shift is flagged at any speed
+    repeat: float | None  # seconds: a key struck again in one hand sooner is flagged; None: never
+
+
+# An advanced player: 7 keys, a twelfth flagged and a tenth listed, jumps up to three octaves.
+PLAYABLE = Limits(7, 19, 16, ((19, 0.2), (26, 0.36)), 36, None)
+# An intermediate player, about ABRSM grade 3 to 5: 4 keys, an octave flagged and a minor seventh
+# listed, jumps up to two octaves, and no key restruck within 150 ms.
+INTERMEDIATE = Limits(4, 12, 10, ((12, 0.25), (17, 0.5)), 24, 0.15)
 SUNG_MIN = 0.080  # seconds: a shorter vocal note is a sliver of the transcription, never listed
 SUNG_NEAR = 0.070  # seconds: a top right-hand note of its pitch class starting this near plays it
 
-RULES = ("notes", "span", "jump", "crossing", "melody", "harmony")
+RULES = ("notes", "span", "jump", "repeat", "crossing", "melody", "harmony")
 
 
 @dataclass(frozen=True)
@@ -42,7 +55,7 @@ class Finding:
     tick: int
     hand: str  # RH | LH
     detail: str
-    flagged: bool  # False for a span listed only: over SPAN_WIDE but not over SPAN_MAX
+    flagged: bool  # False for a span listed only: over span_wide but not over span_max
 
 
 def _attacks(notes: list[ScoreNote]) -> Iterator[tuple[int, list[ScoreNote], list[ScoreNote]]]:
@@ -61,16 +74,18 @@ def _hand(
     tempos: list[tuple[int, float, int]],
     ticks_per_beat: int,
     full: bool,
+    limits: Limits,
 ) -> list[Finding]:
-    """The notes, span and jump findings at each of one hand's attacks; in a full arrangement
-    only a pitch struck twice."""
+    """The notes, span, jump and repeat findings at each of one hand's attacks, within the
+    limits given; in a full arrangement only a pitch struck twice."""
     findings = []
     previous = None  # (seconds, centre) of the hand's previous attack
+    struck_at: dict[int, float] = {}  # each key's last attack in this hand, in seconds
     for tick, struck, held in _attacks(played):
         pitches = sorted(note.pitch for note in struck)
         # Keys, not notes: a pitch struck twice is flagged on its own below.
         keys = sorted({note.pitch for note in held})
-        if not full and len(keys) > NOTES_PER_HAND:
+        if not full and len(keys) > limits.notes:
             names = " ".join(pitch_name(key) for key in keys)
             findings.append(Finding("notes", tick, hand, f"{len(keys)} held: {names}", True))
         for doubled in sorted({pitch for pitch in pitches if pitches.count(pitch) > 1}):
@@ -79,36 +94,53 @@ def _hand(
         if full:
             continue
         span = keys[-1] - keys[0]
-        if span > SPAN_WIDE:
+        if span > limits.span_wide:
             detail = f"{span} semitones, {pitch_name(keys[0])} to {pitch_name(keys[-1])}"
-            findings.append(Finding("span", tick, hand, detail, span > SPAN_MAX))
+            findings.append(Finding("span", tick, hand, detail, span > limits.span_max))
         seconds = seconds_at(tempos, ticks_per_beat, tick)
         centre = (pitches[0] + pitches[-1]) / 2
         if previous is not None:
             gap, shift = seconds - previous[0], abs(centre - previous[1])
-            if shift > JUMP_MAX or any(shift >= wide and gap < fast for wide, fast in JUMPS):
+            fast = any(shift >= wide and gap < limit for wide, limit in limits.jumps)
+            if shift > limits.jump_max or fast:
                 detail = f"{shift:g} semitones in {gap * 1000:.0f} ms"
                 findings.append(Finding("jump", tick, hand, detail, True))
         previous = seconds, centre
+        if limits.repeat is not None:
+            for pitch in sorted(set(pitches)):
+                last = struck_at.get(pitch)
+                if last is not None and seconds - last < limits.repeat:
+                    detail = f"{pitch_name(pitch)} again in {(seconds - last) * 1000:.0f} ms"
+                    findings.append(Finding("repeat", tick, hand, detail, True))
+                struck_at[pitch] = seconds
     return findings
 
 
 def check(
-    score: Score, meter: Meter, tempo_map: list[tuple[int, float, int]], full: bool = False
+    score: Score,
+    meter: Meter,
+    tempo_map: list[tuple[int, float, int]],
+    full: bool = False,
+    intermediate: bool = False,
 ) -> list[Finding]:
     """The findings on the notes the build plays, timed by the cover's tempo map
     (notes.tempo_map). A pitch struck twice in one hand at one tick is flagged: the build would
-    cut the first strike to a sliver whose note-off releases the key. A full arrangement skips
-    the keys held, the span, the jumps and the crossing, and flags instead a key struck while
-    both hands hold it and the melody under a note of either hand. A score without notes raises
+    cut the first strike to a sliver whose note-off releases the key. The hands are held to
+    PLAYABLE's limits, or with intermediate to INTERMEDIATE's, which also flag a key struck again
+    too soon. A full arrangement skips the keys held, the span, the jumps and the crossing, and
+    flags instead a key struck while both hands hold it and the melody under a note of either
+    hand; full and intermediate exclude each other, a ValueError. A score without notes raises
     ArrangementError, as the build does, rather than reading clean."""
+    if full and intermediate:
+        raise ValueError("full and intermediate exclude each other")
+    limits = INTERMEDIATE if intermediate else PLAYABLE
     built = separate_restrikes(notes_of(score, meter), meter)
     if not built:
         raise ArrangementError("the score has no notes")
     findings = []
     for hand in ("RH", "LH"):
         played = [note for note in built if note.hand == hand]
-        findings += _hand(played, hand, tempo_map, meter.ticks_per_beat, full)
+        findings += _hand(played, hand, tempo_map, meter.ticks_per_beat, full, limits)
     reported = set()  # a held melody note under the same top note is reported once
     for tick, struck, held in _attacks(built):
         right = [note.pitch for note in held if note.hand == "RH"]

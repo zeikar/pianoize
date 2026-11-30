@@ -20,12 +20,13 @@ def checked(tick_midi, write_score):
     """The findings for a score of `format 1` and the lines given, on an eight-bar 4/4 cover
     with the tempos given."""
 
-    def run(*lines, tempos=None, full=False):
+    def run(*lines, tempos=None, full=False, intermediate=False):
         cover = tick_midi([(0, 1920 * 8, 60, 80)], tempos=tempos)
         found = meter(cover)
         assert found == METER
         text = write_score(*lines).read_text(encoding="utf-8")
-        return check(parse(text, found.sixteenths_per_bar), found, tempo_map(cover), full=full)
+        score = parse(text, found.sixteenths_per_bar)
+        return check(score, found, tempo_map(cover), full=full, intermediate=intermediate)
 
     return run
 
@@ -275,6 +276,100 @@ def test_a_full_arrangement_keeps_the_tune_on_top_and_a_key_in_one_hand(
 )
 def test_a_full_arrangement_still_checks_a_double_strike_the_melody_and_the_harmony(checked, lines):
     findings = checked(*lines, full=True)
+    assert findings
+    assert summary(findings) == summary(checked(*lines))
+
+
+@pytest.mark.parametrize(
+    ("right", "found"),
+    [
+        ("0:C4+D4+E4+F4+G4:4", [("notes", 0, "RH", True)]),  # 5 keys
+        ("0:C4+D4+E4+F4:4", []),  # 4
+    ],
+)
+def test_intermediate_flags_more_than_four_keys_in_a_hand(checked, right, found):
+    assert summary(checked("bar 1 | N.C.", f"  R {right}", intermediate=True)) == found
+
+
+@pytest.mark.parametrize(
+    ("left", "found"),
+    [
+        ("0:C3+C#4:4", [("span", 0, "LH", True)]),  # 13
+        ("0:C3+C4:4", [("span", 0, "LH", False)]),  # 12: listed
+        ("0:C3+B3:4", [("span", 0, "LH", False)]),  # 11: listed
+        ("0:C3+A#3:4", []),  # 10
+    ],
+)
+def test_intermediate_flags_a_span_over_an_octave_and_lists_over_a_minor_seventh(
+    checked, left, found
+):
+    assert summary(checked("bar 1 | N.C.", f"  L {left}", intermediate=True)) == found
+
+
+@pytest.mark.parametrize(
+    ("lines", "found"),
+    [
+        # At 120 bpm a sixteenth is 125 ms.
+        (("bar 1 | N.C.", "  L 0:C3:1 1:C4:1"), [("jump", 120, "LH", True)]),  # 12 in 125 ms
+        (("bar 1 | N.C.", "  L 0:C3:1 1:B3:1"), []),  # 11 in 125 ms
+        (("bar 1 | N.C.", "  L 0:C3:2 2:F4:2"), [("jump", 240, "LH", True)]),  # 17 in 250 ms
+        (("bar 1 | N.C.", "  L 0:C3:2 2:E4:2"), []),  # 16 in 250 ms
+        # 25 semitones, then 24, a bar apart: 2 s.
+        (
+            ("bar 1 | N.C.", "  L 0:C2:4", "bar 2 | N.C.", "  L 0:C#4:4"),
+            [("jump", 1920, "LH", True)],
+        ),
+        (("bar 1 | N.C.", "  L 0:C2:4", "bar 2 | N.C.", "  L 0:C4:4"), []),
+    ],
+)
+def test_intermediate_jumps_are_tighter(checked, lines, found):
+    assert summary(checked(*lines, intermediate=True)) == found
+
+
+@pytest.mark.parametrize(
+    ("lines", "found"),
+    [
+        (("  L 0:C3:1 1:C3:1",), [("repeat", 120, "LH", True)]),  # 125 ms
+        (("  L 0:C3:1 1:C3~:1",), [("repeat", 120, "LH", True)]),  # a passing tone is a key
+        (("  L 0:C3:2 2:C3:2",), []),  # 250 ms
+        (("  R 0:C4:1", "  L 1:C4:1"), []),  # two hands: no repeat
+    ],
+)
+def test_intermediate_flags_a_key_restruck_in_one_hand_within_150_ms(checked, lines, found):
+    assert summary(checked("bar 1 | N.C.", *lines, intermediate=True)) == found
+
+
+def test_a_repeat_names_its_key_and_gap(checked):
+    [finding] = checked("bar 1 | N.C.", "  L 0:C3:1 1:C3:1", intermediate=True)
+    assert finding.detail == "C3 again in 125 ms"
+
+
+def test_a_restrike_the_build_cuts_is_a_repeat_from_the_restrike(checked):
+    # Written to sound until 8, the first C3 is cut at the restrike at 1: 125 ms between them.
+    findings = checked("bar 1 | N.C.", "  L 0:C3:8 1:C3:1", intermediate=True)
+    assert summary(findings) == [("repeat", 120, "LH", True)]
+
+
+def test_the_playable_check_has_no_repeat_rule(checked):
+    assert checked("bar 1 | N.C.", "  L 0:C3:1 1:C3:1") == []
+
+
+def test_intermediate_and_full_together_raise(checked):
+    with pytest.raises(ValueError):
+        checked("bar 1 | C", "  L 0:C3:4", full=True, intermediate=True)
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        ("bar 1 | C", "  M 0:C5:4", "  R 0:E4+G4+C5:4"),  # C5 struck twice
+        ("bar 1 | C", "  M 0:E5:4", "  R 0:G5:4"),  # the melody under G5
+        ("bar 1 | C", "  L 0:F3:4"),  # F3 off the chord
+        ("bar 1 | N.C.", "  R 0:C4+G4:8", "  L 4:C4:4"),  # crossed hands
+    ],
+)
+def test_intermediate_still_checks_crossing_melody_and_harmony(checked, lines):
+    findings = checked(*lines, intermediate=True)
     assert findings
     assert summary(findings) == summary(checked(*lines))
 
