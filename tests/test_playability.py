@@ -339,6 +339,13 @@ def test_intermediate_flags_a_key_restruck_in_one_hand_within_150_ms(checked, li
     assert summary(checked("bar 1 | N.C.", *lines, intermediate=True)) == found
 
 
+def test_a_repeat_exactly_150_ms_apart_is_clean(checked):
+    # At 100 bpm a sixteenth is 150 ms: every restrike sits exactly at the limit, which float
+    # seconds must not push under it.
+    left = " ".join(f"{position}:C3:1" for position in range(16))
+    assert checked("bar 1 | N.C.", f"  L {left}", tempos=[(0, 100)], intermediate=True) == []
+
+
 def test_a_repeat_names_its_key_and_gap(checked):
     [finding] = checked("bar 1 | N.C.", "  L 0:C3:1 1:C3:1", intermediate=True)
     assert finding.detail == "C3 again in 125 ms"

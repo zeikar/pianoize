@@ -40,6 +40,7 @@ Step 1 of the workflow: `pianoize regrid '<cover>' -o '<out>/cover.regrid.mid'`.
 How far the groove and the copied notes hold depends on your left-hand file:
 
 - **With `left-hand-cover.md`** they hold as written: the cover's accompaniment is the texture.
+- **With `left-hand-intermediate.md`** the groove's rhythm holds, its voicings thinned to that file's figures, and a copied moment is thinned to the intermediate limits, at most four keys a hand within an octave.
 - **With `left-hand-band-layers.md`** the cover is evidence, not the texture. The band's parts take the place of its accompaniment wherever the band plays. Its notes still help decide the chords and a hit's timing, and are copied only where the band's transcription is silent or wrong. Where the groove and the copy say otherwise, they give way to the band, and a copied moment is not thinned for a hand, since neither hand has limits.
 
 ## Compare with the band

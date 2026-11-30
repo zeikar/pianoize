@@ -109,7 +109,8 @@ def _hand(
         if limits.repeat is not None:
             for pitch in sorted(set(pitches)):
                 last = struck_at.get(pitch)
-                if last is not None and seconds - last < limits.repeat:
+                # Under the limit by more than float noise: a gap of exactly 150 ms is clean.
+                if last is not None and seconds - last < limits.repeat - 1e-9:
                     detail = f"{pitch_name(pitch)} again in {(seconds - last) * 1000:.0f} ms"
                     findings.append(Finding("repeat", tick, hand, detail, True))
                 struck_at[pitch] = seconds

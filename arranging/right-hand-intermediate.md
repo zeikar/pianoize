@@ -6,7 +6,7 @@ The dump runs without `--every-note`. The check runs with `--intermediate`, and 
 
 ## The melody and what sits under it
 
-- **The melody is the top right-hand note,** one `M` note at a time, nothing on `R` above it while it sounds, in the octave your front end gives. It is the song's melody: never rewritten, replaced or embellished.
+- **The melody is the top right-hand note,** one `M` note at a time, nothing on `R` above it while it sounds, in the octave your front end gives. It is the song's melody: its pitches and contour are never rewritten, replaced or embellished.
 - **Under it, at most one or two notes on `R`,** chord tones within about a sixth below the melody, struck with a melody note on a strong beat or held under a long one. Many melody notes need nothing under them.
 - **No octave doubling of a running melody.** Double a long note, a chorus's peak or a hit, now and then, where the hand is still.
 - **Keep the hand in one position** through a phrase: notes under the melody that its fingers reach from where they are, not a new shape on every note.
@@ -15,6 +15,7 @@ The dump runs without `--every-note`. The check runs with `--intermediate`, and 
 
 - **From the band, only what the song is known by and the hand can carry:** a signature riff or fill in the voice's gaps, written as `M` where no one sings ("Where no one sings" in `arranging-rules.md`). No backing-vocal line, counterline or band layer on `R`: this overrides "Take from the band" in `arranging-rules.md`.
 - **Fast ornaments, runs and repeated notes go to their main notes.** A run becomes its first and last notes or the beat's note; a grace note goes unless it is the hook; a note the band repeats fast is held, or struck once a beat.
+- **A melody's fast repeats on one pitch,** syllables sung on one note faster than the `repeat` limit, are merged into one held note, or struck once a beat. Its pitches stay; record each merged place under "Melody left out" in `notes.md`, since the check's vocal-notes list names the syllables merged.
 - **Every note has a purpose.** Fullness comes from register and the left hand, not from notes added to sound sophisticated. When in doubt, take the simpler playable choice.
 - **A chorus may be a little fuller than a verse** ("One velocity" in `arranging-rules.md`): one more note under the melody on its strong beats, still within the limits.
 
