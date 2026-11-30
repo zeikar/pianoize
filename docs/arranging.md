@@ -177,11 +177,13 @@ length: 8.5 s
 
 ## Checking
 
-`pianoize check-arrangement SCORE.txt --cover COVER.mid [--melody MELODY.mid] [--source SOURCE.mid [--piano-track NAME] [--bass-track NAME]] [--full]` checks the notes the build plays: the score read on the cover's meter, with restrikes cut as the build cuts them. It writes no file. The pedal and the tail are left out, so a note lasts from its onset to its end as written. Jumps are timed in seconds on the cover's tempo map. The limits are for an advanced player ([decision](decisions.md#playable-arrangements)).
+`pianoize check-arrangement SCORE.txt --cover COVER.mid [--melody MELODY.mid] [--source SOURCE.mid [--piano-track NAME] [--bass-track NAME]] [--full | --intermediate]` checks the notes the build plays: the score read on the cover's meter, with restrikes cut as the build cuts them. It writes no file. The pedal and the tail are left out, so a note lasts from its onset to its end as written. Jumps are timed in seconds on the cover's tempo map. The limits in the table are for an advanced player; `--intermediate` tightens them for an intermediate one, about ABRSM grade 3 to 5 ([decision](decisions.md#playable-arrangements)).
 
 With `--full`, for a full arrangement, written for listening rather than playing, the limits on the hands are dropped: no `N held`, `span`, `jump` or `crossing` finding. A pitch struck twice in one hand and the `harmony` rule are checked as always. Since the hands may now cross, two rules reach over both:
 - `notes` also flags a key struck while both hands hold it, `C4 in both hands`, on `LH`;
 - `melody` flags an `M` note under the highest note held in either hand, not only in the right.
+
+With `--intermediate`, for an intermediate arrangement, the hands are held to tighter limits: `notes` flags more than 4 keys held in one hand; `span` flags more than 12 semitones, an octave, and lists 11 and 12; `jump` flags a shift of 12 semitones or more in under 0.25 s, 17 or more in under 0.5 s, or more than 24 at any speed. It also checks `repeat`, which no other mode checks. `crossing`, `melody`, `harmony` and a pitch struck twice are checked as without it. `--full` and `--intermediate` exclude each other: both given is a usage error.
 
 A hand's attack is a tick where it strikes a note. A note is held at an attack when it was struck at or before it and is not yet released; a note released at that tick is not held. A key is a pitch, however many notes sound on it.
 
@@ -190,6 +192,7 @@ A hand's attack is a tick where it strikes a note. A note is held at an attack w
 | `notes` | at an attack of one hand, more than 7 keys held in it; or one pitch struck twice in one hand at one tick, such as an `M` note doubled on `R` | `8 held: C4 D4 E4 F4 G4 A4 B4 C5`, `C5 struck twice` |
 | `span` | at an attack of one hand, its held keys spanning more than 19 semitones, a perfect twelfth. 17 to 19, wider than a major tenth, is listed, not flagged | `20 semitones, C3 to G#4` |
 | `jump` | the centre of a hand's attack, halfway between its lowest and highest struck notes, moving from the hand's previous attack by 19 semitones or more in under 0.2 s, by 26 or more in under 0.36 s, or by more than 36 at any speed | `19 semitones in 100 ms` |
+| `repeat` | with `--intermediate` only: one key struck again in one hand less than 0.15 s after its previous attack in that hand | `C3 again in 125 ms` |
 | `crossing` | at any attack, the left hand's highest held note at or above the right hand's lowest | `top C4 at or above RH bottom C4` |
 | `melody` | an `M` note below the highest right-hand note held at any attack while it sounds, another `M` note included | `E4 under G4` |
 | `harmony` | an `R` or `L` note not marked `~` whose pitch class is not among its [chord](#chords)'s tones at its onset. `M` notes are never checked, and nothing under `N.C.` | `L F3 over C` |

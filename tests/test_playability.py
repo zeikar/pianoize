@@ -514,6 +514,34 @@ def test_cli_checks_a_full_arrangement_with_full(tmp_path, tick_midi, write_scor
     assert result.stdout == "clean\n"
 
 
+def test_cli_checks_an_intermediate_arrangement_with_intermediate(tmp_path, tick_midi, write_score):
+    score = write_score("bar 1 | N.C.", "  R 0:C4+D4+E4+F4+G4:4")
+    cover = _cover_file(tmp_path, tick_midi)
+    assert _check_cli(score, cover).exit_code == 0
+    result = _check_cli(score, cover, "--intermediate")
+    assert result.exit_code == 1
+    assert result.stdout == (
+        "notes: 1 (1 flagged)\n  bar 1 pos 0  RH  notes  5 held: C4 D4 E4 F4 G4\nproblems: 1\n"
+    )
+
+
+def test_cli_lists_an_intermediate_span_and_stays_clean(tmp_path, tick_midi, write_score):
+    score = write_score("bar 1 | N.C.", "  L 0:C3+C4:4")
+    result = _check_cli(score, _cover_file(tmp_path, tick_midi), "--intermediate")
+    assert result.exit_code == 0, result.output
+    assert result.stdout == (
+        "span: 1 (0 flagged)\n"
+        "  bar 1 pos 0  LH  span  12 semitones, C3 to C4 (listed, not flagged)\n"
+        "clean\n"
+    )
+
+
+def test_cli_refuses_full_with_intermediate(tmp_path, tick_midi, write_score):
+    score = write_score("bar 1 | C", "  L 0:C3:4")
+    result = _check_cli(score, _cover_file(tmp_path, tick_midi), "--full", "--intermediate")
+    assert result.exit_code == 2
+
+
 @pytest.mark.parametrize(
     ("lines", "ticks_per_beat", "message"),
     [
