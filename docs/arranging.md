@@ -409,23 +409,28 @@ The rest is in rule files the skills share, in `arranging/`: `SKILL.md` points t
 - `front-end-cover.md`: the cover regridded, its notes, the melody off it, and the comparison with the band.
 - `front-end-transcription.md`: the clean room, the grid [`build-grid`](#building-the-grid-from-a-transcription) makes and its regrid, and the dump and the melody without a cover.
 - `right-hand-playable.md`: the right hand within the check's limits.
+- `right-hand-intermediate.md`: the right hand for an intermediate pianist, the melody with at most one or two notes under it, checked with `--intermediate`.
 - `right-hand-full.md`: the right hand for listening, every band part in its register, dumped with `--every-note` and checked with `--full`; it holds the layering rules a full left hand follows too.
 - `left-hand-cover.md`: the left hand from the cover's accompaniment, with the band's parts taken back, within the check's limits.
 - `left-hand-band-layers.md`: the left hand for listening, the band's bass and the parts below middle C.
 - `left-hand-accompaniment.md`: the left hand as a pianist's accompaniment, a low bass and a short chord, within the check's limits whatever the right hand is.
 - `left-hand-patterns.md`: the rhythms `left-hand-accompaniment.md` chooses from, a pattern for each section, by what its drums, strum and bass play, within the density the song has reached.
+- `left-hand-intermediate.md`: the left hand for an intermediate pianist, one simple figure per section, a broken chord, an Alberti bass or a bass with a two-note chord, within the intermediate limits.
 
 The prompt combines one front end with one right hand and one left hand, as the skill's combination says, chosen by its mode where it has modes ([decision](decisions.md#playable-arrangements)):
 
 | skill | default for | front end | right hand | left hand | check |
 | --- | --- | --- | --- | --- | --- |
-| `arrange-vocal` | a sung song | `front-end-transcription.md` | `right-hand-full.md` | `left-hand-accompaniment.md` | `--full` until clean, then once without it for the left hand |
+| `arrange-vocal`, standard (default) | a sung song | `front-end-transcription.md` | `right-hand-full.md` | `left-hand-accompaniment.md` | `--full` until clean, then once without it for the left hand |
+| `arrange-vocal`, intermediate | | `front-end-transcription.md` | `right-hand-intermediate.md` | `left-hand-intermediate.md` | `--intermediate` |
 | `arrange-transcription`, full (default) | an instrumental | `front-end-transcription.md` | `right-hand-full.md` | `left-hand-band-layers.md` | `--full` |
 | `arrange-transcription`, playable | | `front-end-transcription.md` | `right-hand-playable.md` | `left-hand-accompaniment.md` | without `--full` |
+| `arrange-transcription`, intermediate | | `front-end-transcription.md` | `right-hand-intermediate.md` | `left-hand-intermediate.md` | `--intermediate` |
 | `arrange-cover`, playable (default) | on request | `front-end-cover.md` | `right-hand-playable.md` | `left-hand-cover.md` | without `--full` |
 | `arrange-cover`, full | | `front-end-cover.md` | `right-hand-full.md` | `left-hand-band-layers.md` | `--full` |
+| `arrange-cover`, intermediate | | `front-end-cover.md` | `right-hand-intermediate.md` | `left-hand-intermediate.md` | `--intermediate` |
 
-`arrange-vocal` is the default for a sung song ([decision](decisions.md#the-vocal-arrangement)), clean-room like `arrange-transcription`, the default for an instrumental ([decision](decisions.md#the-transcription-only-arrangement)). `arrange-vocal` has one combination and no mode: the check runs with `--full` until it prints `clean`, then once more without `--full` for the left hand, which must flag nothing on `LH`. `arrange-cover` runs when the user asks for the cover. `arrange-transcription` and `arrange-cover` each write their default mode unless the user asks for the other.
+`arrange-vocal` is the default for a sung song ([decision](decisions.md#the-vocal-arrangement)), clean-room like `arrange-transcription`, the default for an instrumental ([decision](decisions.md#the-transcription-only-arrangement)). In `arrange-vocal`'s default mode, `standard`, the check runs with `--full` until it prints `clean`, then once more without `--full` for the left hand, which must flag nothing on `LH`. `arrange-cover` runs when the user asks for the cover. Each skill writes its default mode unless the user asks for another, and its `intermediate` mode when the user asks for an intermediate or easier arrangement: both hands checked with `--intermediate`.
 
 The inputs come from `pianoize prepare` ([docs/preparing.md](preparing.md)). On an instrumental, which has no `melody.mid` unless `prepare` was given `--melody-track`, `dump-bars` and `check-arrangement` run without `--melody`, and the dump's `V` lines are all empty.
 

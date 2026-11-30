@@ -38,6 +38,8 @@ RELATIVE = re.compile(r"`(\.\./[^`\s]+\.md)`")
 SHARED = ROOT / "arranging"
 PROMPT_FILE = re.compile(r"<root>/arranging/([\w-]+\.md)")
 BARE = re.compile(r"`([a-z-]+\.md)`")
+# The hands of the intermediate mode, every arranging skill's last.
+INTERMEDIATE = ("right-hand-intermediate.md", "left-hand-intermediate.md")
 # Each arranging skill's front end, and its modes' right- and left-hand files, the default first.
 # A skill without modes has one combination, under None, whose hands its prompt names.
 COMBINATIONS = {
@@ -46,6 +48,7 @@ COMBINATIONS = {
         {
             "playable": ("right-hand-playable.md", "left-hand-cover.md"),
             "full": ("right-hand-full.md", "left-hand-band-layers.md"),
+            "intermediate": INTERMEDIATE,
         },
     ),
     "arrange-transcription": (
@@ -53,11 +56,15 @@ COMBINATIONS = {
         {
             "full": ("right-hand-full.md", "left-hand-band-layers.md"),
             "playable": ("right-hand-playable.md", "left-hand-accompaniment.md"),
+            "intermediate": INTERMEDIATE,
         },
     ),
     "arrange-vocal": (
         "front-end-transcription.md",
-        {None: ("right-hand-full.md", "left-hand-accompaniment.md")},
+        {
+            "standard": ("right-hand-full.md", "left-hand-accompaniment.md"),
+            "intermediate": INTERMEDIATE,
+        },
     ),
 }
 # A front end or a hand file, wherever a skill names it.
