@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FORMAT_VERSION, load, phase, pressed, noteRects } from "../roll.js";
+import { FORMAT_VERSION, load, noteRects, pressed, titleOpacity } from "../roll.js";
 import { keyLayout } from "../keyboard.js";
 import { style } from "../style.js";
 
@@ -27,13 +27,13 @@ test("load rejects a missing notes array and a pitch off the keys", () => {
   }
 });
 
-test("phase at each boundary", () => {
-  const tl = { music_start: 6, music_end: 20, end: 26 };
-  assert.equal(phase(0, tl, FALL), "title");
-  assert.equal(phase(2.99, tl, FALL), "title");
-  assert.equal(phase(3, tl, FALL), "roll");
-  assert.equal(phase(19.99, tl, FALL), "roll");
-  assert.equal(phase(20, tl, FALL), "credits");
+test("the title is whole until its fade, half gone midway, and gone as the music starts", () => {
+  const opacity = (t) => titleOpacity(t, { music_start: 3 }, 0.5);
+  assert.equal(opacity(0), 1);
+  assert.equal(opacity(2.5), 1);
+  assert.equal(opacity(2.75), 0.5);
+  assert.equal(opacity(3), 0);
+  assert.equal(opacity(20), 0);
 });
 
 test("pressed with one note and after its end", () => {

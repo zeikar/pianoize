@@ -40,7 +40,8 @@ The melody comes with it, on every path. tsumugi-piano-cover is conditioned on t
 | Salamander Grand Piano V3, SF2 | CC BY 3.0, Alexander Holm, [FreePats](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html) | 2026-10-09, downloaded | `SalamanderGrandPiano-SF2-V3+20200602.tar.xz`, SHA-256 `15edb061d7ba60d58332f72dba8f8ce40988048cc703f935e6320f37d650e213` |
 | FluidSynth | LGPL-2.1 ([repository](https://github.com/FluidSynth/fluidsynth)) | 2026-10-09, installed | none: Homebrew's `fluid-synth`, 2.6.1 when installed |
 | playwright-core | Apache-2.0, with no dependencies | 2026-10-12 | 1.64.0, in `viewer/package.json` |
-| the Pages workflow's actions | MIT: actions/checkout v7.0.1, actions/configure-pages v6.0.0, actions/upload-pages-artifact v5.0.0 and actions/deploy-pages v5.0.1, each the latest release on GitHub. They run in GitHub's CI and are not in the repository or a dependency of it | 2026-10-14 | their major tags, in `.github/workflows/pages.yml` |
+| astral-sh/setup-uv, in the tests workflow | MIT (GitHub's license API), v10.4.1, the latest release. It runs in GitHub's CI and is not in the repository or a dependency of it | 2026-12-03 | its commit, in `.github/workflows/tests.yml`; it publishes no major tag past v7 |
+| the Pages workflow's actions | MIT: actions/checkout v7.0.1, actions/configure-pages v6.0.0, actions/upload-pages-artifact v5.0.0 and actions/deploy-pages v5.0.1, each the latest release on GitHub. They run in GitHub's CI and are not in the repository or a dependency of it | 2026-10-14 | their major tags, in `.github/workflows/pages.yml`; `tests.yml` uses checkout too |
 
 **tsumugi's checkpoints**, which setup checks on every run (`TSUMUGI_CHECKPOINTS` and `STEM_SPLITTER_CHECKPOINTS` in `src/pianoize/tsumugi.py`), by their SHA-256:
 

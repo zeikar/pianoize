@@ -114,6 +114,8 @@ uv run ruff check . && uv run ruff format --check .
 (cd viewer && npm ci && npm test)
 ```
 
+`.github/workflows/tests.yml` runs `pytest` and the viewer's `npm test` on every push to `main` and every pull request. The tests that need Chrome on macOS, FluidSynth with a SoundFont or tsumugi don't run there.
+
 The CLI runs without the plugin too:
 
 ```sh
@@ -134,7 +136,7 @@ uv run pianoize render-video arranged.mid --cards cards.txt -o video.mp4
 - `arranging/`: the rule files the arranging skills share: reading the dump, the common rules, a file per right and left hand, a front end per input, the audio check, exceptions for improvised solos and sections the piano leads, the arranger's workflow and the main session's steps
 - `agents/`: the Claude Code subagent [`arranger`](agents/arranger.md), which the arranging skills dispatch to write the score and loop its build and check
 - `.claude-plugin/`: the manifests that make the repository a Claude Code plugin and its own marketplace
-- `.github/workflows/`: `pages.yml`, which publishes the viewer to GitHub Pages
+- `.github/workflows/`: `pages.yml`, which publishes the viewer to GitHub Pages, and `tests.yml`, which runs the tests
 - `work/`: recordings and everything made from them, gitignored
 
 The engine and the viewer meet at a documented arrangement JSON: the notes and the hand playing each ([docs/rendering.md](docs/rendering.md#the-arrangement-json)).
