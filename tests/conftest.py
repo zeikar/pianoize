@@ -16,6 +16,10 @@ from pianoize import synthetic, tsumugi
 from pianoize.arrange import TRACKS
 from pianoize.synthetic import Progression
 
+# Typer colours its errors under GITHUB_ACTIONS or FORCE_COLOR, which splits the option names the
+# tests look for. It reads this when it first prints one, which no import above does.
+os.environ["_TYPER_FORCE_DISABLE_TERMINAL"] = "1"
+
 SAMPLE_RATE = 44100
 
 
