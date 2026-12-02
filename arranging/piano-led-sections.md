@@ -22,6 +22,10 @@ An intro, a verse, a pre-chorus or an interlude is often piano-led, and a chorus
 - **Pedal as the piano plays.** Its detached chords stay dry, `pedal=none`; notes it lets ring across bars on one harmony are held by the pedal, `pedal=hold`, not by written lengths the check would flag (`span` in "Fixing the check" in `arranging-rules.md`; see "Pedal" there).
 - **Add little from the others.** A line the song is known by still goes in ("Take from the band"). A bass guitar doubling the piano's left hand, and a pad holding its chords, stay out.
 
+## Check it against the piano
+
+Once the section is written and built, run `pianoize check-piano '<out>/score.txt' --cover '<cover>' --source '<source>' --bars A-B` over its bars, with `--piano-track` as "Grid tracks" in `notes.md` names the keyboard, where it isn't `piano`. It lists the piano's notes neither hand plays ("Checking a piano-led section" in the docs). With no tune over it, one note missing is a hole the listener hears. Add each, or record under "Inferred, filled and copied" why it stays out: the rules above drop a stray, a note on `M`'s key or over it, and a note the hand can't reach. `as B2` names a note in another octave that may stand for it: make sure it is the one you moved, not another part's. Run it again after the section changes, and read the list against what `notes.md` says is kept.
+
 ## The limits still hold
 
 - A left-hand file with limits keeps them. Where the check flags `notes`, `span`, `jump` or `crossing` on `LH`, first shorten the held notes, which the pedal holds anyway; then move one note an octave, or give it to the other hand.

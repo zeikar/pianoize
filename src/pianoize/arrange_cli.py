@@ -21,8 +21,10 @@ from . import (
     files,
     grid,
     notes,
+    piano_led,
     playability,
     regrid,
+    repeats,
     stems,
 )
 from .cli import _fail, _read_midi, _refuse_input, app
@@ -431,6 +433,97 @@ def read_stem(
     except stems.StemsError as exc:
         raise _fail(f"{stems_path}: {exc}") from exc
     typer.echo(stems.reading(table, stem, meter, notes.tempo_map(midi), selected))
+
+
+@app.command("compare-repeats")
+def compare_repeats(
+    melody_path: Annotated[Path, typer.Argument(metavar="MELODY.mid", exists=True, dir_okay=False)],
+    cover: Annotated[
+        Path,
+        typer.Option(
+            "--cover",
+            metavar="COVER.mid",
+            help="The cover whose meter and tempo map place the report on bars.",
+            exists=True,
+            dir_okay=False,
+        ),
+    ],
+    stems_path: Annotated[
+        Path | None,
+        typer.Option(
+            "--stems",
+            metavar="STEMS.npz",
+            help="The stem table `prepare` wrote: what the vocals sound at each place decides "
+            "what is listed and is printed beside it.",
+            exists=True,
+            dir_okay=False,
+        ),
+    ] = None,
+) -> None:
+    """List the melody's notes that one repeat of a phrase has and another lacks.
+
+    Listed, never flagged: the words differ between verses, so a listed note can be sung in one
+    repeat only. The exit code is 0 whatever is listed.
+    """
+    midi = _read_midi(cover)
+    if midi.type == 2:
+        raise _fail(f"{cover}: a type 2 MIDI file's tracks share no timeline to place notes on")
+    try:
+        meter = bars.meter(midi)
+    except bars.MeterError as exc:
+        raise _fail(f"{cover}: {exc}") from exc
+    tempo_map = notes.tempo_map(midi)
+    sung = _read_timed(melody_path)
+    try:
+        table = None if stems_path is None else stems.load(stems_path)
+    except stems.StemsError as exc:
+        raise _fail(f"{stems_path}: {exc}") from exc
+    line = repeats.read(sung, meter, tempo_map)
+    found = repeats.stretches(line, meter)
+    listed = repeats.items(line, found, meter, tempo_map, table)
+    typer.echo(repeats.report(line, found, listed, meter, tempo_map, table))
+
+
+@app.command("check-piano")
+def check_piano(
+    score_path: Annotated[Path, _SCORE],
+    cover: Annotated[Path, _COVER],
+    source_path: Annotated[
+        Path,
+        typer.Option(
+            "--source",
+            metavar="SOURCE.mid",
+            help="tsumugi's transcription, whose piano the score is read against.",
+            exists=True,
+            dir_okay=False,
+        ),
+    ],
+    bar_range: Annotated[
+        str, typer.Option("--bars", metavar="A-B", help="The bars the piano leads.")
+    ],
+    piano_track: Annotated[
+        str,
+        typer.Option("--piano-track", metavar="NAME", help="The track of the band's piano."),
+    ] = backing.PIANO_TRACK,
+) -> None:
+    """List the band piano's notes in bars A to B that neither hand plays.
+
+    For a section where both hands are the piano's part. Listed, never flagged: the exit code is
+    0 whatever is listed.
+    """
+    selected = _parse_bars(bar_range)
+    assert selected is not None
+    midi, meter, score = _load(score_path, cover)
+    source = _read_timed(source_path)
+    try:
+        found, read = piano_led.items(
+            score, meter, notes.tempo_map(midi), source, piano_track, selected
+        )
+    except arrangement.ArrangementError as exc:
+        raise _fail(f"{score_path}: {exc}") from exc
+    except evidence.EvidenceError as exc:
+        raise _fail(f"{source_path}: {exc}") from exc
+    typer.echo(piano_led.report(found, read, meter))
 
 
 @app.command("regrid")

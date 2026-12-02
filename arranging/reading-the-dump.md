@@ -93,7 +93,14 @@ With `--drums`, the `D` line shows the kit. It is the plainest view of the song'
 
 ## The melody
 
-- **Skip the strays.** A `(0)` sliver, like bar 3's `8:C5(0)` before `8:C5(7)`, a quick re-strike of the pitch just sung, and a blip far from the line around it are transcription noise.
+- **Skip the strays.** A `(0)` sliver, like bar 3's `8:C5(0)` before `8:C5(7)`, and a blip far from the line around it are transcription noise. So is a quick re-strike of the pitch just sung, unless a repeat of the phrase has it too, or the voice sings another word there: a syllable on the same pitch looks the same.
+- **Compare the repeats.** Run `pianoize compare-repeats '<melody>' --cover '<cover>' --stems '<stems>'`, leaving out `--stems '<stems>'` without a table. It lists the sung notes one repeat of a phrase has and another lacks, tags after a chorus included ("Comparing a melody's repeats" in the docs), and it is evidence, not the answer key. Weigh each:
+  - A held note of the same pitch that another repeat strikes twice: the transcription merges syllables more than singers do, so strike it again as the repeats that have it, unless the words differ there or most repeats hold it.
+  - With a table, a place where `audio` gives the listed pitch and the transcription another: the recording and the other repeats agree against it, so write theirs.
+  - A note only one repeat has, with `audio -` beside it, may be a stray: it goes where the phrase reads whole without it. One with another pitch beside it is weighed as `audio-check.md` weighs a `pitch` or an `octave` line.
+  - That a repeat lacks a note is no reason to leave it out of the others. The repeat may be the one that lost it.
+
+  Record each listed note under "Melody" in `notes.md`: what the bars have now, and why. A note lost in every repeat isn't on the list, nor a lost pickup or last syllable at the edge of a repeat: compare those in the dump yourself.
 - **A dump without a melody** (an instrumental, dumped without `--melody`) has every `V` line empty: it is "Where `V` is silent" in every bar, and each bar has its `I` lines. Record the instrument that carries the tune per section.
 - **Where `V` is silent**, an instrument usually carries the tune: find it in the `I` lines ("The instrument lines" below). Where all of them are silent and the song surely isn't, record the gap in `notes.md`.
 

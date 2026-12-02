@@ -8,7 +8,7 @@ The [arranging skills](#running-the-skills) run it in these steps: each skill's 
 
 1. **Front end.** From a cover, [`regrid`](#regridding) writes a copy of it with its tempo hiccups regridded; from the transcription alone, [`build-grid`](#building-the-grid-from-a-transcription) builds the grid that stands in for a cover, and `regrid` writes a copy of that. Every later command takes the copy as the cover. The spans `regrid` reports are named to the user at the listening, to be checked by ear. A cover that `prepare` generated on the steady tempo grid has no hiccups, and `regrid` prints `no tempo hiccups`; it stays for covers made before the grid and for songs whose fit was not applied ([the tempo grid](preparing.md#the-tempo-grid)).
 2. **Dump.** [`dump-bars`](#dumping) prints the cover's attacks and tsumugi's melody bar by bar, on the cover's sixteenth grid, and with tsumugi's transcription, the drums and the top line of each instrument in every bar, sung bars included, or, for a full arrangement or a section the piano leads, every note of each.
-3. **Read.** The agent reads the dump whole and writes its notes: the sections and their bars, which sections repeat which, a chord per bar, the melody's entries, the hits and stop-times, and with a transcription the band: its bass, its drums, a backing vocal and the parts the cover leaves out. The cover's notes and markers are evidence, not truth. On the transcription paths, [`check-line`](#checking-a-line-against-the-audio) lists where a transcribed line and the recording's stems disagree, as more evidence to weigh: the agent checks the melody and each section's tune, writes the recording's reading where it is clear and keeps the transcription where it isn't. Where a line stops mid-phrase under its track's chords, [`read-stem`](#reading-a-stem) prints what the stem sounds in that bar.
+3. **Read.** With a melody, [`compare-repeats`](#comparing-a-melodys-repeats) lists the sung notes one repeat of a phrase has and another lacks. The agent reads the dump whole and writes its notes: the sections and their bars, which sections repeat which, a chord per bar, the melody's entries, the hits and stop-times, and with a transcription the band: its bass, its drums, a backing vocal and the parts the cover leaves out. The cover's notes and markers are evidence, not truth. On the transcription paths, [`check-line`](#checking-a-line-against-the-audio) lists where a transcribed line and the recording's stems disagree, as more evidence to weigh: the agent checks the melody and each section's tune, writes the recording's reading where it is clear and keeps the transcription where it isn't. Where a line stops mid-phrase under its track's chords, [`read-stem`](#reading-a-stem) prints what the stem sounds in that bar.
 4. **Write, section by section.** The agent writes the [score](#the-score-format) one section at a time, reusing a repeated section with a [copy](#copies-and-overrides).
 5. **Build.** [`build-arrangement`](#building) turns the score into a two-hand MIDI on the cover's tempo map.
 6. **Check and fix.** [`check-arrangement`](#checking) checks that the accompaniment fits the score's own chords and, where a hand file keeps a hand within the check's limits, that the hand can play it. The right- and left-hand files set its flags: `--full` under a right hand written for listening, which drops the limits on the hands, and none under one kept within them; a left hand kept within the limits under a right hand for listening gets a second run without `--full`. The agent fixes every flagged finding, after each section and at the end, until the check prints `clean`. Given tsumugi's melody, the check also lists the vocal notes the top of the right hand leaves out; the agent adds each one or records why it stays out. Given the transcription, it also lists the left-hand notes the band doesn't back, each fixed or justified in `notes.md`. From a cover with a transcription, the agent then compares the finished score with the band bar by bar: the bass under each chord, the stops and breakdowns, copies included, and the parts it took.
@@ -301,6 +301,44 @@ With `--source`, tsumugi's transcription, a list follows the report, after `--me
 - **It is evidence, not the answer key.** An instrument's overtones can outweigh its note, a distorted or bright one's most of all, so a reading can sit an octave or two over what is played: its pitch name is firmer than its octave. A stem holds every instrument the splitter put there, and the three readings are whichever are loudest, a chord's tones among them.
 - **Errors.** A table it can't read and a stem the table doesn't hold print `error: STEMS.npz: …`, the stem's as `check-line` words it, and a type 2 cover or one whose meter can't be read `error: COVER.mid: …`; each exits 1. A `--bars` that is not `A-B` is a usage error, exit 2.
 
+## Comparing a melody's repeats
+
+`pianoize compare-repeats MELODY.mid --cover COVER.mid [--stems STEMS.npz]` lists the sung notes one repeat of a phrase has and another lacks. tsumugi can merge a syllable sung again on its pitch into one held note, or lose a passing note, in one repeat and not in the next; `check-line` can't see the first, since a pitch reading of two such syllables and of one long note is the same. It writes no file, and it compares phrases wherever they come back, a tag after a chorus too, not the sections an agent names.
+
+- **The melody** is kept to one voice and to notes of 80 ms or more, as [`check-arrangement --melody`](#the-melody-the-right-hand-leaves-out) reads it, and placed as the dump places it, to the nearest half-sixteenth.
+- **A repeat.** The melody is laid over itself 1, 2, 3, … whole bars later. Two notes match when their pitch is the same and they start within a sixteenth and a half of each other, the nearest first, each note once. Along the bars a matched pair counts 2 and a note without one takes 1 away: a stretch that repeats is the best run of that sum, ended once the sum falls 6 below its best or to nothing, and cut each time it reaches the distance, since a phrase sung over and over lies on itself. It needs four matched pairs, and five notes in six matched: under that the two are two lines. Where two stretches compare overlapping bars with overlapping bars, the one with the higher sum stays. Each is then widened at both ends to the farthest matched pair of the phrase it stops in, at most a bar, where a phrase ends at a rest of a quarter or more on both sides, so that a note lost among a phrase's last ones is compared too.
+- **A listed note** is one a repeat has no match for, by what the repeat has there:
+  - a note of its pitch held through half of it or more, matched itself: a syllable that may have been merged. It is listed, whatever the recording sounds;
+  - another pitch held through, another pitch struck, or a rest: with a stem table, listed only where the vocals sound the note's pitch there, up to the next onset. Without a table a pitch struck there is taken for another line and not listed, and the other two are listed;
+  - a note of its pitch struck earlier or later, without a match: the same note, not listed.
+- **The output** names the bars compared, then per listed note a line for each repeat that has it and, indented, one for each that doesn't: the place, the time, and what the transcription has there, `-` for a rest. With a table each ends with what the vocals sound there, as [`read-stem`](#reading-a-stem) reads them. The last line counts the notes. A made-up example:
+
+  ```
+  compared: bars 9-24, 41-56
+  bar 12 pos 8  0:22.00  E4 (2)  audio E4
+    not at bar 44 pos 8  1:26.00  D4 from bar 44 pos 4  audio E4
+  repeats: 1 notes in some repeats only
+  ```
+
+- **It is evidence, not the answer key,** and it exits 0 whatever it lists. The words differ between verses, so a singer adds a syllable or leaves one out: a listed note can be real in one repeat only. A note the transcription lost in every repeat is in none of them and can't be listed, nor can one before a repeat's first matched note or after its last, a lost pickup or last syllable, a phrase that comes back in another key isn't found, and a bar outside the ones compared is sung once or too differently. Without a table the list is longer, and each line has only the repeats to weigh it.
+- **Errors.** A table it can't read prints `error: STEMS.npz: …`, and a type 2 melody or cover, or a cover whose meter can't be read, `error: …` naming the file; each exits 1.
+
+## Checking a piano-led section
+
+`pianoize check-piano SCORE.txt --cover COVER.mid --source SOURCE.mid --bars A-B [--piano-track NAME]` lists the band piano's notes in bars A to B that neither hand plays, for a section where both hands are the piano's own part. `--bars` is required: elsewhere the score takes only some of the piano.
+
+- **The piano** is the track `--piano-track` names, `piano` by default, its notes of 80 ms or more placed by their seconds on the cover's tempo map, to the nearest half-sixteenth.
+- **A note is played** when a score note of its pitch, in either hand and any role, starts within a sixteenth of it. Nearest pairs go first, and a score note plays one transcribed note, so a key struck twice needs two. The score is read as the build plays it.
+- **The output** is a line per note left out, its place, time, pitch and length in sixteenths, with `as B2` where a score note that plays nothing else has its pitch class there in another octave, then a count. A made-up example:
+
+  ```
+  bar 6 pos 14  0:11.75  B3 (1)
+  bar 9 pos 0  0:16.00  D3 (8)  as D4
+  piano: 2 of 41 notes not played at their pitch, 1 of them in another octave
+  ```
+
+- **It exits 0 whatever it lists.** A stray the score leaves out, a note moved under the tune and a note the hand can't reach are on the list by choice. Lengths aren't compared: the pedal can hold a note the score writes short. A bad score, cover or source and a track the source lacks print `error: …` and exit 1; a missing or bad `--bars` exits 2.
+
 ## Dumping
 
 `pianoize dump-bars COVER.mid [--melody MELODY.mid] [--source SOURCE.mid] [--every-bar] [--every-note] [--drums] [--bars A-B]` prints the cover and the melody bar by bar, three lines a bar, four with `--drums`, for the agent to arrange from, and with `--source`, the instruments of tsumugi's transcription in the bars without vocal, or with `--every-bar` too, in every bar. Three bars of a made-up cover, dumped with a source:
@@ -362,7 +400,7 @@ The rest is in rule files the skills share, in `arranging/`: `SKILL.md` points t
 - `reading-the-dump.md`: how to read the [dump](#dumping) into `notes.md`: the lines, the markers, the chords, the hits and stops, the drums, the melody and the instrument lines.
 - `arranging-rules.md`: the judgment every arrangement shares: the feel, the sections where no one sings, what to take from the band, inferring, the transcription's errors, one velocity, readability, the pedal, the chords and how to fix each finding of the check.
 - `instrumental-solos.md`: an improvised instrumental solo, written as arpeggios that follow its phrases rather than transcribed; `arranging-rules.md` sends the arranger to it where a section has one.
-- `piano-led-sections.md`: a section the band's piano carries, written from that piano's part in both hands; `front-end-transcription.md` sends the arranger to it, so it applies on the transcription paths.
+- `piano-led-sections.md`: a section the band's piano carries, written from that piano's part in both hands and read against it by [`check-piano`](#checking-a-piano-led-section); `front-end-transcription.md` sends the arranger to it, so it applies on the transcription paths.
 - `audio-check.md`: [`check-line`](#checking-a-line-against-the-audio) on the melody and each section's tune, how to weigh its list, [`read-stem`](#reading-a-stem) on a bar where the transcription lost a line, and the lines it can't cover; `front-end-transcription.md` sends the arranger to it where the prompt gives a stem table, so it applies on the transcription paths.
 - `front-end-cover.md`: the cover regridded, its notes, the melody off it, and the comparison with the band.
 - `front-end-transcription.md`: the clean room, the grid [`build-grid`](#building-the-grid-from-a-transcription) makes and its regrid, and the dump and the melody without a cover.
