@@ -6,7 +6,7 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from pianoize import arrangement
+from pianoize import __version__, arrangement
 from pianoize.cli import app
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -291,9 +291,9 @@ def test_the_notes_record_the_dispatch_for_a_later_session():
     first = re.split(r"^## ", outline, flags=re.MULTILINE)[1].splitlines()
     assert first[0] == "Dispatch"
     lines = dict(line.removeprefix("- ").split(": ", 1) for line in first[1:])
-    assert list(lines) == ["Skill", "Front end", "Right hand", "Left hand"]
+    assert list(lines) == ["pianoize", "Skill", "Front end", "Right hand", "Left hand"]
     front_end, modes = COMBINATIONS[lines["Skill"]]  # the example is a real combination
-    files = [PROMPT_FILE.fullmatch(path)[1] for path in list(lines.values())[1:]]
+    files = [PROMPT_FILE.fullmatch(path)[1] for path in list(lines.values())[2:]]
     assert files[0] == front_end and tuple(files[1:]) in modes.values()
     assert '"Dispatch"' in _text(SHARED / "main-session.md")
 
@@ -351,9 +351,11 @@ def test_references_need_no_plugin_root():
         assert "CLAUDE_PLUGIN_ROOT" not in _text(path), path
 
 
-def test_manifests_leave_the_version_to_pyproject():
+def test_the_plugin_version_is_the_packages():
+    # A plugin's users get new commits only when its version changes, so it can't lag behind.
     plugin = json.loads(_text(ROOT / ".claude-plugin" / "plugin.json"))
     marketplace = json.loads(_text(ROOT / ".claude-plugin" / "marketplace.json"))
-    assert "version" not in plugin
+    assert plugin["version"] == __version__
     assert [entry["source"] for entry in marketplace["plugins"]] == ["./"]
+    # plugin.json's wins silently over an entry's, so the entry has none to disagree.
     assert not any("version" in entry for entry in marketplace["plugins"])
