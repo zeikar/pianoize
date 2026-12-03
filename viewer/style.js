@@ -11,12 +11,15 @@ export const style = {
   roll: {
     top: "#0c0e11",
     bottom: "#1c1f27",
-    // The same light laid over a background picture, see-through enough to show it and dark
+    // The light laid over a background picture, see-through enough to show it and dark
     // enough to keep the notes and their glow standing out.
     over: {
-      top: "rgba(12, 14, 17, 0.8)",
-      bottom: "rgba(28, 31, 39, 0.66)",
+      top: "rgba(12, 14, 17, 0.6)",
+      bottom: "rgba(28, 31, 39, 0.45)",
     },
+    // A picture no wider than this, width over height, is shown whole in the middle of the roll,
+    // over itself filling the roll and blurred by `blur` pixels. A wider one fills the roll.
+    whole: { upTo: 4 / 3, blur: 40 },
     // A faint line up from each C, so the eye finds the octaves.
     octaveLine: "rgba(255, 255, 255, 0.05)",
     octaveLineWidth: 1,
@@ -151,7 +154,10 @@ export const style = {
     },
     top: 72,
     lineGap: 30,
-    // With a background picture: how far down from under the lines its top edge fades in.
+    // The light over a background picture: lighter than the video's, since a thumbnail is small
+    // and its title has the band.
+    over: { top: "rgba(12, 14, 17, 0.45)", bottom: "rgba(28, 31, 39, 0.25)" },
+    // How far down its top edge fades in where the picture starts below the top.
     pictureFade: 160,
     maxWidth: 1760,
     title: { size: 168, weight: 700, colour: "#ffffff" },

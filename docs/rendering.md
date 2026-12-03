@@ -5,7 +5,7 @@ How pianoize turns a two-hand arrangement into a falling-notes video: the notes 
 ```
 pianoize export-arrangement ARRANGED.mid -o ARRANGED.json
 pianoize preview-video ARRANGED.mid --cards CARDS.txt [--background PICTURE]
-pianoize render-video ARRANGED.mid --cards CARDS.txt -o OUT.mp4 [--background PICTURE]
+pianoize render-video ARRANGED.mid --cards CARDS.txt -o OUT.mp4 [--background PICTURE] [--background-focus F]
 ```
 
 ## The arrangement JSON
@@ -64,9 +64,9 @@ Piano sound: a made-up credit line
 
 `--background PICTURE`, on `preview-video` and `render-video`, draws a picture behind the falling notes: a JPEG, PNG or WebP (`.jpg`, `.jpeg`, `.png`, `.webp`). Without it the roll is its dark gradient, as before.
 
-- **Fit.** The picture fills the roll, the frame above the keys, without stretching: scaled to cover it, and its middle kept where it is wider or taller than the roll. A square picture loses its top and bottom, so its subject should sit in its middle band.
+- **Fit.** A picture no wider than 4:3, a square cover say, is shown whole in the middle of the roll, the frame above the keys, over a copy of itself that fills the roll, blurred (`roll.whole`). The blur is a canvas filter, which Chrome, the video's browser, has; a preview in a browser without it shows that copy sharp. A wider one fills the roll without stretching: scaled to cover it, and its middle kept, so a 16:9 one loses its top and bottom and its subject should sit in its middle band.
 - **Dimmed.** The roll's light goes over it, see-through: `style.js`'s `roll.over`, darker at the top. The octave lines, the notes and their light are drawn over both.
-- **On the thumbnail** the picture is not zoomed with the frame, which would leave only its bottom: it spans the thumbnail's width from just under the title card's lines, its top kept and its bottom cut at the keys, its top edge fading in from the dark (`thumbnail.pictureFade`), under the same light. A subject at the picture's top, a face say, so shows under the title rather than behind it.
+- **On the thumbnail** the picture is not zoomed with the frame, which would leave only its bottom: it fills the thumbnail above the keys, cropped at its sides or its ends, under a lighter light (`thumbnail.over`) and the title's dark band. `--background-focus F`, on `render-video`, says how far down the picture its subject is, 0 at the top to 1, 0.4 by default: that height is put halfway between the title card's lines and the keys, so a face shows under the title rather than behind it. The picture's end never rises above the keys; where the subject is too near the picture's top, the picture starts lower, down to the lines' bottom, its top edge fading in from the dark (`thumbnail.pictureFade`). A lower F moves the picture down, a higher one up. The option has no effect without `--background`.
 - **Where it lives.** Like the cards file, the picture stays in `work/` and is copied into the run's directory, never into the repository. Its credit goes in the upload's description.
 - **Errors.** A file with another suffix is refused with `error: …` and exit 1, before anything renders. A picture Chrome can't decode stops the page, so `render-video` ends with `node failed`. A `--background` that does not exist, or an `-o` that is the picture, is a usage error.
 
@@ -91,7 +91,7 @@ It exports the notes, renders the audio with FluidSynth, pads it to the video's 
 
 ## Rendering the video
 
-`pianoize render-video ARRANGED.mid --cards CARDS.txt -o OUT.mp4 [--background PICTURE] [--soundfont SF2] [--gain G]` writes the MP4, and beside it `OUT.jpg`, its [thumbnail](#the-thumbnail). One run does this, in order:
+`pianoize render-video ARRANGED.mid --cards CARDS.txt -o OUT.mp4 [--background PICTURE] [--background-focus F] [--soundfont SF2] [--gain G]` writes the MP4, and beside it `OUT.jpg`, its [thumbnail](#the-thumbnail). One run does this, in order:
 
 1. Exports the notes, checks the cards, copies the background if there is one and picks the thumbnail's moment.
 2. Renders the audio with FluidSynth and pads it to the timeline.
@@ -120,7 +120,7 @@ ffmpeg's `ebur128` filter measures the padded audio's integrated loudness and tr
 
 ### The thumbnail
 
-1280×720, YouTube's size, as a JPEG. It shows the moment with the most notes on screen, falling or sounding, among the music's quarter-seconds, the earliest on a tie. The frame there is zoomed in by 4/3, the keys kept at the bottom, and centred on the middle pitch of those notes. A dark band fades down over its top, and the title card's lines go on it: the first large, the last as a small tag in the right hand's light, any between them as a subtitle. A line too wide for the band shrinks to fit. A [background picture](#the-background) goes under the zoomed notes whole, not zoomed. Its sizes and colours are `style.js`'s `thumbnail`; it is drawn at the frame's size and scaled down by ffmpeg.
+1280×720, YouTube's size, as a JPEG. It shows the moment with the most notes on screen, falling or sounding, among the music's quarter-seconds, the earliest on a tie. The frame there is zoomed in by 4/3, the keys kept at the bottom, and centred on the middle pitch of those notes. A dark band fades down over its top, and the title card's lines go on it: the first large, the last as a small tag in the right hand's light, any between them as a subtitle. A line too wide for the band shrinks to fit. A [background picture](#the-background) goes under the zoomed notes, not zoomed, cropped around its subject. Its sizes and colours are `style.js`'s `thumbnail`; it is drawn at the frame's size and scaled down by ffmpeg.
 
 ### The timeline
 
@@ -181,7 +181,7 @@ Two renders of the same inputs with the same Chrome and ffmpeg gave identical fr
 | `social.html`, `social.mjs` | Draw `social.png`. The page holds the notes, the text and its layout, with the colours and the font from `style.js`; `node social.mjs` captures it in Chrome, without the GPU so that a run with nothing changed writes the same bytes. Run it again when the look changes. |
 | `test/` | Node tests of the layout, the data, the sparks, the effects' tuning and the background's fit. |
 
-- **The manifest.** The run's directory is served at `/run/`. `/run/manifest.json` names the run's `arrangement.json` and `audio.wav`, and its background picture or `null`, and holds the cards' lines and the timeline's `music_start`, `music_end` and `end`.
+- **The manifest.** The run's directory is served at `/run/`. `/run/manifest.json` names the run's `arrangement.json` and `audio.wav`, and its background picture or `null`, and holds `background_focus`, how far down the picture its subject is, the cards' lines and the timeline's `music_start`, `music_end` and `end`.
 - **Three modes.** With a run and no query, the page is the preview: the canvas fills the window above the player, and a frame is drawn at the audio's time on every animation frame. With `?capture` only the canvas shows, at its own size, and the page draws nothing by itself; `capture.mjs` calls `window.pianoize.drawAt(t)` for frame `i` at `t = i / FPS` and screenshots it. Where `run/manifest.json` is a 404, as on GitHub Pages, it is the home page. It fetches the run's files by relative paths, so it works below a path too.
 - **The sync rule.** A key lights while `on <= tMusic < off`, where `tMusic` is the video's time minus `music_start`. A note's key lights on the first frame at or after its onset, so within one frame (1/60 s) of the sound's start. The sync test measured the key lighting on the onset's frame, while the Salamander piano's attack passes −40 dBFS (0.01) about 20 ms later. The flare, the beam and the sparks start at the note-on too, and none reaches the keys' bottom 40 pixels, which the test reads.
 - **Tests.** `cd viewer && npm ci && npm test` runs the Node tests. They need no browser.

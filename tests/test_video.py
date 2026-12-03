@@ -133,7 +133,9 @@ def test_prepare_fills_the_run_directory(tmp_path, fake_fluidsynth, hands_midi):
     assert peak == pytest.approx(0.5, abs=0.01)
     assert fake_fluidsynth.calls[0]["gain"] == 0.25
     assert soundfile.info(run / "audio.wav").frames == round(moments.end * SAMPLE_RATE)
-    assert json.loads((run / "manifest.json").read_text())["background"] is None
+    manifest = json.loads((run / "manifest.json").read_text())
+    assert manifest["background"] is None
+    assert manifest["background_focus"] == video.BACKGROUND_FOCUS
 
 
 def test_prepare_copies_the_background_and_names_it(tmp_path, fake_fluidsynth, hands_midi):
@@ -149,10 +151,13 @@ def test_prepare_copies_the_background_and_names_it(tmp_path, fake_fluidsynth, h
         run,
         0.5,
         picture,
+        0.25,
     )
 
     assert (run / "background.png").read_bytes() == b"png"
-    assert json.loads((run / "manifest.json").read_text())["background"] == "background.png"
+    manifest = json.loads((run / "manifest.json").read_text())
+    assert manifest["background"] == "background.png"
+    assert manifest["background_focus"] == 0.25
 
 
 def test_prepare_refuses_a_background_that_is_not_a_picture(tmp_path, hands_midi):
@@ -362,6 +367,27 @@ def test_render_video_refuses_to_overwrite_an_input(inputs, fake_fluidsynth, fak
     assert result.exit_code == 2
     assert "would overwrite an input" in " ".join(result.output.split())
     assert inputs[target].read_bytes() == before
+
+
+def test_render_video_passes_the_focus_on(inputs, fake_fluidsynth, fake_tools, monkeypatch):
+    picture = inputs["midi"].parent / "picture.jpg"
+    picture.write_bytes(b"jpg")
+    seen = []
+
+    def prepare(*args):
+        seen.append(args[-2:])
+        raise video.VideoError("stop here")
+
+    monkeypatch.setattr(video, "prepare", prepare)
+    args = ["render-video", str(inputs["midi"]), "--cards", str(inputs["cards"])]
+    args += ["--soundfont", str(inputs["soundfont"]), "--background", str(picture)]
+    args += ["-o", str(picture.with_name("out.mp4"))]
+
+    for focus in ([], ["--background-focus", "0.25"]):
+        assert CliRunner().invoke(app, [*args, *focus]).exit_code == 1
+    assert CliRunner().invoke(app, [*args, "--background-focus", "1.5"]).exit_code == 2
+
+    assert seen == [(picture, video.BACKGROUND_FOCUS), (picture, 0.25)]
 
 
 def test_render_video_refuses_to_overwrite_the_background(inputs, fake_fluidsynth, fake_tools):

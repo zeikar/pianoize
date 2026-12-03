@@ -36,8 +36,8 @@ export function drawFrame(ctx, t, data, style, bare = false) {
 // zoomed in on the keys and centred on the notes, a dark band over its top, and the title card's
 // lines on the band. The first line is the title, the last a tag in the right hand's light, and
 // any between them a subtitle; a line too wide for the band shrinks to fit. A background picture
-// is not zoomed with the frame: it spans the thumbnail's width from just under the lines, its top
-// kept and its bottom cut at the keys, so the subject at its top is not hidden behind the title.
+// is not zoomed with the frame: it fills the thumbnail above the keys, or starts lower, so that its
+// focus lies between the lines and the keys and the subject is not hidden behind the title.
 export function drawThumbnail(ctx, data, style) {
   const look = style.thumbnail;
   const { music_seconds, pitch } = data.thumbnail;
@@ -58,7 +58,7 @@ export function drawThumbnail(ctx, data, style) {
     fctx.fillRect(0, 0, style.width, style.height);
     fctx.setTransform(1 / look.zoom, 0, 0, 1 / look.zoom, x, style.height - h);
     const rollHeight = (data.layout[0].y - (style.height - h)) * look.zoom;
-    drawThumbnailPicture(fctx, data.background.image, style, lines, rollHeight);
+    drawThumbnailPicture(fctx, data.background, style, lines, rollHeight);
     fctx.setTransform(1, 0, 0, 1, 0, 0);
   }
   drawFrame(fctx, data.timeline.music_start + music_seconds, data, style, bare);
@@ -84,26 +84,32 @@ export function drawThumbnail(ctx, data, style) {
   ctx.restore();
 }
 
-// The background picture on the thumbnail, in its coordinates: the thumbnail's width from just
-// under the title card's lines down to the keys, its top kept and faded in from the dark, under
-// the roll's light.
-function drawThumbnailPicture(ctx, picture, style, lines, rollHeight) {
+// The background picture on the thumbnail, in its coordinates: filling the part above the keys,
+// its focus halfway between the title card's lines and the keys, under the thumbnail's light. A
+// picture whose focus is too near its top to reach there starts lower, its top edge fading in
+// from the dark.
+function drawThumbnailPicture(ctx, { image, focus }, style, lines, rollHeight) {
   const look = style.thumbnail;
-  const top = lines.at(-1).y + lines.at(-1).size;
-  if (top >= rollHeight) return; // the lines reach the keys: no room for it
+  const under = lines.at(-1).y + lines.at(-1).size;
+  const at = (Math.min(under, rollHeight) + rollHeight) / 2;
+  const { x, y, w, h } = focusFit(
+    image.width, image.height, style.width, rollHeight, focus, at, under,
+  );
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, top, style.width, rollHeight - top);
+  ctx.rect(0, 0, style.width, rollHeight);
   ctx.clip();
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(picture, 0, top, style.width, (picture.height * style.width) / picture.width);
-  const fade = ctx.createLinearGradient(0, top, 0, top + look.pictureFade);
-  fade.addColorStop(0, style.background);
-  fade.addColorStop(1, rgba(style.background, 0));
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, top, style.width, look.pictureFade);
+  ctx.drawImage(image, x, y, w, h);
+  if (y > 0) {
+    const fade = ctx.createLinearGradient(0, y, 0, y + look.pictureFade);
+    fade.addColorStop(0, style.background);
+    fade.addColorStop(1, rgba(style.background, 0));
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, y, style.width, look.pictureFade);
+  }
   ctx.restore();
-  drawLight(ctx, style.roll.over, style.width, rollHeight);
+  drawLight(ctx, look.over, style.width, rollHeight);
 }
 
 // The title card's lines as the thumbnail sets them: each one's text, font, colour, size and top.
@@ -145,7 +151,7 @@ function drawPicture(ctx, picture, style, width, height) {
   drawLight(ctx, style.roll.over, width, height);
 }
 
-// The roll's light, from its top colour down to its bottom one, over a width × height area.
+// A light, from its top colour down to its bottom one, over a width × height area.
 function drawLight(ctx, light, width, height) {
   const g = ctx.createLinearGradient(0, 0, 0, height);
   g.addColorStop(0, light.top);
@@ -178,4 +184,27 @@ export function coverCrop(width, height, areaWidth, areaHeight) {
   const w = areaWidth / scale;
   const h = areaHeight / scale;
   return { x: (width - w) / 2, y: (height - h) / 2, w, h };
+}
+
+// Where a width × height picture that fills an area goes so that its `focus`, a fraction of its
+// height, lies `at` pixels down the area. It may start below the area's top, as far as
+// `lowest`, and never ends above its bottom.
+export function focusFit(width, height, areaWidth, areaHeight, focus, at, lowest) {
+  const scale = Math.max(areaWidth / width, areaHeight / height);
+  const w = width * scale;
+  const h = height * scale;
+  return { x: (areaWidth - w) / 2, y: Math.round(Math.max(Math.min(at - focus * h, lowest), areaHeight - h)), w, h };
+}
+
+// Where a whole width × height picture goes in the middle of an area, as large as fits.
+export function wholeFit(width, height, areaWidth, areaHeight) {
+  const scale = Math.min(areaWidth / width, areaHeight / height);
+  const w = width * scale;
+  const h = height * scale;
+  return { x: (areaWidth - w) / 2, y: (areaHeight - h) / 2, w, h };
+}
+
+// Whether a width × height picture is shown whole in the roll, rather than filling it.
+export function showsWhole(width, height, upTo) {
+  return width / height <= upTo;
 }
