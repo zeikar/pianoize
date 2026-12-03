@@ -145,7 +145,7 @@ function home() {
   const audio = document.getElementById("audio");
   const stage = document.querySelector(".stage");
   const controls = document.getElementById("transport");
-  const timeline = { music_start: 0, music_end: Infinity };
+  const timeline = { music_start: 0, title_end: 0, music_end: Infinity };
   let playing = null;
   // Brings the stage and the player into view with the focus on Play, so the next key or
   // click plays.

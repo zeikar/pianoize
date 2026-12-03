@@ -69,18 +69,59 @@ def test_a_thumbnail_without_notes_shows_the_start_at_middle_c():
 def test_timeline_rounds_the_music_up_to_a_frame():
     moments = video.timeline(1.3, 1.0)
 
-    assert moments.music_start == 3.0
-    assert moments.music_end == pytest.approx(3.0 + 78 / 60)
+    assert moments.music_start == moments.title_end == 2.0
+    assert moments.music_end == pytest.approx(2.0 + 78 / 60)
     assert moments.end == moments.music_end
     assert moments.frames == round(moments.end * 60)
 
 
 def test_timeline_takes_the_midi_when_it_is_longer():
-    assert video.timeline(1.0, 2.0).music_end == pytest.approx(3.0 + 2.0)
+    assert video.timeline(1.0, 2.0).music_end == pytest.approx(2.0 + 2.0)
 
 
 def test_timeline_rounds_a_partial_frame_up():
-    assert video.timeline(1.31, 0.0).music_end == pytest.approx(3.0 + 79 / 60)
+    assert video.timeline(1.31, 0.0).music_end == pytest.approx(2.0 + 79 / 60)
+
+
+def test_timeline_sounds_the_first_note_at_the_intro():
+    moments = video.timeline(10.0, 10.0, 1.25)
+
+    assert moments.music_start == pytest.approx(0.75)
+    assert moments.title_end == 2.0
+    assert moments.music_end == pytest.approx(10.75)
+
+
+def test_pad_cuts_a_music_that_waits_longer_than_the_intro(tmp_path, synth):
+    wav = tmp_path / "in.wav"
+    soundfile.write(wav, np.tile(synth, 4), SAMPLE_RATE)
+    moments = video.timeline(4.0, 4.0, 2.5)
+
+    video.pad(wav, tmp_path / "out.wav", moments)
+
+    clip, _ = soundfile.read(wav, dtype="float32")
+    padded, _ = soundfile.read(tmp_path / "out.wav", dtype="float32")
+    cut = round(0.5 * SAMPLE_RATE)
+    assert moments.music_start == -0.5
+    assert len(padded) == round(moments.end * SAMPLE_RATE) == len(clip) - cut
+    assert np.array_equal(padded, clip[cut:])
+
+
+def test_prepare_places_the_first_note_at_the_intro(tmp_path, fake_fluidsynth, hands_midi):
+    run = tmp_path / "run"
+    run.mkdir()
+    midi = hands_midi([(1200, 1680, 72, 80)], [(1440, 1680, 48, 80)])
+
+    moments, _ = video.prepare(midi, "Title\n", tmp_path / "font.sf2", run, 0.5)
+
+    manifest = json.loads((run / "manifest.json").read_text())
+    assert manifest["timeline"] == {
+        "music_start": pytest.approx(0.75),
+        "title_end": 2.0,
+        "music_end": moments.music_end,
+        "end": moments.end,
+    }
+    clip, _ = soundfile.read(run / "audio.wav", dtype="float32")
+    assert not np.any(clip[: round(0.75 * SAMPLE_RATE)])
 
 
 def test_pad_puts_silence_around_the_clip(tmp_path, synth):
@@ -317,11 +358,11 @@ def test_render_video_replaces_the_output(inputs, tmp_path, monkeypatch, fake_fl
     result = _render(inputs, out)
 
     assert result.exit_code == 0, result.output
-    # The one-second clip outlasts the half-second MIDI: 3 + 1 seconds at 60 frames.
+    # The one-second clip outlasts the half-second MIDI: 2 + 1 seconds at 60 frames.
     assert "loudness: -24.2 LUFS, +7.9 dB to -16.3 LUFS, held by the -1 dBTP ceiling\n" in (
         result.output
     )
-    assert "frames: 240\nlength: 4.0 s\n" in result.output
+    assert "frames: 180\nlength: 3.0 s\n" in result.output
     assert f"thumbnail: {tmp_path / 'out.jpg'}\n" in result.output
     assert out.read_bytes() == b"encoded"
     assert (tmp_path / "out.jpg").read_bytes() == b"encoded"
@@ -637,16 +678,16 @@ def test_render_video_is_repeatable_and_in_format(
 @needs_video_tools
 @real_fluidsynth
 def test_a_key_lights_on_the_frame_its_sound_starts(tmp_path, hands_midi, short_cards):
-    # A right-hand C4 at 1.0 s of music, 1.5 s of video after the short intro: about frame 90,
-    # so the window below starts well after frame 0.
+    # A right-hand C4 at 1.0 s of music, whose rest is cut to the short intro: it sounds at 0.5 s
+    # of video, about frame 30, so the window below starts after frame 0.
     midi = hands_midi([(960, 1440, 60, 80)], [])
     mp4 = tmp_path / "sync.mp4"
     soundfont = Path(os.environ["PIANOIZE_SOUNDFONT"])
 
     video.render_video(midi, "Title\n---\nCredits\n", soundfont, mp4, 0.5)
 
-    # Salamander's C4 passes 0.01 about 20 ms after its note-on (1.520 s, frame 91), while
-    # the page lights the key from the note-on's own frame (90).
+    # Salamander's C4 passes 0.01 about 20 ms after its note-on (0.520 s, frame 31), while
+    # the page lights the key from the note-on's own frame (30).
     onset = np.argmax(np.abs(_audio(mp4)) > 0.01) / SAMPLE_RATE
     f_audio = math.floor(onset * video.FPS)
     first = f_audio - 10

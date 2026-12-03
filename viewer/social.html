@@ -102,7 +102,7 @@ async function draw() {
     notes,
     layout: keyLayout(style.width, style.height - height, height, style.keyboard),
     cards: {},
-    timeline: { music_start: 0, music_end: Infinity },
+    timeline: { music_start: 0, title_end: 0, music_end: Infinity },
   };
   drawFrame(canvas.getContext("2d"), T, data, style);
   await document.fonts.ready;

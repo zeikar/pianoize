@@ -19,7 +19,7 @@ export function drawFrame(ctx, t, data, style, bare = false) {
   drawNotes(ctx, data.notes, tMusic, data.layout, style);
   drawKeyboard(ctx, data.layout, pressed(data.notes, tMusic), style);
   drawSparks(ctx, data.notes, tMusic, data.layout, style);
-  // The home page has no cards, and its music starts at 0 s.
+  // The home page and the thumbnail have no cards.
   const opacity = titleOpacity(t, data.timeline, style.cards.fadeSeconds);
   if (opacity > 0 && data.cards) {
     ctx.save();
@@ -61,7 +61,10 @@ export function drawThumbnail(ctx, data, style) {
     drawThumbnailPicture(fctx, data.background, style, lines, rollHeight);
     fctx.setTransform(1, 0, 0, 1, 0, 0);
   }
-  drawFrame(fctx, data.timeline.music_start + music_seconds, data, style, bare);
+  // Without the title card: the thumbnail's lines are its own, and its moment may come before the
+  // card's end.
+  const t = data.timeline.music_start + music_seconds;
+  drawFrame(fctx, t, { ...data, cards: null }, style, bare);
   ctx.drawImage(frame, x, style.height - h, w, h, 0, 0, style.width, style.height);
 
   const band = ctx.createLinearGradient(0, 0, 0, look.band.height);

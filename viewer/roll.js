@@ -21,10 +21,10 @@ export function load(json) {
   return json.notes;
 }
 
-// The title card's opacity at video time t: whole until fadeSeconds before the music starts,
-// then fading to nothing as it starts.
+// The title card's opacity at video time t: whole until fadeSeconds before its end, when the
+// first note sounds, then fading to nothing.
 export function titleOpacity(t, timeline, fadeSeconds) {
-  return Math.min(1, Math.max(0, (timeline.music_start - t) / fadeSeconds));
+  return Math.min(1, Math.max(0, (timeline.title_end - t) / fadeSeconds));
 }
 
 // Pitch -> hand for the notes sounding at tMusic; the latest onset wins an overlap.

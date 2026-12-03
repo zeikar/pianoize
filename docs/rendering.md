@@ -80,7 +80,7 @@ preview: http://127.0.0.1:52341/
 press Ctrl-C to stop
 ```
 
-It exports the notes, renders the audio with FluidSynth, pads it to the video's timeline ([below](#the-timeline)), and prints the peak, with a `warning: peak … may clip; lower --gain` on stderr at 0.99 or more. Then it serves the page and waits.
+It exports the notes, renders the audio with FluidSynth, pads or cuts it to the video's timeline ([below](#the-timeline)), and prints the peak, with a `warning: peak … may clip; lower --gain` on stderr at 0.99 or more. Then it serves the page and waits.
 
 - **The URL** is on 127.0.0.1 only, on a free port, so nothing off the machine can read the song.
 - **The player** is under the picture: play and pause, the time and a seek bar. A click on the picture or Space plays or pauses, and the arrow keys seek 5 s.
@@ -94,7 +94,7 @@ It exports the notes, renders the audio with FluidSynth, pads it to the video's 
 `pianoize render-video ARRANGED.mid --cards CARDS.txt -o OUT.mp4 [--background PICTURE] [--background-focus F] [--soundfont SF2] [--gain G]` writes the MP4, and beside it `OUT.jpg`, its [thumbnail](#the-thumbnail). One run does this, in order:
 
 1. Exports the notes, checks the cards, copies the background if there is one and picks the thumbnail's moment.
-2. Renders the audio with FluidSynth and pads it to the timeline.
+2. Renders the audio with FluidSynth and pads or cuts it to the timeline.
 3. Matches its loudness ([below](#the-loudness)).
 4. Starts the local server on 127.0.0.1.
 5. Captures the page in Chrome, a PNG per frame.
@@ -126,8 +126,8 @@ ffmpeg's `ebur128` filter measures the padded audio's integrated loudness and tr
 
 | part | seconds |
 | --- | --- |
-| Title card | 0 to 3, over the roll as the first notes fall in, fading out over its last `cards.fadeSeconds` (0.5, in `viewer/style.js`) |
-| Music | from 3 (`INTRO_SECONDS`, one `fall.seconds` of `viewer/style.js`, so the first notes land as it starts) to the later of the audio's end and the MIDI's end, rounded up to a whole frame; the video ends there |
+| Title card | 0 to 2, over the roll as the first notes fall in, fading out over its last `cards.fadeSeconds` (0.5, in `viewer/style.js`) |
+| Music | its first note sounds at 2 (`INTRO_SECONDS`), to the nearest frame. A rest before it longer than that is cut. The music runs to the later of the audio's end and the MIDI's end, rounded up to a whole frame; the video ends there |
 
 The audio's end is FluidSynth's release tail; the MIDI's end is its last tick. The frame rate is `FPS` = 60. These constants are in `src/pianoize/video.py`.
 
@@ -181,7 +181,7 @@ Two renders of the same inputs with the same Chrome and ffmpeg gave identical fr
 | `social.html`, `social.mjs` | Draw `social.png`. The page holds the notes, the text and its layout, with the colours and the font from `style.js`; `node social.mjs` captures it in Chrome, without the GPU so that a run with nothing changed writes the same bytes. Run it again when the look changes. |
 | `test/` | Node tests of the layout, the data, the sparks, the effects' tuning and the background's fit. |
 
-- **The manifest.** The run's directory is served at `/run/`. `/run/manifest.json` names the run's `arrangement.json` and `audio.wav`, and its background picture or `null`, and holds `background_focus`, how far down the picture its subject is, the cards' lines and the timeline's `music_start`, `music_end` and `end`.
+- **The manifest.** The run's directory is served at `/run/`. `/run/manifest.json` names the run's `arrangement.json` and `audio.wav`, and its background picture or `null`, and holds `background_focus`, how far down the picture its subject is, the cards' lines and the timeline's `music_start`, `title_end`, `music_end` and `end`.
 - **Three modes.** With a run and no query, the page is the preview: the canvas fills the window above the player, and a frame is drawn at the audio's time on every animation frame. With `?capture` only the canvas shows, at its own size, and the page draws nothing by itself; `capture.mjs` calls `window.pianoize.drawAt(t)` for frame `i` at `t = i / FPS` and screenshots it. Where `run/manifest.json` is a 404, as on GitHub Pages, it is the home page. It fetches the run's files by relative paths, so it works below a path too.
 - **The sync rule.** A key lights while `on <= tMusic < off`, where `tMusic` is the video's time minus `music_start`. A note's key lights on the first frame at or after its onset, so within one frame (1/60 s) of the sound's start. The sync test measured the key lighting on the onset's frame, while the Salamander piano's attack passes −40 dBFS (0.01) about 20 ms later. The flare, the beam and the sparks start at the note-on too, and none reaches the keys' bottom 40 pixels, which the test reads.
 - **Tests.** `cd viewer && npm ci && npm test` runs the Node tests. They need no browser.

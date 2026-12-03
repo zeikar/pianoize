@@ -27,8 +27,8 @@ test("load rejects a missing notes array and a pitch off the keys", () => {
   }
 });
 
-test("the title is whole until its fade, half gone midway, and gone as the music starts", () => {
-  const opacity = (t) => titleOpacity(t, { music_start: 3 }, 0.5);
+test("the title is whole until its fade, half gone midway, and gone at its end", () => {
+  const opacity = (t) => titleOpacity(t, { music_start: 1, title_end: 3 }, 0.5);
   assert.equal(opacity(0), 1);
   assert.equal(opacity(2.5), 1);
   assert.equal(opacity(2.75), 0.5);

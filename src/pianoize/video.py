@@ -17,10 +17,10 @@ import soundfile
 from . import render, roll, serve
 
 FPS = 60
-FALL_SECONDS = 3.0  # style.js's fall.seconds: how long a note is on screen before it sounds
-# Where the music starts: one fall time, so the first notes fall in under the title card and land
-# as the music starts.
-INTRO_SECONDS = FALL_SECONDS
+FALL_SECONDS = 3.0  # style.js's fall.seconds: how long a note takes to fall
+# When the first note sounds, however long the music waits for it: shorter than the fall time, so
+# the first notes are already falling under the title card when the video starts.
+INTRO_SECONDS = 2.0
 THUMBNAIL_SIZE = (1280, 720)  # YouTube's
 # The video's audio is raised or lowered by one gain to this integrated loudness (EBU R128),
 # short of YouTube's -14 so that a piano's peaks fit without a limiter, which would flatten its
@@ -77,30 +77,36 @@ def _trim(lines: list[str]) -> list[str]:
 
 @dataclass(frozen=True)
 class Timeline:
-    music_start: float
+    music_start: float  # below 0 where the music waits longer than INTRO_SECONDS
+    title_end: float
     music_end: float
     end: float
     frames: int
 
 
-def timeline(audio_seconds: float, midi_seconds: float) -> Timeline:
-    """The video's seconds. The music runs to the later of the audio and the MIDI, rounded up
-    to a whole frame."""
+def timeline(audio_seconds: float, midi_seconds: float, first_note: float = 0.0) -> Timeline:
+    """The video's seconds, the first note's onset, `first_note` seconds into the music, at
+    INTRO_SECONDS to the nearest frame. The music runs to the later of the audio and the MIDI,
+    rounded up to a whole frame."""
     # The epsilon keeps an exact frame (1.3 s is 78 frames) from tipping to the next on
     # floating-point noise in the product.
     frames = math.ceil(max(audio_seconds, midi_seconds) * FPS - 1e-9)
-    music_end = INTRO_SECONDS + frames / FPS
+    music_start = round((INTRO_SECONDS - first_note) * FPS) / FPS
+    music_end = music_start + frames / FPS
     # The video ends with the music: the credits go in its description.
-    return Timeline(INTRO_SECONDS, music_end, music_end, round(music_end * FPS))
+    return Timeline(music_start, INTRO_SECONDS, music_end, music_end, round(music_end * FPS))
 
 
 def pad(wav_in: Path, wav_out: Path, timeline: Timeline) -> None:
-    """Write `wav_in` with silence in front and after, so its clock is the video's clock."""
+    """Write `wav_in` with silence in front and after, or with its first seconds cut, so its clock
+    is the video's clock."""
     info = soundfile.info(wav_in)
     audio, rate = soundfile.read(wav_in, dtype="float32", always_2d=True)
     total = round(timeline.end * rate)
     front = round(timeline.music_start * rate)
     out = np.zeros((total, audio.shape[1]), dtype=np.float32)
+    audio = audio[max(-front, 0) :]
+    front = max(front, 0)
     kept = audio[: total - front]
     out[front : front + len(kept)] = kept
     soundfile.write(wav_out, out, rate, subtype=info.subtype)
@@ -124,6 +130,7 @@ def manifest(
         "cards": card_lines,
         "timeline": {
             "music_start": timeline.music_start,
+            "title_end": timeline.title_end,
             "music_end": timeline.music_end,
             "end": timeline.end,
         },
@@ -156,7 +163,8 @@ def prepare(
     peak = render.render(midi, rendered, soundfont, gain=gain)
     info = soundfile.info(rendered)
     music_seconds = roll.length(midi)
-    moments = timeline(info.frames / info.samplerate, music_seconds)
+    first_note = min((n["on"] for n in data["notes"]), default=0.0)
+    moments = timeline(info.frames / info.samplerate, music_seconds, first_note)
     pad(rendered, run_dir / "audio.wav", moments)
     rendered.unlink()
     shown = thumbnail_moment(data["notes"], music_seconds)
