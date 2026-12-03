@@ -1,12 +1,17 @@
 # Rendering
 
-How pianoize turns a two-hand arrangement into a falling-notes video: the notes as JSON, the title card, a preview in a browser, and the MP4 with its thumbnail. The `make-video` skill runs them and writes the upload's text ([Running the skill](#running-the-skill)). The commands read the MIDI `build-arrangement` writes ([docs/arranging.md](arranging.md)) and render it with the SoundFont as `pianoize render` does ([docs/evaluation.md](evaluation.md#rendering-a-midi-file)). The CLI never calls an LLM, and the same inputs give the same JSON, audio and frames. The reasons are in [docs/decisions.md](decisions.md).
+How pianoize turns a two-hand arrangement into a falling-notes video: the notes as JSON, the title card, a preview in a browser, and the MP4 with its thumbnail. The `make-video` skill runs them and writes the upload's text ([Running the skill](#running-the-skill)). The commands read the MIDI `build-arrangement` writes ([docs/arranging.md](arranging.md)) and render it with the SoundFont as [`pianoize render`](#rendering-a-midi-file) does. The CLI never calls an LLM, and the same inputs give the same JSON, audio and frames. The reasons are in [docs/decisions.md](decisions.md).
 
 ```
+pianoize render MIDI -o OUT.wav
 pianoize export-arrangement ARRANGED.mid -o ARRANGED.json
 pianoize preview-video ARRANGED.mid --cards CARDS.txt [--background PICTURE]
 pianoize render-video ARRANGED.mid --cards CARDS.txt -o OUT.mp4 [--background PICTURE] [--background-focus F]
 ```
+
+## Rendering a MIDI file
+
+`pianoize render MIDI -o OUT.wav [--soundfont SF2] [--gain G]` renders one MIDI file with FluidSynth and prints the peak amplitude. `--soundfont` defaults to `$PIANOIZE_SOUNDFONT`; without either, it is a usage error. `--gain` defaults to 0.5. It warns when the peak could clip; lower `--gain` then.
 
 ## The arrangement JSON
 

@@ -53,7 +53,7 @@ def _decode(audio: Path, wav: Path) -> None:
             f"decode: cannot read {audio}: {_reason(exc)}; the decoder reads wav, flac, ogg and mp3"
         ) from exc
     try:
-        files.write_all({wav: lambda path: soundfile.write(path, data, rate, subtype="PCM_16")})
+        files.write(wav, lambda path: soundfile.write(path, data, rate, subtype="PCM_16"))
     except soundfile.LibsndfileError as exc:
         raise _fail(f"decode: cannot write {wav}: {_reason(exc)}") from exc
 
@@ -78,7 +78,7 @@ def _grid(transcription: Path, source: Path) -> None:
     except steady.SteadyError as exc:
         typer.echo(f"tempo grid: keeping tsumugi's tempo map: {exc}")
         # A byte copy, not a save through mido, so source.mid is tsumugi's file as it wrote it.
-        files.write_all({source: lambda path: shutil.copyfile(transcription, path)})
+        files.write(source, lambda path: shutil.copyfile(transcription, path))
         return
     typer.echo(
         f"tempo grid: {found.bpm:.2f} bpm, first downbeat at {found.downbeat:.3f} s, "
@@ -97,7 +97,7 @@ def _grid(transcription: Path, source: Path) -> None:
             f"tempo grid: tsumugi changes meter at tick {tick}, {first} to {other}; the grid "
             f"keeps {first} through the song; check the bars by ear"
         )
-    files.write_all({source: steady.apply(midi, found).save})
+    files.write(source, steady.apply(midi, found).save)
 
 
 def _check_melody_track(source: Path, name: str) -> None:
@@ -122,7 +122,7 @@ def _melody(source: Path, melody: Path, name: str) -> None:
         built = grid.build(midi, [name], conductor=("set_tempo", "time_signature"))
     except grid.GridError as exc:
         raise _fail(f"melody: {exc}") from exc
-    files.write_all({melody: built.save})
+    files.write(melody, built.save)
 
 
 def _generate(install: tsumugi.Install, source: Path, cover: Path, scratch: Path) -> None:

@@ -63,21 +63,18 @@ pianoize is developed on an Apple-silicon Mac.
 
 - **An agent writes the arrangement, code builds and checks it.** The arranger dumps the song bar by bar and writes a per-bar score for two hands into `work/`. pianoize turns the score into MIDI on the song's tempo grid, every note at one velocity, and checks that it is playable, unless it is a full arrangement written for listening, and that it fits the harmony ([decision](docs/decisions.md#an-agent-writes-the-arrangement)).
 - **The audio check.** The arranger can't hear, so `check-line` compares a transcribed line with the stem table and lists the notes the recording doesn't support and the stretches it sounds with no note; `read-stem` prints what a stem sounds in a bar the list can't cover. `compare-repeats` lists the sung notes one repeat of a phrase has and another lacks, and `check-piano` the band piano's notes a section it leads leaves out. tsumugi still transcribes everything: the list is evidence to weigh, never flagged ([decision](docs/decisions.md#the-audio-check)).
-- **Three paths.** M1 compared the audio-to-piano models that run on a Mac; tsumugi-piano-cover kept the most harmony and sounded best, and its cover was the first starting point ([decision](docs/decisions.md#the-arrangement-starts-from-tsumugi-piano-cover)); it is now the path taken when you ask for it. An instrumental is arranged from tsumugi's transcription of the band alone ([decision](docs/decisions.md#the-transcription-only-arrangement)), and a sung song from the transcription and its melody, the band's parts over a pianist's left hand ([decision](docs/decisions.md#the-vocal-arrangement)). Neither reads the cover, so neither carries its non-commercial terms.
-- **Polishing the cover, the earlier path.** A [chordotomy](https://github.com/zeikar/chordotomy) timeline gives beats, chords, bass and key; tsumugi's transcription gives another reading. Each gets things wrong, so none is the answer key: an agent weighs them against each other and against the notes, and writes one refined harmony timeline. chordotomy itself stays an analyzer. Code then lists the places in the cover that may need work: chords that disagree with the refined harmony, notes that sound like slips, awkward voice leading and stumbling timing. An agent judges each one and writes a correction spec, and code applies it to a copy of the cover ([docs/polishing.md](docs/polishing.md)). It works, but at the listening gate an arrangement an agent wrote sounded better, so polishing is no longer the main path.
+- **Three paths.** A trial compared the audio-to-piano models that run on a Mac; tsumugi-piano-cover kept the most harmony and sounded best, and its cover was the first starting point ([decision](docs/decisions.md#the-arrangement-starts-from-tsumugi-piano-cover)); it is now the path taken when you ask for it. An instrumental is arranged from tsumugi's transcription of the band alone ([decision](docs/decisions.md#the-transcription-only-arrangement)), and a sung song from the transcription and its melody, the band's parts over a pianist's left hand ([decision](docs/decisions.md#the-vocal-arrangement)). Neither reads the cover, so neither carries its non-commercial terms.
 - **Falling notes.** A piano roll drawn over time needs no bar lines or time signature. One web page draws every frame, so the browser preview and the MP4 can't disagree ([docs/rendering.md](docs/rendering.md)).
 
 ## Status
 
-Every step runs, from a link to a video, and the first full-song arrangement and video are approved. The milestones the docs refer to:
+Every step runs, from a link to a video, and the first full-song arrangement and video are approved. The commands behind each:
 
-| milestone | what it built | commands |
-| --- | --- | --- |
-| M1 | a trial of the audio-to-piano models, scored against the original's harmony ([scripts](experiments/m1/README.md)) | `evaluate`, `render`, `melody-clashes` |
-| M2 | polishing the cover, with the [`polish-cover`](skills/polish-cover/SKILL.md) skill | `harmony-evidence`, `refine-timeline`, `find-candidates`, `apply-corrections` |
-| M3 | an arrangement an agent writes, with the arranging skills | `regrid`, `build-grid`, `dump-bars`, `compare-repeats`, `check-line`, `read-stem`, `build-arrangement`, `check-arrangement`, `check-piano` |
-| M4 | the falling-notes viewer and video | `export-arrangement`, `preview-video`, `render-video` |
-| | song preparation, with the [`prepare-song`](skills/prepare-song/SKILL.md) skill | `setup`, `prepare` |
+| step | commands |
+| --- | --- |
+| song preparation, with the [`prepare-song`](skills/prepare-song/SKILL.md) skill | `setup`, `prepare` |
+| an arrangement an agent writes, with the arranging skills | `regrid`, `build-grid`, `dump-bars`, `compare-repeats`, `check-line`, `read-stem`, `build-arrangement`, `check-arrangement`, `check-piano` |
+| the audio, the falling-notes viewer and the video; the [`make-video`](skills/make-video/SKILL.md) skill renders the video and writes its upload | `render`, `export-arrangement`, `preview-video`, `render-video` |
 
 `prepare` fits a steady tempo grid to the transcription, measures the recording's separated stems into a table, `stems.npz`, and prepares instrumentals, which have no melody unless `--melody-track` names one.
 
@@ -86,7 +83,7 @@ Every step runs, from a link to a video, and the first full-song arrangement and
 pianoize keeps to these, and so must every change to it. The reasons are in [docs/decisions.md](docs/decisions.md).
 
 - Audio never leaves the machine.
-- Recordings, and anything made from them (MIDI, arrangement JSON, video, the checkpoints a song is scored on), are never committed. Neither are chord charts copied from websites. All of it stays in the gitignored `work/`.
+- Recordings, and anything made from them (MIDI, arrangement JSON, video), are never committed. Neither are chord charts copied from websites. All of it stays in the gitignored `work/`.
 - Model weights with non-commercial terms are never committed. They are installed once into the user's cache (`~/.cache/pianoize`, with Hugging Face weights in `~/.cache/huggingface`) by `pianoize setup`, with their terms shown.
 - Videos carry only the piano pianoize renders: never the original audio, nor vocals separated from it.
 
@@ -96,14 +93,12 @@ pianoize keeps to these, and so must every change to it. The reasons are in [doc
 | --- | --- |
 | [docs/preparing.md](docs/preparing.md) | `pianoize setup` and `prepare`: what they install, where, and what they write |
 | [docs/arranging.md](docs/arranging.md) | the score format, the arranging commands and what the check covers |
-| [docs/rendering.md](docs/rendering.md) | the arrangement JSON, the cards file, the viewer and the video commands |
-| [docs/polishing.md](docs/polishing.md) | the polishing commands, the candidate and correction-spec formats, the refined timeline |
-| [docs/evaluation.md](docs/evaluation.md) | scoring a result against checkpoints, its options and environment variables |
+| [docs/rendering.md](docs/rendering.md) | rendering a MIDI file, the arrangement JSON, the cards file, the viewer and the video commands |
 | [docs/decisions.md](docs/decisions.md) | every design decision in force, with its reason, and the license records |
 
 ## Development
 
-Requires [uv](https://docs.astral.sh/uv/). The viewer also needs [Node.js](https://nodejs.org/); `render-video` needs Node, the installed Google Chrome, ffmpeg and FluidSynth. Scoring needs [chordotomy](https://github.com/zeikar/chordotomy), installed separately.
+Requires [uv](https://docs.astral.sh/uv/). The viewer also needs [Node.js](https://nodejs.org/); `render-video` needs Node, the installed Google Chrome, ffmpeg and FluidSynth.
 
 ```sh
 uv sync --extra dev
@@ -121,8 +116,6 @@ The CLI runs without the plugin too:
 ```sh
 uv run pianoize prepare song.mp3 -o work/song
 uv run pianoize render song.mid -o song.wav
-uv run pianoize evaluate --original original.chords.json --checkpoints checkpoints.json \
-  --out-dir work/trial name=result.mid
 uv run pianoize render-video arranged.mid --cards cards.txt -o video.mp4
 ```
 
@@ -130,9 +123,8 @@ uv run pianoize render-video arranged.mid --cards cards.txt -o video.mp4
 
 - `src/pianoize/`: the arrangement engine, in Python
 - `viewer/`: the falling-notes page, its capture script and the script that draws its link preview, plain HTML, CSS and ES modules, with playwright-core installed by `npm ci` in `viewer/`; the page is also on [GitHub Pages](https://zeikar.dev/pianoize/), where it plays an arrangement JSON with its audio, both read in the browser ([docs/rendering.md](docs/rendering.md#on-github-pages))
-- `experiments/`: [M1 model trial](experiments/m1/README.md) scripts; the scripts and their environments lived in `work/m1/`; the tsumugi install moved to the pianoize home
 - `docs/`: the pages listed under [Documentation](#documentation)
-- `skills/`: the Claude Code skills; [`prepare-song`](skills/prepare-song/SKILL.md) makes a song's inputs, [`polish-cover`](skills/polish-cover/SKILL.md) drives the M2 polishing commands, [`arrange-vocal`](skills/arrange-vocal/SKILL.md) the M3 arranging commands from the transcription and the melody, the default for a sung song, [`arrange-transcription`](skills/arrange-transcription/SKILL.md) the same from the transcription alone, the default for an instrumental, [`arrange-cover`](skills/arrange-cover/SKILL.md) the same from the cover, and [`make-video`](skills/make-video/SKILL.md) renders the video and writes its upload
+- `skills/`: the Claude Code skills; [`prepare-song`](skills/prepare-song/SKILL.md) makes a song's inputs, [`arrange-vocal`](skills/arrange-vocal/SKILL.md) drives the arranging commands from the transcription and the melody, the default for a sung song, [`arrange-transcription`](skills/arrange-transcription/SKILL.md) the same from the transcription alone, the default for an instrumental, [`arrange-cover`](skills/arrange-cover/SKILL.md) the same from the cover, and [`make-video`](skills/make-video/SKILL.md) renders the video and writes its upload
 - `arranging/`: the rule files the arranging skills share: reading the dump, the common rules, a file per right and left hand, a front end per input, the audio check, exceptions for improvised solos and sections the piano leads, the arranger's workflow and the main session's steps
 - `agents/`: the Claude Code subagent [`arranger`](agents/arranger.md), which the arranging skills dispatch to write the score and loop its build and check
 - `.claude-plugin/`: the manifests that make the repository a Claude Code plugin and its own marketplace

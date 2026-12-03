@@ -179,7 +179,7 @@ tsumugi's tempo map comes from a beat tracker, which can run at half speed over 
 
 ### Devices and time
 
-tsumugi runs on CUDA, else MPS, else the CPU; the generator on CUDA, else the CPU. On an Apple-silicon Mac, the transcription takes about twice the song's length, on MPS, and the cover about a third of it, on the CPU: in M1, 496 s and 75 s for a 251 s song. The stem table takes about the song's length: the separation, then the worker's measuring, whose pitch tracking is most of the step's memory, a peak of about 2.6 GB for five minutes of stems.
+tsumugi runs on CUDA, else MPS, else the CPU; the generator on CUDA, else the CPU. On an Apple-silicon Mac, the transcription takes about twice the song's length, on MPS, and the cover about a third of it, on the CPU: 496 s and 75 s for a 251 s song. The stem table takes about the song's length: the separation, then the worker's measuring, whose pitch tracking is most of the step's memory, a peak of about 2.6 GB for five minutes of stems.
 
 ### Reusing outputs
 
@@ -246,4 +246,4 @@ tsumugi's transcription is one draw, not a result a second run repeats ([decisio
 
 ## Running the skill
 
-The `prepare-song` skill in `skills/prepare-song/` makes a song's arranging inputs from a YouTube link or an audio file: its `SKILL.md` gives the steps and the files, and `references/download.md` the download, yt-dlp run through `uvx` from uv's cache. It checks for uv and ffmpeg, downloads the audio for a link, runs `pianoize setup` and `pianoize prepare`, reports the summary (on an instrumental, `melody.mid` is none unless `--melody-track NAME` names an instrument's track), and offers the result to `arrange-vocal`, `arrange-transcription` or `arrange-cover` ([docs/arranging.md](arranging.md#running-the-skills)) without starting the arrangement. It ships in the same Claude Code plugin as the other skills; the plugin's layout and how to install it are in [docs/polishing.md](polishing.md#running-the-skill).
+The `prepare-song` skill in `skills/prepare-song/` makes a song's arranging inputs from a YouTube link or an audio file: its `SKILL.md` gives the steps and the files, and `references/download.md` the download, yt-dlp run through `uvx` from uv's cache. It checks for uv and ffmpeg, downloads the audio for a link, runs `pianoize setup` and `pianoize prepare`, reports the summary (on an instrumental, `melody.mid` is none unless `--melody-track NAME` names an instrument's track), and offers the result to `arrange-vocal`, `arrange-transcription` or `arrange-cover` ([docs/arranging.md](arranging.md#running-the-skills)) without starting the arrangement. It ships in the same Claude Code plugin as the other skills; the plugin's layout and how to install it are in [docs/arranging.md](arranging.md#the-plugin).

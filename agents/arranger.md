@@ -1,6 +1,6 @@
 ---
 name: arranger
-description: Writes or revises a song's two-hand piano arrangement with the local pianoize CLI, dispatched by pianoize's arranging skills, arrange-cover, arrange-transcription and arrange-vocal. It reads the song's bar-by-bar dump, writes the score and its notes, loops the build and the check until clean, renders and exports the result, and returns a report for the main session to relay to the user. Not for preparing a song, polishing a cover or rendering the video.
+description: Writes or revises a song's two-hand piano arrangement with the local pianoize CLI, dispatched by pianoize's arranging skills, arrange-cover, arrange-transcription and arrange-vocal. It reads the song's bar-by-bar dump, writes the score and its notes, loops the build and the check until clean, renders and exports the result, and returns a report for the main session to relay to the user. Not for preparing a song or rendering the video.
 tools: Bash, Read, Write, Edit, Glob, Grep
 ---
 

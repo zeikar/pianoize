@@ -12,9 +12,8 @@ import numpy as np
 import pytest
 import soundfile
 
-from pianoize import synthetic, tsumugi
+from pianoize import tsumugi
 from pianoize.arrange import TRACKS
-from pianoize.synthetic import Progression
 
 # Typer colours its errors under GITHUB_ACTIONS or FORCE_COLOR, and wraps them in a box, at a point
 # that moves with the length of a path in one; either splits the text the tests look for. It reads
@@ -23,16 +22,6 @@ os.environ["_TYPER_FORCE_DISABLE_TERMINAL"] = "1"
 os.environ["TERMINAL_WIDTH"] = "1000"
 
 SAMPLE_RATE = 44100
-
-
-@pytest.fixture
-def make_timeline() -> Callable[..., dict]:
-    return synthetic.timeline
-
-
-@pytest.fixture
-def make_midi() -> Callable[..., mido.MidiFile]:
-    return synthetic.midi
 
 
 @pytest.fixture
@@ -91,16 +80,6 @@ def hands_midi(tick_midi) -> Callable[..., mido.MidiFile]:
         return midi
 
     return build
-
-
-@pytest.fixture
-def write_timeline(tmp_path: Path) -> Callable[..., Path]:
-    def write(progression: Progression, name: str = "timeline.json", **kwargs) -> Path:
-        path = tmp_path / name
-        path.write_text(json.dumps(synthetic.timeline(progression, **kwargs)), encoding="utf-8")
-        return path
-
-    return write
 
 
 @pytest.fixture
@@ -188,7 +167,7 @@ def fake_fluidsynth(monkeypatch, synth) -> FakeFluidSynth:
     real_run = subprocess.run
 
     def run(argv, **kwargs):
-        if argv[0] != "/fake/bin/fluidsynth":  # e.g. a fake chordotomy in the same test
+        if argv[0] != "/fake/bin/fluidsynth":  # e.g. a fake ffmpeg in the same test
             return real_run(argv, **kwargs)
         assert kwargs.get("check") is True
         assert argv[1:7] == ["-ni", "-q", "-R", "0", "-C", "0"]
@@ -212,41 +191,6 @@ def fake_fluidsynth(monkeypatch, synth) -> FakeFluidSynth:
 
     monkeypatch.setattr(subprocess, "run", run)
     return fake
-
-
-class FakeChordotomy:
-    def __init__(self, path: Path, log: Path) -> None:
-        self.path = path
-        self._log = log
-
-    def calls(self) -> list[tuple[str, ...]]:
-        if not self._log.exists():
-            return []
-        return [tuple(line.split("\t")) for line in self._log.read_text().splitlines()]
-
-
-@pytest.fixture
-def fake_chordotomy(tmp_path, write_timeline):
-    """A chordotomy script that checks its argv, counts its calls and copies a fixture timeline
-    to -o. `calls()` lists the (audio, engine) pairs it was given."""
-    fixture = write_timeline([("C:maj", 4)], name="fixture.json")
-    calls = tmp_path / "calls.txt"
-    script = tmp_path / "bin" / "chordotomy"
-    script.parent.mkdir()
-    script.write_text(
-        f"""#!{sys.executable}
-import shutil, sys
-argv = sys.argv[1:]
-assert argv[0] == "analyze" and argv[2] == "-o", argv
-assert argv[4] == "--force" and argv[5] == "--engine", argv
-with open({str(calls)!r}, "a") as f:
-    f.write(argv[1] + "\\t" + argv[6] + "\\n")
-shutil.copy({str(fixture)!r}, argv[3])
-""",
-        encoding="utf-8",
-    )
-    script.chmod(0o755)
-    return FakeChordotomy(script, calls)
 
 
 # The fake programs' shared start: append the call to the log, as a JSON line, so calls from

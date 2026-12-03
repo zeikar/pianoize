@@ -6,20 +6,18 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from pianoize import arrangement, corrections, timeline
+from pianoize import arrangement
 from pianoize.cli import app
 
 ROOT = Path(__file__).resolve().parents[1]
 # Each skill's directory under skills/, and the doc of the commands it runs.
 SKILLS = {
-    "polish-cover": ROOT / "docs" / "polishing.md",
     "arrange-cover": ROOT / "docs" / "arranging.md",
     "arrange-transcription": ROOT / "docs" / "arranging.md",
     "arrange-vocal": ROOT / "docs" / "arranging.md",
     "prepare-song": ROOT / "docs" / "preparing.md",
     "make-video": ROOT / "docs" / "rendering.md",
 }
-POLISHING = SKILLS["polish-cover"]
 ARRANGING = SKILLS["arrange-cover"]
 ARRANGING_SKILLS = ("arrange-cover", "arrange-transcription", "arrange-vocal")
 
@@ -93,20 +91,6 @@ def _documents(skill: str) -> list[Path]:
     shared = sorted(SHARED.glob("*.md")) if skill in ARRANGING_SKILLS else []
     references = sorted((directory / "references").glob("*.md"))
     return [directory / "SKILL.md", *references, *shared, SKILLS[skill]]
-
-
-def test_skill_is_written_for_this_schema():
-    skill = _text(ROOT / "skills" / "polish-cover" / "SKILL.md")
-    assert re.findall(r"written for version (\d+)", skill) == [str(timeline.SCHEMA_VERSION)]
-
-
-def test_skill_and_docs_name_this_spec_version():
-    version = str(corrections.SPEC_VERSION)
-    skill = _text(ROOT / "skills" / "polish-cover" / "SKILL.md")
-    assert re.findall(r"correction spec version (\d+)", skill) == [version]
-    assert re.findall(r"`spec_version (\d+)`", _text(POLISHING)) == [version]
-    for path in _documents("polish-cover"):  # the JSON examples carry the number too
-        assert set(re.findall(r'"spec_version": (\d+)', _text(path))) <= {version}, path.name
 
 
 def _scores(skill: str) -> list[tuple[str, str]]:

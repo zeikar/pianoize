@@ -15,6 +15,15 @@ real_fluidsynth = pytest.mark.skipif(
 )
 
 
+@pytest.fixture
+def song(tick_midi) -> mido.MidiFile:
+    """A C major chord struck on each of four beats at 120 bpm."""
+    return tick_midi(
+        [(t, t + 360, pitch, 80) for t in range(0, 1920, 480) for pitch in (36, 60, 64, 67)],
+        tempos=[(0, 120)],
+    )
+
+
 def _two_channel_midi() -> mido.MidiFile:
     mid = mido.MidiFile(ticks_per_beat=480)
     track = mido.MidiTrack()
@@ -67,10 +76,10 @@ def test_normalize_keeps_tempo_and_each_channels_sustain():
     assert pedal == {0: 127, 1: 0}
 
 
-def test_render_returns_the_clips_peak(tmp_path, make_midi, fake_fluidsynth):
+def test_render_returns_the_clips_peak(tmp_path, song, fake_fluidsynth):
     wav = tmp_path / "out.wav"
 
-    peak = render.render(make_midi([("C:maj", 4)]), wav, tmp_path / "font.sf2")
+    peak = render.render(song, wav, tmp_path / "font.sf2")
 
     assert peak == pytest.approx(float(abs(fake_fluidsynth.clip).max()), abs=1e-4)
     assert fake_fluidsynth.calls[0]["wav"].parent.parent == tmp_path
@@ -79,13 +88,13 @@ def test_render_returns_the_clips_peak(tmp_path, make_midi, fake_fluidsynth):
 
 
 def test_failed_render_raises_with_stderr_and_keeps_an_existing_destination(
-    tmp_path, make_midi, fake_fluidsynth
+    tmp_path, song, fake_fluidsynth
 ):
     fake_fluidsynth.fail = "bad soundfont"
     (tmp_path / "out.wav").write_bytes(b"old")
 
     with pytest.raises(render.RenderError, match="bad soundfont"):
-        render.render(make_midi([("C:maj", 4)]), tmp_path / "out.wav", tmp_path / "font.sf2")
+        render.render(song, tmp_path / "out.wav", tmp_path / "font.sf2")
 
     assert not fake_fluidsynth.calls[0]["mid"].exists()
     assert not fake_fluidsynth.calls[0]["mid"].parent.exists()
@@ -93,31 +102,29 @@ def test_failed_render_raises_with_stderr_and_keeps_an_existing_destination(
     assert [p.name for p in tmp_path.iterdir()] == ["out.wav"]
 
 
-def test_render_leaves_an_unrelated_partial_file_alone(tmp_path, make_midi, fake_fluidsynth):
+def test_render_leaves_an_unrelated_partial_file_alone(tmp_path, song, fake_fluidsynth):
     other = tmp_path / ".partial-out.wav"
     other.write_bytes(b"another render's")
 
-    render.render(make_midi([("C:maj", 4)]), tmp_path / "out.wav", tmp_path / "font.sf2")
+    render.render(song, tmp_path / "out.wav", tmp_path / "font.sf2")
 
     assert other.read_bytes() == b"another render's"
     assert sorted(p.name for p in tmp_path.iterdir()) == [".partial-out.wav", "out.wav"]
 
 
-def test_empty_audio_raises(tmp_path, make_midi, fake_fluidsynth):
+def test_empty_audio_raises(tmp_path, song, fake_fluidsynth):
     fake_fluidsynth.clip = fake_fluidsynth.clip[:0]
 
     with pytest.raises(render.RenderError, match="no"):
-        render.render(make_midi([("C:maj", 4)]), tmp_path / "out.wav", tmp_path / "font.sf2")
+        render.render(song, tmp_path / "out.wav", tmp_path / "font.sf2")
 
 
-def test_silent_audio_raises_and_keeps_an_existing_destination(
-    tmp_path, make_midi, fake_fluidsynth
-):
+def test_silent_audio_raises_and_keeps_an_existing_destination(tmp_path, song, fake_fluidsynth):
     fake_fluidsynth.clip = fake_fluidsynth.clip * 0
     (tmp_path / "out.wav").write_bytes(b"old")
 
     with pytest.raises(render.RenderError, match="silent"):
-        render.render(make_midi([("C:maj", 4)]), tmp_path / "out.wav", tmp_path / "font.sf2")
+        render.render(song, tmp_path / "out.wav", tmp_path / "font.sf2")
 
     assert [p.name for p in tmp_path.iterdir()] == ["out.wav"]
     assert (tmp_path / "out.wav").read_bytes() == b"old"
@@ -143,20 +150,20 @@ def test_normalize_without_a_drum_channel_needs_no_free_channel():
     assert len(_messages(render.normalize(mid), "note_on")) == 15
 
 
-def test_missing_binary_raises(tmp_path, make_midi):
+def test_missing_binary_raises(tmp_path, song):
     with pytest.raises(render.RenderError, match="not found"):
         render.render(
-            make_midi([("C:maj", 4)]),
+            song,
             tmp_path / "out.wav",
             tmp_path / "font.sf2",
             fluidsynth="no-such-fluidsynth",
         )
 
 
-def test_cli_render_needs_a_soundfont(tmp_path, make_midi, monkeypatch):
+def test_cli_render_needs_a_soundfont(tmp_path, song, monkeypatch):
     monkeypatch.delenv("PIANOIZE_SOUNDFONT", raising=False)
     mid = tmp_path / "in.mid"
-    make_midi([("C:maj", 4)]).save(mid)
+    song.save(mid)
 
     result = CliRunner().invoke(app, ["render", str(mid), "-o", str(tmp_path / "out.wav")])
 
@@ -165,11 +172,11 @@ def test_cli_render_needs_a_soundfont(tmp_path, make_midi, monkeypatch):
 
 
 def test_cli_render_prints_the_peak_from_the_env_soundfont(
-    tmp_path, make_midi, fake_fluidsynth, monkeypatch
+    tmp_path, song, fake_fluidsynth, monkeypatch
 ):
     monkeypatch.setenv("PIANOIZE_SOUNDFONT", str(tmp_path / "font.sf2"))
     mid = tmp_path / "in.mid"
-    make_midi([("C:maj", 4)]).save(mid)
+    song.save(mid)
 
     result = CliRunner().invoke(app, ["render", str(mid), "-o", str(tmp_path / "out.wav")])
 
@@ -178,9 +185,9 @@ def test_cli_render_prints_the_peak_from_the_env_soundfont(
 
 
 @pytest.mark.parametrize("target", ["in.mid", "font.sf2"])
-def test_cli_render_refuses_to_overwrite_an_input(tmp_path, make_midi, fake_fluidsynth, target):
+def test_cli_render_refuses_to_overwrite_an_input(tmp_path, song, fake_fluidsynth, target):
     mid = tmp_path / "in.mid"
-    make_midi([("C:maj", 4)]).save(mid)
+    song.save(mid)
     (tmp_path / "font.sf2").write_bytes(b"font")
     before = (tmp_path / target).read_bytes()
 
@@ -201,11 +208,11 @@ def test_cli_render_refuses_to_overwrite_an_input(tmp_path, make_midi, fake_flui
     assert not fake_fluidsynth.calls
 
 
-def test_cli_render_reports_a_render_error(tmp_path, make_midi, fake_fluidsynth, monkeypatch):
+def test_cli_render_reports_a_render_error(tmp_path, song, fake_fluidsynth, monkeypatch):
     monkeypatch.setenv("PIANOIZE_SOUNDFONT", str(tmp_path / "font.sf2"))
     fake_fluidsynth.fail = "boom"
     mid = tmp_path / "in.mid"
-    make_midi([("C:maj", 4)]).save(mid)
+    song.save(mid)
 
     result = CliRunner().invoke(app, ["render", str(mid), "-o", str(tmp_path / "out.wav")])
 
@@ -214,11 +221,11 @@ def test_cli_render_reports_a_render_error(tmp_path, make_midi, fake_fluidsynth,
 
 
 def test_cli_render_reports_a_missing_output_directory(
-    tmp_path, make_midi, fake_fluidsynth, monkeypatch
+    tmp_path, song, fake_fluidsynth, monkeypatch
 ):
     monkeypatch.setenv("PIANOIZE_SOUNDFONT", str(tmp_path / "font.sf2"))
     mid = tmp_path / "in.mid"
-    make_midi([("C:maj", 4)]).save(mid)
+    song.save(mid)
 
     result = CliRunner().invoke(app, ["render", str(mid), "-o", str(tmp_path / "gone" / "out.wav")])
 
@@ -229,10 +236,10 @@ def test_cli_render_reports_a_missing_output_directory(
 
 @pytest.mark.fluidsynth
 @real_fluidsynth
-def test_real_render(tmp_path, make_midi):
+def test_real_render(tmp_path, song):
     wav = tmp_path / "out.wav"
 
-    peak = render.render(make_midi([("C:maj", 4)]), wav, os.environ["PIANOIZE_SOUNDFONT"])
+    peak = render.render(song, wav, os.environ["PIANOIZE_SOUNDFONT"])
 
     info = soundfile.info(wav)
     assert peak > 0.01
@@ -241,12 +248,12 @@ def test_real_render(tmp_path, make_midi):
 
 
 def test_cli_render_warns_when_the_peak_is_near_clipping(
-    tmp_path, make_midi, fake_fluidsynth, monkeypatch
+    tmp_path, song, fake_fluidsynth, monkeypatch
 ):
     monkeypatch.setenv("PIANOIZE_SOUNDFONT", str(tmp_path / "font.sf2"))
     fake_fluidsynth.clip = fake_fluidsynth.clip * 2
     mid = tmp_path / "in.mid"
-    make_midi([("C:maj", 4)]).save(mid)
+    song.save(mid)
 
     result = CliRunner().invoke(
         app, ["render", str(mid), "-o", str(tmp_path / "out.wav"), "--gain", "0.8"]

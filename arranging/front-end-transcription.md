@@ -7,9 +7,7 @@ What you arrange from when this is your front end: tsumugi's transcription of th
 The only inputs are tsumugi's transcription, tsumugi's melody MIDI, the stem table `prepare` measured from the recording, and what pianoize makes from them in `<out>`. Never read, dump, copy from or compare against any of these, in `<out>` or anywhere else:
 
 - tsumugi-piano-cover's cover MIDI, or anything made from it;
-- a polished cover;
-- a refined timeline;
-- the `bars.txt`, `notes.md`, `score.txt` or `arranged.mid` of an `arrange-cover` or `polish-cover` run.
+- the `bars.txt`, `notes.md`, `score.txt` or `arranged.mid` of an `arrange-cover` run.
 
 If `<out>` holds `cover.regrid.mid` or such a run's files, stop and report it: the main session asks for another directory. Record the inputs under "Clean room" at the top of `notes.md`, right after "Dispatch".
 

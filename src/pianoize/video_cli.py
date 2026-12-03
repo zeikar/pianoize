@@ -38,7 +38,7 @@ def export_arrangement(
     midi = _read_midi(midi_path)
     try:
         data = roll.export(midi)
-        files.write_all({out: lambda path: path.write_text(roll.dump(data), encoding="utf-8")})
+        files.write(out, lambda path: path.write_text(roll.dump(data), encoding="utf-8"))
     except roll.RollError as exc:
         raise _fail(f"{midi_path}: {exc}") from exc
     except OSError as exc:

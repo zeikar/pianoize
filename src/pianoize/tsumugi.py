@@ -72,7 +72,7 @@ STEM_SPLITTER_CHECKPOINTS = {
 }
 
 # Only what piano_cover.generate imports; the repo's requirements.txt pins a torch with no macOS
-# wheel (experiments/m1/08_tsumugi.sh).
+# wheel.
 GENERATOR_PACKAGES = ("torch==2.13.0", "numpy", "symusic", "safetensors", "huggingface_hub")
 
 TERMS = f"""tsumugi-piano-cover weights (piano_cover, piano_ar) by anime-song
@@ -108,8 +108,7 @@ ensure_refinement_checkpoint()
 ensure_beat_chord_checkpoint()
 ensure_weight_file(SeparationConfig())"""
 
-# A Python exception's line, the reason a failed run quotes (M1's reason() in
-# experiments/m1/08_tsumugi.sh).
+# A Python exception's line, the reason a failed run quotes.
 _ERROR_LINE = re.compile(r"[\w.]+(Error|Exception)")
 # The stage-failure prints of tsumugi's infer_stem, which go on without the stage.
 _STAGE_FAILURE = re.compile(r"Warning: .+ skipped due to error")

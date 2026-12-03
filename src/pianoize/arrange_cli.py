@@ -99,7 +99,7 @@ def build_arrangement(
     except arrangement.ArrangementError as exc:
         raise _fail(f"{score_path}: {exc}") from exc
     try:
-        files.write_all({out: built.save})
+        files.write(out, built.save)
     except OSError as exc:
         raise _fail(str(exc)) from exc
     right, left = (sum(m.type == "note_on" for m in track) for track in built.tracks)
@@ -545,7 +545,7 @@ def regrid_cover(
         raise _fail(f"{cover}: {exc}") from exc
     spans = regrid.hiccups(midi, meter)
     try:
-        files.write_all({out: regrid.repair(midi, spans).save})
+        files.write(out, regrid.repair(midi, spans).save)
     except OSError as exc:
         raise _fail(str(exc)) from exc
     for span in spans:
@@ -581,7 +581,7 @@ def build_grid(
     except grid.GridError as exc:
         raise _fail(f"{source}: {exc}") from exc
     try:
-        files.write_all({out: built.save})
+        files.write(out, built.save)
     except OSError as exc:
         raise _fail(str(exc)) from exc
     conductor, *copied = built.tracks

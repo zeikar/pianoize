@@ -29,11 +29,11 @@ def frame(seconds: float) -> int:
 
 def note(first: int, last: int, pitch: int) -> Note:
     """A note over frames first to last - 1."""
-    return Note(0, 0, pitch, 80, 0, t(first), t(last))
+    return Note(0, 0, pitch, 80, t(first), t(last))
 
 
 def timed(onset: float, offset: float, pitch: int) -> Note:
-    return Note(0, 0, pitch, 80, 0, onset, offset)
+    return Note(0, 0, pitch, 80, onset, offset)
 
 
 class Voice:

@@ -185,6 +185,19 @@ def test_cli_refuses_to_overwrite_its_input(tmp_path, tick_midi):
     assert cover.read_bytes() == before
 
 
+def test_cli_refuses_its_input_spelt_in_other_case(tmp_path, tick_midi):
+    cover = tmp_path / "cover.mid"
+    make_cover(tick_midi, HICCUP).save(cover)
+    other = tmp_path / "COVER.MID"
+    if not other.exists():
+        pytest.skip("the filesystem tells case apart")
+    before = cover.read_bytes()
+    result = _regrid_cli(cover, other)
+    assert result.exit_code == 2
+    assert "would overwrite an input" in " ".join(result.output.split())
+    assert cover.read_bytes() == before
+
+
 @pytest.mark.parametrize(
     ("kind", "message"),
     [

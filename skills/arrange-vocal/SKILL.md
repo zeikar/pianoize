@@ -1,6 +1,6 @@
 ---
 name: arrange-vocal
-description: This skill should be used when the user wants a two-hand piano arrangement of a sung song written with pianoize from tsumugi's transcription of the band and its melody, without tsumugi-piano-cover's cover. It is the default for a sung song, e.g. "arrange this song for two hands", "arrange this song", "write the piano arrangement", "make a Synthesia arrangement of this song", "revise bars 30 to 34 of the arrangement". Its arranger subagent writes a per-bar score, a right hand for listening, the melody on top with the backing vocal and the band piano's line under it, over a left hand written as a pianist's accompaniment that one hand can play; the local pianoize CLI builds it, checks it, lists the left-hand notes the band doesn't back and renders it for the user to approve by ear. For an instrumental, a song with no sung melody, use arrange-transcription, and for a sung song too when the user asks for one both hands can play or a full one, the band's layers in both hands; for the cover's arrangement, when the user asks for it, use arrange-cover. Not for preparing a song's inputs (that is prepare-song), for polishing a cover (that is polish-cover), or for rendering the falling-notes video.
+description: This skill should be used when the user wants a two-hand piano arrangement of a sung song written with pianoize from tsumugi's transcription of the band and its melody, without tsumugi-piano-cover's cover. It is the default for a sung song, e.g. "arrange this song for two hands", "arrange this song", "write the piano arrangement", "make a Synthesia arrangement of this song", "revise bars 30 to 34 of the arrangement". Its arranger subagent writes a per-bar score, a right hand for listening, the melody on top with the backing vocal and the band piano's line under it, over a left hand written as a pianist's accompaniment that one hand can play; the local pianoize CLI builds it, checks it, lists the left-hand notes the band doesn't back and renders it for the user to approve by ear. For an instrumental, a song with no sung melody, use arrange-transcription, and for a sung song too when the user asks for one both hands can play or a full one, the band's layers in both hands; for the cover's arrangement, when the user asks for it, use arrange-cover. Not for preparing a song's inputs (that is prepare-song), or for rendering the falling-notes video.
 ---
 
 # Arrange a sung song for two hands from its band transcription and melody
@@ -13,7 +13,7 @@ It is the default for a sung song because, beside the cover's arrangement, whose
 
 ## Rules
 
-- **Clean room.** The only inputs are tsumugi's transcription, tsumugi's melody MIDI and the stem table `prepare` measures from the recording. Never give the arranger tsumugi-piano-cover's cover MIDI or anything made from it, a polished cover, a refined timeline, or an `arrange-cover` or `polish-cover` run's files. If the user offers one, decline it and say why: it would bring the cover's notes, and its terms, into an arrangement that must have neither.
+- **Clean room.** The only inputs are tsumugi's transcription, tsumugi's melody MIDI and the stem table `prepare` measures from the recording. Never give the arranger tsumugi-piano-cover's cover MIDI or anything made from it, an `arrange-cover` run's files included. If the user offers one, decline it and say why: it would bring the cover's notes, and its terms, into an arrangement that must have neither.
 
 ## Inputs
 
@@ -22,7 +22,7 @@ Ask the user for any input that is missing and stop until you have it. The `prep
 - `<source>`: tsumugi's transcription of the whole band, `source.mid`: a track per instrument, the drums among them, a tempo map and chord markers.
 - `<melody>`: tsumugi's melody MIDI, the transcriber's lead vocal track. A sung song has one, so ask for it. Where `prepare` printed `melody.mid: none`, tsumugi heard no lead vocal: the song is an instrumental, so offer `arrange-transcription` (`../arrange-transcription/SKILL.md`) and stop.
 - `<stems>`, optional: the stem table `prepare` measures from the recording's separated stems, `stems.npz` beside `source.mid`, for the arranger's audio check. A song prepared before the table has none: offer the `prepare-song` skill again on the song's directory, which adds `stems.npz` in about the song's length and reuses the rest, or go on without it, `Stems: none`.
-- `<out>`: an output directory under `work/` of its own, named by the user (`work/<song>-vocal/`). If it holds `cover.regrid.mid` or an `arrange-cover` or `polish-cover` run's files, ask for another.
+- `<out>`: an output directory under `work/` of its own, named by the user (`work/<song>-vocal/`). If it holds `cover.regrid.mid` or any run's files made from the cover, ask for another.
 - For the render at the end: FluidSynth on `PATH` and a piano SoundFont, `<sf2>`, unless `$PIANOIZE_SOUNDFONT` names one. Without either, the arranger exports anyway and gives the MIDI in place of the WAV.
 
 ## The command line

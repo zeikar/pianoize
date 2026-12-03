@@ -1,6 +1,6 @@
 ---
 name: prepare-song
-description: This skill should be used when the user wants a song's arranging inputs made with pianoize from a YouTube link or an audio file, e.g. "prepare this song", "get the cover and melody for this link", "download and transcribe this song", "set up tsumugi". Downloads a link's audio with yt-dlp, has the local pianoize CLI install tsumugi and tsumugi-piano-cover once, transcribe the song with tsumugi, take its melody where it has one and generate its piano cover, reports what it wrote, and offers the files to an arranging skill. Not for arranging (that is arrange-vocal, arrange-transcription or arrange-cover), for polishing a cover (that is polish-cover), or for rendering the audio or the falling-notes video.
+description: This skill should be used when the user wants a song's arranging inputs made with pianoize from a YouTube link or an audio file, e.g. "prepare this song", "get the cover and melody for this link", "download and transcribe this song", "set up tsumugi". Downloads a link's audio with yt-dlp, has the local pianoize CLI install tsumugi and tsumugi-piano-cover once, transcribe the song with tsumugi, take its melody where it has one and generate its piano cover, reports what it wrote, and offers the files to an arranging skill. Not for arranging (that is arrange-vocal, arrange-transcription or arrange-cover), or for rendering the audio or the falling-notes video.
 ---
 
 # Prepare a song for arranging
