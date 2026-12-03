@@ -35,7 +35,14 @@ Add the plugin to Claude Code:
 /plugin install pianoize@pianoize
 ```
 
-Update it later with `claude plugin update pianoize@pianoize`, in a terminal.
+To update it, run these in a terminal, then `/reload-plugins` in Claude Code or start a new session:
+
+```sh
+claude plugin marketplace update pianoize
+claude plugin update pianoize@pianoize
+```
+
+Or open `/plugin` in Claude Code, and on the Marketplaces tab pick pianoize and "Update marketplace". The same tab turns on auto-update, which is off by default. `claude plugin list` shows the version you have.
 
 Then ask for each step in your own words:
 
