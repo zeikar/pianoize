@@ -67,7 +67,7 @@ Piano sound: a made-up credit line
 - **Fit.** The picture fills the roll, the frame above the keys, without stretching: scaled to cover it, and its middle kept where it is wider or taller than the roll. A square picture loses its top and bottom, so its subject should sit in its middle band.
 - **Dimmed.** The roll's light goes over it, see-through: `style.js`'s `roll.over`, darker at the top. The octave lines, the notes and their light are drawn over both.
 - **On the thumbnail** the picture is not zoomed with the frame, which would leave only its bottom: it spans the thumbnail's width from just under the title card's lines, its top kept and its bottom cut at the keys, its top edge fading in from the dark (`thumbnail.pictureFade`), under the same light. A subject at the picture's top, a face say, so shows under the title rather than behind it.
-- **Where it lives.** The picture is the user's, like the cards file: it stays in `work/` and is copied into the run's directory, never into the repository. Its credit goes in the upload's description.
+- **Where it lives.** Like the cards file, the picture stays in `work/` and is copied into the run's directory, never into the repository. Its credit goes in the upload's description.
 - **Errors.** A file with another suffix is refused with `error: …` and exit 1, before anything renders. A picture Chrome can't decode stops the page, so `render-video` ends with `node failed`. A `--background` that does not exist, or an `-o` that is the picture, is a usage error.
 
 ## Previewing
@@ -204,4 +204,4 @@ The files are read in the browser and sent nowhere. The picker lists which of th
 
 ## Running the skill
 
-The `make-video` skill, in `skills/make-video/`, turns an approved arrangement into an upload. It writes the title card, runs `render-video` for the MP4 and its thumbnail, looks at the thumbnail, and writes `upload.md` beside them: the title and the description, with its credits and hashtags, in English and in Korean, the tags, and the upload settings the arrangement's terms allow ([decision](decisions.md#the-viewer-and-the-video)). Its `references/upload.md` gives the file's shape. It uploads nothing; the user does.
+The `make-video` skill, in `skills/make-video/`, turns an approved arrangement into an upload. It writes the title card, takes the song's official art for the background when the user gives no picture, asking where there is none it can use, runs `render-video` for the MP4 and its thumbnail, looks at the thumbnail, and writes `upload.md` beside them: the title and the description, with its credits and hashtags, in English and in Korean, the tags, and the upload settings the arrangement's terms allow ([decision](decisions.md#the-viewer-and-the-video)). Its `references/upload.md` gives the file's shape. It uploads nothing; the user does.

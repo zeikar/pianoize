@@ -1,19 +1,19 @@
 ---
 name: make-video
-description: This skill should be used when the user wants a finished pianoize arrangement made into a falling-notes video and its YouTube upload prepared, e.g. "make the video", "render the falling-notes video for this song", "prepare the YouTube upload", "write the title, description and tags", "make the thumbnail". Writes the title card, has the local pianoize CLI render the MP4 and its thumbnail, and writes upload.md beside them, with the title and the description, its credits and hashtags, in English with a Korean translation, the tags, and the upload settings the arrangement's terms allow. Leaves the uploading to the user. Not for preparing a song (prepare-song), arranging it (arrange-vocal, arrange-transcription, arrange-cover) or polishing a cover (polish-cover).
+description: This skill should be used when the user wants a finished pianoize arrangement made into a falling-notes video and its YouTube upload prepared, e.g. "make the video", "render the falling-notes video for this song", "prepare the YouTube upload", "write the title, description and tags", "make the thumbnail". Writes the title card, finds the song's official art for behind the notes, has the local pianoize CLI render the MP4 and its thumbnail, and writes upload.md beside them, with the title and the description, its credits and hashtags, in English with a Korean translation, the tags, and the upload settings the arrangement's terms allow. Leaves the uploading to the user. Not for preparing a song (prepare-song), arranging it (arrange-vocal, arrange-transcription, arrange-cover) or polishing a cover (polish-cover).
 ---
 
 # Make the video and its upload
 
-pianoize renders an approved two-hand arrangement as a falling-notes video. This skill writes the title card, has `pianoize render-video` write the MP4 and its thumbnail, and writes `upload.md`: what the user pastes into YouTube Studio, in English, the video's default language, and in Korean, its translation.
+pianoize renders an approved two-hand arrangement as a falling-notes video. This skill writes the title card, finds a picture for behind the notes, has `pianoize render-video` write the MP4 and its thumbnail, and writes `upload.md`: what the user pastes into YouTube Studio, in English, the video's default language, and in Korean, its translation.
 
 ## Rules
 
 - **Credits are facts, with a source.** The song's title, the work it comes from, its composer and its rights holder come from the user, the arrangement's `notes.md` or a source you name. Write nothing you can't source. A credit found only on a fan wiki or the like is marked unconfirmed in `upload.md`, and you name it to the user.
 - **The terms follow the arrangement.** An arrangement made from tsumugi-piano-cover's cover, an `arrange-cover` run whose folder holds `cover.regrid.mid`, is treated as non-commercial: monetization off, and the credit "Arrangement based on tsumugi-piano-cover (CC BY-NC 4.0)". One from the transcription alone, an `arrange-vocal` or `arrange-transcription` run whose `notes.md` records "Clean room", carries no such terms. Either way the song's own rights holder decides: where the song is under a creator's fan-work guidelines, follow them (pianoize's `docs/decisions.md`, "What goes into a video").
-- **A background picture is credited** in the description, with its source, when the video has one. It is the user's choice and stays in `work/`.
+- **A background picture is official art or the user's choice, and credited.** Fan art, another channel's thumbnail and an image from a search page are never used on your own. The description credits the picture, with its illustrator where a source names one, and `upload.md` records the page it came from and what its terms are, or that none were found. It stays in `work/`.
 - **The SoundFont's credit line goes in every description:** "Piano sound: Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0), via FreePats" for the default, or another SoundFont's own required credit.
-- **Never paste song content into the repository.** The title card, the video and `upload.md` stay in `<out>` under `work/`, which is never committed.
+- **Never paste song content into the repository.** The title card, the picture, the video and `upload.md` stay in `<out>` under `work/`, which is never committed.
 - **Audio never leaves the machine.** Upload nothing: the user uploads.
 - **Nobody but the user can watch it.** Look at the thumbnail yourself, but never claim the video looks or sounds right.
 
@@ -23,6 +23,7 @@ Ask the user for any input that is missing and stop until you have it.
 
 - `<out>`: the arrangement's folder under `work/`, with `arranged.mid` and `notes.md`. If `notes.md` records no approval under "Revisions", ask whether the arrangement is final, and stop until they answer.
 - The song's facts: its title, the work it comes from (a game, a film, an album, an artist), its composer and its rights holder. Take what `notes.md` and the user give, and ask for the rest, or look it up and say where you found it.
+- A background picture, optional: the user's own, or their word for none. Without either, step 3 finds one.
 - For the render: FluidSynth and ffmpeg on `PATH`, Node.js with `npm ci` run once in `<root>/viewer`, the installed Google Chrome, and a piano SoundFont, `<sf2>`, unless `$PIANOIZE_SOUNDFONT` names one. `render-video` names whatever is missing: tell the user, and stop.
 
 ## The command line
@@ -42,11 +43,16 @@ Ask the user for any input that is missing and stop until you have it.
    A Made-up Song
    A Made-up Game OST
    ```
-3. **Render:** `pianoize render-video '<out>/arranged.mid' --cards '<out>/cards.txt' -o '<out>/arranged.mp4'`, adding `--soundfont '<sf2>'` when you have one, and `--background '<picture>'` when the user gives a picture for behind the notes ("The background" in the docs), in the background: it takes a few times the song's length. It prints the peak, the loudness it matched the audio to ("The loudness" in the docs), the frame count, the length and the thumbnail's path, `<out>/arranged.jpg`. Where the loudness line says `held`, the video is quieter than the target: tell the user. If it warns that the peak could clip, render again with a lower `--gain`.
-4. **Look at the thumbnail,** `<out>/arranged.jpg`: the title readable, not cut, not shrunk to a small size. A first line too long for the band shrinks to fit: shorten the card's lines and render again.
-5. **Write `<out>/upload.md`** following **`references/upload.md`**.
-6. **Report** in the user's language: the video, the thumbnail and `upload.md`; the monetization the terms allow; the playlist, saying if it is a new one; every credit marked unconfirmed; and that they watch the video before uploading it. Stop until they answer.
-7. **Revise** what they ask. A change to the title card renders again; a change to the text edits `upload.md`.
+3. **The picture,** before the render, which is too slow to run twice for it. The user wants none: render without one, whatever the folder holds, and skip this step. Otherwise it is `<out>/background.<ext>`, a JPEG, PNG or WebP (convert another format), saved there only once it passes or the user chose it, replacing any other `background.*`. One already there is used again unless the user asks for another, with its credit from `upload.md`; with none there, treat it as the user's own.
+   - **The user's own picture:** copy it there. Where they didn't give its source and artist, and for fan art whether the artist allowed it, ask once and stop until they answer. What they can't say is marked unconfirmed, and the choice to use it is theirs.
+   - **Otherwise official art,** trying in this order and using the first that passes, telling the user in one line which it is and where it came from, without waiting: the album's or single's cover, on the artist's or label's own page (its site, Bandcamp), a store or a streaming service; the work's official art; a frame of the official music video, without lyrics or a logo on it: the video fetched with yt-dlp as `../prepare-song/references/download.md` runs it, without `-x --audio-format mp3`, the frame taken with ffmpeg, and the video deleted after. A press article republishing the official art will do where its own page refuses the download. A reupload's thumbnail is no source.
+   - **It passes** when you have looked at it and it is this song's release or work, with its subject in what the video keeps of it, the middle band of a square one ("The background" in the docs), and its page or the rights holder's guidelines don't forbid the use outright, a ban on reposting say. "All rights reserved" alone is the usual case and no ban. Where one fails, for any of these, try the next source. If none passes and one failed only for such a ban, ask the user about that one and stop until they answer.
+   - **None passes, or none can be had:** show the user the candidates you found, with their sources and whose they are, or say there are none, offer the plain dark background, and stop until they choose. Fan art needs its artist's permission: offer it only as a candidate, say so, and use it once the user says it is cleared.
+4. **Render:** `pianoize render-video '<out>/arranged.mid' --cards '<out>/cards.txt' -o '<out>/arranged.mp4'`, adding `--soundfont '<sf2>'` when you have one, and `--background '<out>/background.<ext>'` when step 3 left one, as a background task: it takes a few times the song's length. It prints the peak, the loudness it matched the audio to ("The loudness" in the docs), the frame count, the length and the thumbnail's path, `<out>/arranged.jpg`. Where the loudness line says `held`, the video is quieter than the target: tell the user. If it warns that the peak could clip, render again with a lower `--gain`.
+5. **Look at the thumbnail,** `<out>/arranged.jpg`: the title readable, not cut, not shrunk to a small size. A first line too long for the band shrinks to fit: shorten the card's lines and render again. With a picture, see what of it shows under the title: the thumbnail keeps the picture's top and cuts its bottom, and of a square one that is only the top quarter or less. Where the subject is cut off, say so in the report, for the user to decide; it is not worth a new render.
+6. **Write `<out>/upload.md`** following **`references/upload.md`**.
+7. **Report** in the user's language: the video, the thumbnail and `upload.md`; the monetization the terms allow; the playlist, saying if it is a new one; the picture, its source and its terms, or that there is none; every credit marked unconfirmed; and that they watch the video before uploading it. Stop until they answer.
+8. **Revise** what they ask. A change to the title card or the picture renders again, and a changed picture changes its credit and its "To confirm" entry in `upload.md` too; a change to the text edits `upload.md`.
 
 ## Output files
 
@@ -55,6 +61,7 @@ All in `<out>`:
 | file | written by | holds |
 | --- | --- | --- |
 | `cards.txt` | you | the title card |
+| `background.<ext>` | you | the picture behind the notes, where there is one |
 | `arranged.mp4` | `render-video` | the video, 1920×1080 at 60 fps |
 | `arranged.jpg` | `render-video` | the thumbnail, 1280×720 |
 | `upload.md` | you | the title, the description and the tags, in English and Korean, and the upload settings |

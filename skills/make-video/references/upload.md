@@ -12,11 +12,12 @@
 
 - **The credits**, a line each, as the rules in SKILL.md set out:
   - the music: the song, its composer where it is sourced, and the work with its rights holder (`© <holder>`);
+  - the background picture, where there is one: "Background: <what it is>", its illustrator where sourced, and `© <holder>` where the holder is sourced;
   - the arrangement's source: "Arrangement based on tsumugi-piano-cover (CC BY-NC 4.0)" for an arrangement from the cover, or "Transcription: tsumugi (MIT)" for one from the transcription alone;
   - "Arranged with pianoize: github.com/zeikar/pianoize", without `https://`: YouTube refuses a link in the description of a channel it hasn't cleared for links;
   - the SoundFont's credit line.
 - **The hashtags,** after a blank line: three or four. YouTube shows the first three above the title, so the work comes first, then `#Piano` and `#PianoArrangement`.
-- **Korean:** translate the labels (음악, 작곡, 편곡, 채보, 피아노 음원) and keep every name, license and URL as it is. Its hashtags may swap one for the work's Korean name.
+- **Korean:** translate the labels (음악, 작곡, 배경, 일러스트, 편곡, 채보, 피아노 음원) and the plain words of a credit, such as "album cover" (앨범 커버), and keep every name, license and URL as it is. Its hashtags may swap one for the work's Korean name.
 
 ## The tags
 
@@ -30,7 +31,7 @@ One list for both languages, comma-separated, at most 500 characters with the co
 - **Audience:** not made for kids.
 - **Languages:** the title and description language is English; add Korean under Languages and paste the Korean title and description there.
 - **Thumbnail:** `arranged.jpg`.
-- **To confirm:** every credit marked unconfirmed, with where it was found.
+- **To confirm:** every credit marked unconfirmed, with where it was found; and the picture's page where there is one, with its terms, or that none were found.
 
 ## Its shape
 
@@ -54,6 +55,7 @@ Description:
 
 ```text
 Music: A Made-up Song (composed by Someone), A Made-up Game © A Made-up Studio
+Background: A Made-up Game album cover, illustrated by Someone Else © A Made-up Studio
 Transcription: tsumugi (MIT)
 Arranged with pianoize: github.com/zeikar/pianoize
 Piano sound: Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0), via FreePats
@@ -73,6 +75,7 @@ Piano sound: Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0), via FreePa
 
 ```text
 음악: A Made-up Song (작곡: Someone), A Made-up Game © A Made-up Studio
+배경: A Made-up Game 앨범 커버, 일러스트: Someone Else © A Made-up Studio
 채보: tsumugi (MIT)
 편곡 도구: pianoize github.com/zeikar/pianoize
 피아노 음원: Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0), via FreePats
@@ -94,5 +97,7 @@ A Made-up Song, A Made-up Game, A Made-up Game OST, 메이드업 게임, piano, 
 - Audience: not made for kids
 - Languages: English; add Korean and paste the Korean title and description.
 - Thumbnail: `arranged.jpg`
-- To confirm: the composer credit, found only on a fan wiki.
+- To confirm:
+  - The composer credit, found only on a fan wiki.
+  - The background, from the studio's own page: all rights reserved, and no guideline on its art was found.
 ````
