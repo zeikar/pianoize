@@ -35,6 +35,8 @@ Add the plugin to Claude Code:
 /plugin install pianoize@pianoize
 ```
 
+Update it later with `claude plugin update pianoize@pianoize`, in a terminal.
+
 Then ask for each step in your own words:
 
 1. **Prepare the song.** `prepare this song: https://youtu.be/…` The [`prepare-song`](skills/prepare-song/SKILL.md) skill downloads the audio, installs the models once (about 1.6 GB of weights, into `~/.cache`), transcribes the song, takes its melody and generates its piano cover. On an Apple-silicon Mac the transcription takes about twice the song's length.
