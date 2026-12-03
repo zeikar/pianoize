@@ -110,19 +110,11 @@ def render_video(
     background: Annotated[
         Path | None,
         typer.Option(
-            help="A JPEG, PNG or WebP picture drawn dimmed behind the falling notes.",
+            help="A JPEG, PNG or WebP picture: dimmed behind the notes, and the thumbnail's cover.",
             exists=True,
             dir_okay=False,
         ),
     ] = None,
-    background_focus: Annotated[
-        float,
-        typer.Option(
-            help="How far down the background its subject is, 0 (top) to 1, for the thumbnail.",
-            min=0,
-            max=1,
-        ),
-    ] = video.BACKGROUND_FOCUS,
     gain: Annotated[float, typer.Option(help="FluidSynth's master gain.")] = 0.5,
 ) -> None:
     """Render the falling-notes video to an MP4, captured in Chrome and encoded with ffmpeg,
@@ -136,7 +128,7 @@ def render_video(
     cards_text = _read_cards(cards)
     try:
         moments, peak, loudness = video.render_video(
-            midi, cards_text, soundfont, out, gain, background, background_focus
+            midi, cards_text, soundfont, out, gain, background
         )
     except (roll.RollError, video.VideoError, RenderError, OSError) as exc:
         raise _fail(str(exc)) from exc

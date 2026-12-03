@@ -27,7 +27,6 @@ THUMBNAIL_SIZE = (1280, 720)  # YouTube's
 # attacks; and never past the true-peak ceiling, where the gain stops short of the target.
 LOUDNESS_TARGET = -16.0  # LUFS
 TRUE_PEAK_CEILING = -1.0  # dBTP
-BACKGROUND_FOCUS = 0.4  # how far down a background its subject is taken to be, 0 to 1
 # The pictures a background may be: what Chrome decodes and serve.py names the type of.
 BACKGROUND_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp")
 MOMENT_STEP = 0.25  # seconds between the music times a thumbnail is chosen from
@@ -117,16 +116,14 @@ def manifest(
     timeline: Timeline,
     thumbnail: dict,
     background: str | None = None,
-    focus: float = BACKGROUND_FOCUS,
 ) -> dict:
     """What the page reads from /run/manifest.json: the names of the run's files, the background
-    picture's among them or null, how far down it its subject is, the cards' lines, the
-    timeline's seconds and the thumbnail's moment."""
+    picture's among them or null, the cards' lines, the timeline's seconds and the thumbnail's
+    moment."""
     return {
         "arrangement": "arrangement.json",
         "audio": "audio.wav",
         "background": background,
-        "background_focus": focus,
         "cards": card_lines,
         "timeline": {
             "music_start": timeline.music_start,
@@ -145,10 +142,9 @@ def prepare(
     run_dir: Path,
     gain: float,
     background: Path | None = None,
-    focus: float = BACKGROUND_FOCUS,
 ) -> tuple[Timeline, float]:
     """Fill `run_dir` with what the page needs, `background` copied in as the picture behind the
-    roll, its subject `focus` of the way down it; return the timeline and the render's peak."""
+    roll; return the timeline and the render's peak."""
     card_lines = cards(cards_text)
     picture = None
     if background is not None:
@@ -169,7 +165,7 @@ def prepare(
     rendered.unlink()
     shown = thumbnail_moment(data["notes"], music_seconds)
     (run_dir / "manifest.json").write_text(
-        json.dumps(manifest(card_lines, moments, shown, picture, focus), indent=2) + "\n",
+        json.dumps(manifest(card_lines, moments, shown, picture), indent=2) + "\n",
         encoding="utf-8",
     )
     return moments, peak
@@ -327,7 +323,6 @@ def render_video(
     out: Path,
     gain: float,
     background: Path | None = None,
-    focus: float = BACKGROUND_FOCUS,
 ) -> tuple[Timeline, float, Loudness]:
     """Render the falling-notes MP4 to `out` and its thumbnail beside it (thumbnail_path), with
     `background` behind the roll if given and the audio matched to LOUDNESS_TARGET; return the
@@ -343,7 +338,7 @@ def render_video(
     # failed render leaves any existing destination as it was.
     with tempfile.TemporaryDirectory(dir=out.parent, prefix=".video-") as tmp:
         run_dir = Path(tmp)
-        moments, peak = prepare(midi, cards_text, soundfont, run_dir, gain, background, focus)
+        moments, peak = prepare(midi, cards_text, soundfont, run_dir, gain, background)
         loudness = match_loudness(found.ffmpeg, run_dir / "audio.wav")
         partial, still = run_dir / "out.mp4", run_dir / "out.jpg"
         server = serve.start(VIEWER, run_dir)

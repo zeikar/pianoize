@@ -40,7 +40,7 @@ async function start() {
   const manifest = await checked(response).json();
   const notes = load(await (await get(`run/${manifest.arrangement}`)).json());
   const background = manifest.background
-    ? await picture(`run/${manifest.background}`, manifest.background_focus)
+    ? await picture(`run/${manifest.background}`)
     : null;
   show(notes, manifest, background);
   await document.fonts.ready;
@@ -89,8 +89,8 @@ function show(notes, { cards, timeline, thumbnail: moment }, background = null) 
 
 // The run's background picture, decoded and scaled to the roll once, before the first frame is
 // drawn, rather than scaled down from its own size on every frame: the picture
-// itself and its focus, for the thumbnail, and the roll's copy of it.
-async function picture(path, focus) {
+// itself, for the thumbnail, and the roll's copy of it.
+async function picture(path) {
   const image = new Image();
   image.src = path;
   try {
@@ -118,7 +118,7 @@ async function picture(path, focus) {
     const whole = wholeFit(image.width, image.height, roll.width, roll.height);
     ctx.drawImage(image, whole.x, whole.y, whole.w, whole.h);
   }
-  return { image, roll, focus };
+  return { image, roll };
 }
 
 // The controls under the picture: the player and the effects panel.

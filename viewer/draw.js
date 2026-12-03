@@ -32,40 +32,50 @@ export function drawFrame(ctx, t, data, style, bare = false) {
   }
 }
 
-// The thumbnail, drawn at the frame's size for ffmpeg to scale down: the frame at its moment,
-// zoomed in on the keys and centred on the notes, a dark band over its top, and the title card's
-// lines on the band. The first line is the title, the last a tag in the right hand's light, and
-// any between them a subtitle; a line too wide for the band shrinks to fit. A background picture
-// is not zoomed with the frame: it fills the thumbnail above the keys, or starts lower, so that its
-// focus lies between the lines and the keys and the subject is not hidden behind the title.
+// The thumbnail, drawn at the frame's size for ffmpeg to scale down: with a background picture the
+// picture beside the title, without one the title over the notes.
 export function drawThumbnail(ctx, data, style) {
-  const look = style.thumbnail;
-  const { music_seconds, pitch } = data.thumbnail;
-  const lines = thumbnailLines(ctx, data.cards.title, style);
-  const w = style.width / look.zoom;
-  const h = style.height / look.zoom;
-  const key = data.layout.find((k) => k.pitch === pitch);
+  if (data.background) drawCoverThumbnail(ctx, data, style);
+  else drawNotesThumbnail(ctx, data, style);
+}
+
+// The part of the frame a thumbnail zooms in on: down to the keys, centred on the notes' pitch.
+function thumbnailView(data, style, zoom) {
+  const w = style.width / zoom;
+  const h = style.height / zoom;
+  const key = data.layout.find((k) => k.pitch === data.thumbnail.pitch);
   const x = Math.min(Math.max(key.x + key.w / 2 - w / 2, 0), style.width - w);
-  const bare = Boolean(data.background);
+  return { x, y: style.height - h, w, h };
+}
+
+// The frame at the thumbnail's moment, zoomed in to fill it. `under`, if given, draws below the
+// notes, in the thumbnail's own coordinates: it goes into the frame before the notes, so that
+// their glow adds light to it as in the video.
+function drawMoment(ctx, data, style, zoom, under = null) {
+  const view = thumbnailView(data, style, zoom);
   const frame = document.createElement("canvas");
   frame.width = style.width;
   frame.height = style.height;
   const fctx = frame.getContext("2d");
-  if (bare) {
-    // The picture goes into the frame before the notes, so their glow adds light to it as in
-    // the video; drawn in the thumbnail's own coordinates, which the zoom below maps back.
-    fctx.fillStyle = style.background;
-    fctx.fillRect(0, 0, style.width, style.height);
-    fctx.setTransform(1 / look.zoom, 0, 0, 1 / look.zoom, x, style.height - h);
-    const rollHeight = (data.layout[0].y - (style.height - h)) * look.zoom;
-    drawThumbnailPicture(fctx, data.background, style, lines, rollHeight);
+  if (under) {
+    fctx.setTransform(1 / zoom, 0, 0, 1 / zoom, view.x, view.y);
+    under(fctx);
     fctx.setTransform(1, 0, 0, 1, 0, 0);
   }
   // Without the title card: the thumbnail's lines are its own, and its moment may come before the
   // card's end.
-  const t = data.timeline.music_start + music_seconds;
-  drawFrame(fctx, t, { ...data, cards: null }, style, bare);
-  ctx.drawImage(frame, x, style.height - h, w, h, 0, 0, style.width, style.height);
+  const t = data.timeline.music_start + data.thumbnail.music_seconds;
+  drawFrame(fctx, t, { ...data, cards: null }, style, Boolean(under));
+  ctx.drawImage(frame, view.x, view.y, view.w, view.h, 0, 0, style.width, style.height);
+}
+
+// Without a picture: the moment, a dark band over its top, and the title card's lines on the band.
+// The first line is the title, the last a tag in the right hand's light, and any between them a
+// subtitle; a line too wide for the band shrinks to fit.
+function drawNotesThumbnail(ctx, data, style) {
+  const look = style.thumbnail;
+  const lines = thumbnailLines(ctx, data.cards.title, style);
+  drawMoment(ctx, data, style, look.zoom);
 
   const band = ctx.createLinearGradient(0, 0, 0, look.band.height);
   band.addColorStop(0, look.band.top);
@@ -87,32 +97,145 @@ export function drawThumbnail(ctx, data, style) {
   ctx.restore();
 }
 
-// The background picture on the thumbnail, in its coordinates: filling the part above the keys,
-// its focus halfway between the title card's lines and the keys, under the thumbnail's light. A
-// picture whose focus is too near its top to reach there starts lower, its top edge fading in
-// from the dark.
-function drawThumbnailPicture(ctx, { image, focus }, style, lines, rollHeight) {
-  const look = style.thumbnail;
-  const under = lines.at(-1).y + lines.at(-1).size;
-  const at = (Math.min(under, rollHeight) + rollHeight) / 2;
-  const { x, y, w, h } = focusFit(
-    image.width, image.height, style.width, rollHeight, focus, at, under,
+// With a picture: the picture as a cover at the left, its edge lit in its own colour, the title
+// card's lines beside it, and the moment behind them over the picture out of focus. A picture too
+// wide to show whole in the roll gives its middle square.
+function drawCoverThumbnail(ctx, data, style) {
+  const look = style.thumbnail.cover;
+  const { image } = data.background;
+  // The part of the picture shown, drawn from the picture itself: a copy at its own size could be
+  // larger than a canvas can be.
+  const part = showsWhole(image.width, image.height, style.roll.whole.upTo)
+    ? { x: 0, y: 0, w: image.width, h: image.height }
+    : coverCrop(image.width, image.height, 1, 1);
+  const colour = accent(sampled(image, part, look.accent.sample), look.accent);
+
+  const rollHeight = (data.layout[0].y - (style.height - style.height / look.zoom)) * look.zoom;
+  drawMoment(ctx, data, style, look.zoom, (under) => {
+    under.fillStyle = style.background;
+    under.fillRect(0, 0, style.width, style.height);
+    drawBackdrop(under, image, part, colour, style, rollHeight);
+  });
+  drawScrim(ctx, look.scrim, style.width, rollHeight);
+
+  const { box } = look;
+  const fit = wholeFit(part.w, part.h, box.size, box.size);
+  const [x, y] = [box.x + fit.x, box.y + fit.y];
+  ctx.save();
+  ctx.shadowColor = rgba(colour, look.glow.opacity);
+  ctx.shadowBlur = look.glow.blur;
+  ctx.fillStyle = style.background;
+  ctx.fillRect(x, y, fit.w, fit.h);
+  ctx.shadowColor = "transparent";
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(image, part.x, part.y, part.w, part.h, x, y, fit.w, fit.h);
+  ctx.strokeStyle = look.edge.colour;
+  ctx.lineWidth = look.edge.width;
+  ctx.strokeRect(x, y, fit.w, fit.h);
+  ctx.restore();
+  drawCoverLines(ctx, data.cards.title, colour, style);
+}
+
+// The title card's lines beside the cover, its first the title.
+function drawCoverLines(ctx, [title, ...rest], colour, style) {
+  const look = style.thumbnail.cover;
+  const { box } = look;
+  ctx.save();
+  const left = box.x + box.size + look.gap;
+  const width = style.width - look.right - left;
+  const font = (weight, size) => `${weight} ${size}px ${look.fontFamily}`;
+  const measure = (weight) => (text, size) => {
+    ctx.font = font(weight, size);
+    return ctx.measureText(text).width;
+  };
+  const first = titleLines(title, measure(look.title.weight), width, look.title);
+  // All one size, and smaller than the title however small that came out.
+  const most = Math.min(look.line.size, first.size * look.line.share);
+  const second = Math.min(
+    ...rest.map((text) => shrunk(measure(look.line.weight)(text, most), most, width)),
   );
+  const lines = [
+    ...first.lines.map((text) => ({ text, size: first.size, weight: look.title.weight })),
+    ...rest.map((text) => ({ text, size: second, weight: look.line.weight })),
+  ];
+  const gap = rest.length ? look.lineGap : 0;
+  const whole = lines.reduce((sum, line) => sum + line.size * look.leading, gap);
+  // No taller than the picture's box, however many lines there are.
+  const scale = Math.min(1, box.size / whole);
+  let top = box.y + (box.size - whole * scale) / 2;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = look.colour;
+  lines.forEach(({ text, size, weight }, i) => {
+    const drawn = Math.floor(size * scale);
+    if (i === first.lines.length) top += gap * scale;
+    const middle = top + (size * scale * look.leading) / 2;
+    ctx.font = font(weight, drawn);
+    // A dark shadow first, for the notes behind, and then the picture's colour as its light.
+    for (const shadow of [look.shadow, rgba(colour, look.glow.opacity)]) {
+      ctx.shadowColor = shadow;
+      ctx.shadowBlur = drawn * look.shadowSpread;
+      ctx.fillText(text, left, middle);
+    }
+    top += size * scale * look.leading;
+  });
+  ctx.restore();
+}
+
+// The picture filling the thumbnail above the keys, out of focus, in its own strongest colour and
+// dark, under the notes.
+function drawBackdrop(ctx, image, part, colour, style, height) {
+  const { blur, filter, tint, light } = style.thumbnail.cover.backdrop;
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, 0, style.width, rollHeight);
+  ctx.rect(0, 0, style.width, height);
   ctx.clip();
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(image, x, y, w, h);
-  if (y > 0) {
-    const fade = ctx.createLinearGradient(0, y, 0, y + look.pictureFade);
-    fade.addColorStop(0, style.background);
-    fade.addColorStop(1, rgba(style.background, 0));
-    ctx.fillStyle = fade;
-    ctx.fillRect(0, y, style.width, look.pictureFade);
-  }
+  const { x, y, w, h } = coverCrop(part.w, part.h, style.width, height);
+  // Drawn past the edges, where the blur would let the dark in.
+  const past = 3 * blur;
+  ctx.filter = `blur(${blur}px) ${filter}`;
+  ctx.drawImage(
+    image, part.x + x, part.y + y, w, h, -past, -past, style.width + 2 * past, height + 2 * past,
+  );
+  ctx.filter = "none";
+  ctx.globalCompositeOperation = "color";
+  ctx.fillStyle = rgba(colour, tint);
+  ctx.fillRect(0, 0, style.width, height);
+  ctx.globalCompositeOperation = "source-over";
+  drawLight(ctx, light, style.width, height);
   ctx.restore();
-  drawLight(ctx, look.over, style.width, rollHeight);
+}
+
+// Darkens the lines' side of the roll, so the notes stay behind the words, fading out towards the
+// cover and the keys.
+function drawScrim(ctx, { from, to, colour, opacity, fade }, width, height) {
+  const scrim = document.createElement("canvas");
+  scrim.width = width;
+  scrim.height = height;
+  const sctx = scrim.getContext("2d");
+  const across = sctx.createLinearGradient(from, 0, to, 0);
+  across.addColorStop(0, rgba(colour, 0));
+  across.addColorStop(1, rgba(colour, opacity));
+  sctx.fillStyle = across;
+  sctx.fillRect(0, 0, width, height);
+  sctx.globalCompositeOperation = "destination-in";
+  const down = sctx.createLinearGradient(0, height * fade, 0, height);
+  down.addColorStop(0, "#000000");
+  down.addColorStop(1, rgba("#000000", 0));
+  sctx.fillStyle = down;
+  sctx.fillRect(0, 0, width, height);
+  ctx.drawImage(scrim, 0, 0);
+}
+
+// The pixels of a part of a picture, scaled to size × size, as RGBA bytes.
+function sampled(image, part, size) {
+  const small = document.createElement("canvas");
+  small.width = size;
+  small.height = size;
+  const ctx = small.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(image, part.x, part.y, part.w, part.h, 0, 0, size, size);
+  return ctx.getImageData(0, 0, size, size).data;
 }
 
 // The title card's lines as the thumbnail sets them: each one's text, font, colour, size and top.
@@ -189,16 +312,6 @@ export function coverCrop(width, height, areaWidth, areaHeight) {
   return { x: (width - w) / 2, y: (height - h) / 2, w, h };
 }
 
-// Where a width × height picture that fills an area goes so that its `focus`, a fraction of its
-// height, lies `at` pixels down the area. It may start below the area's top, as far as
-// `lowest`, and never ends above its bottom.
-export function focusFit(width, height, areaWidth, areaHeight, focus, at, lowest) {
-  const scale = Math.max(areaWidth / width, areaHeight / height);
-  const w = width * scale;
-  const h = height * scale;
-  return { x: (areaWidth - w) / 2, y: Math.round(Math.max(Math.min(at - focus * h, lowest), areaHeight - h)), w, h };
-}
-
 // Where a whole width × height picture goes in the middle of an area, as large as fits.
 export function wholeFit(width, height, areaWidth, areaHeight) {
   const scale = Math.min(areaWidth / width, areaHeight / height);
@@ -210,4 +323,50 @@ export function wholeFit(width, height, areaWidth, areaHeight) {
 // Whether a width × height picture is shown whole in the roll, rather than filling it.
 export function showsWhole(width, height, upTo) {
   return width / height <= upTo;
+}
+
+// A line's size so that it is no wider than `width`, from its width at `size`.
+function shrunk(measured, size, width) {
+  return measured > width ? Math.floor((size * width) / measured) : size;
+}
+
+// A title on one line, or broken in two at the space that lets it be largest, an ideographic one
+// too, where that makes it clearly larger. `measure(text, size)` is a text's width at a size; a
+// title on one line is at most `size`, and each of two at most `twoSize`.
+export function titleLines(title, measure, width, { size, twoSize, worthIt }) {
+  const fits = (lines, most) =>
+    Math.min(...lines.map((line) => shrunk(measure(line, most), most, width)));
+  const line = title.trim();
+  let best = { lines: [line], size: fits([line], size) };
+  const one = best.size;
+  const words = line.split(/\s+/);
+  for (let i = 1; i < words.length; i += 1) {
+    const lines = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
+    const two = fits(lines, twoSize);
+    if (two > one * worthIt && two > best.size) best = { lines, size: two };
+  }
+  return best;
+}
+
+// The strongest colour of a picture's RGBA bytes, as "#rrggbb": the hue most of its vivid pixels
+// share, their mean raised to `level`. A picture with no vivid pixel has `none`.
+export function accent(pixels, { hues, saturation, brightness, level, none }) {
+  const bins = Array.from({ length: hues }, () => ({ rgb: [0, 0, 0], weight: 0 }));
+  for (let i = 0; i < pixels.length; i += 4) {
+    const rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
+    const [r, g, b] = rgb;
+    const max = Math.max(...rgb);
+    const range = max - Math.min(...rgb);
+    if (max < brightness || range < saturation * max) continue;
+    const sixth =
+      max === r ? ((g - b) / range + 6) % 6 : max === g ? (b - r) / range + 2 : (r - g) / range + 4;
+    const bin = bins[Math.floor((sixth / 6) * hues) % hues];
+    const weight = (range / max) ** 2 * max * pixels[i + 3];
+    bin.weight += weight;
+    rgb.forEach((value, c) => (bin.rgb[c] += value * weight));
+  }
+  const top = bins.reduce((a, b) => (b.weight > a.weight ? b : a));
+  if (top.weight === 0) return none;
+  const scale = level / Math.max(...top.rgb);
+  return `#${top.rgb.map((v) => Math.round(v * scale).toString(16).padStart(2, "0")).join("")}`;
 }

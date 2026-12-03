@@ -154,16 +154,51 @@ export const style = {
     },
     top: 72,
     lineGap: 30,
-    // The light over a background picture: lighter than the video's, since a thumbnail is small
-    // and its title has the band.
-    over: { top: "rgba(12, 14, 17, 0.45)", bottom: "rgba(28, 31, 39, 0.25)" },
-    // How far down its top edge fades in where the picture starts below the top.
-    pictureFade: 160,
     maxWidth: 1760,
     title: { size: 168, weight: 700, colour: "#ffffff" },
     subtitle: { size: 87, weight: 500, colour: "#e8e8e8" },
     tag: { size: 54, weight: 500, colour: "#8fe8c0" },
     shadow: "rgba(0, 0, 0, 0.9)",
     shadowBlur: 36,
+    // With a background picture, which is drawn as a cover at the left, the lines beside it.
+    cover: {
+      zoom: 1.2,
+      box: { x: 72, y: 64, size: 720 },
+      edge: { colour: "rgba(255, 255, 255, 0.92)", width: 7 },
+      // The light round the cover and the lines, in the cover's strongest colour.
+      glow: { opacity: 0.75, blur: 60 },
+      accent: {
+        sample: 64, // the picture is read at this size, squared
+        hues: 24,
+        saturation: 0.25, // a pixel paler or darker than these two is not counted
+        brightness: 70,
+        level: 235,
+        none: "#a0c8dc",
+      },
+      // The cover, out of focus, behind the notes.
+      backdrop: {
+        blur: 64,
+        filter: "saturate(1.6) brightness(0.75)",
+        tint: 0.55,
+        light: { top: "rgba(8, 9, 12, 0.3)", bottom: "rgba(8, 9, 12, 0.05)" },
+      },
+      // The dark behind the lines: from no dark at `from` to all of it at `to`, and down to
+      // `fade` of the roll's height before it fades out.
+      scrim: { from: 660, to: 1000, colour: "#08090c", fade: 0.8, opacity: 0.6 },
+      // Between the cover and the lines, and right of the lines.
+      gap: 76,
+      right: 72,
+      // Avenir Next has no Japanese, which comes from Hiragino Sans; both are macOS's.
+      fontFamily: "'Avenir Next', 'Hiragino Sans', 'Helvetica Neue', Arial, sans-serif",
+      colour: "#ffffff",
+      title: { size: 250, twoSize: 215, worthIt: 1.15, weight: 700 },
+      // The other lines: at most this size, and this share of the title's.
+      line: { size: 92, share: 0.6, weight: 600 },
+      leading: 1.16,
+      lineGap: 40,
+      shadow: "rgba(0, 0, 0, 0.85)",
+      // The lines' shadow, as a share of their size.
+      shadowSpread: 0.28,
+    },
   },
 };
