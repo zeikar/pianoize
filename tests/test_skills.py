@@ -139,6 +139,20 @@ def test_the_docs_example_builds_and_checks_as_the_doc_says(tmp_path, tick_midi)
     assert (checked.exit_code, checked.stdout) == (0, "clean\n")
 
 
+@pytest.mark.parametrize("bpm", [90, 120])
+def test_the_left_hand_patterns_parse_and_one_hand_plays_each(tmp_path, tick_midi, bpm):
+    text = _text(SHARED / "left-hand-patterns.md")
+    [example] = [block for block in FENCED.findall(text) if block.startswith("format 1")]
+    bars = arrangement.parse(example, 16).bars
+    rows = [row for row in text.splitlines() if re.match(r"\| \d+ \|", row)]
+    assert [int(row.split("|")[1]) for row in rows] == [bar.number for bar in bars]
+    score, cover = tmp_path / "score.txt", tmp_path / "cover.mid"
+    score.write_text(example, encoding="utf-8")
+    tick_midi([(0, 1920 * len(bars), 48, 80)], tempos=[(0, bpm)]).save(cover)
+    checked = CliRunner().invoke(app, ["check-arrangement", str(score), "--cover", str(cover)])
+    assert checked.output == "clean\n"
+
+
 def test_the_docs_chord_table_lists_every_quality_with_its_intervals():
     rows = QUALITY_TABLE.search(_text(ARRANGING))[1].splitlines()
     table = {}

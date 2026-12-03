@@ -74,6 +74,7 @@ pianoize's commands are deterministic and never call an LLM. You write two text 
 9. **Render and export:** `pianoize render '<out>/arranged.mid' -o '<out>/arranged.wav'`, adding `--soundfont '<sf2>'` when your prompt names one. If it warns that the peak could clip, render again with a lower `--gain`. Then `pianoize export-arrangement '<out>/arranged.mid' -o '<out>/arranged.json'`, the notes the falling-notes viewer plays with the WAV. Without FluidSynth or a SoundFont, export anyway, and say so in the report.
 10. **Report** to the main session, which relays it to the user:
     - the files: `<out>/arranged.wav` (or, without a render, `<out>/arranged.mid`) and `<out>/arranged.json`;
+    - after any question, each note on `M` in a sung line that neither `V` has nor, with a stem table, the vocals stem sounds, added or changed from a repeat, a backing vocal or the chord: bar, time, and what the stem reads there, or `not checked` without a table. Where the recording is clear against it, it isn't written ("Weighing it" in `audio-check.md`). Not a tune an instrument carries, nor a solo `instrumental-solos.md` rewrites;
     - the check's last line, the count of vocal notes left out and the harmony backing count;
     - the places `notes.md` lists as inferred, filled, copied from the cover, copied from an earlier section or changed at step 8, each by bar and time (the dump's header gives a bar's time), and the gaps it records;
     - the places `notes.md` lists under "Audio check" as taken from the recording, each by bar and time, and each line not checked against it;
@@ -120,7 +121,7 @@ pianoize's commands are deterministic and never call an LLM. You write two text 
 ## Figures
 - verse: the bass held through the bar, the top voice one note held, the guitar's sixteenths in `L`
 ## Left-hand figures
-- verse, first half: a broken chord, root octave at 0, fifth at 6, upper root at 10, tenth at 12
+- verse 1: broken, after the sparse kit, root octave at 0, fifth at 6, upper root at 10, tenth at 12
 ## Hits and stops
 - bar 12: a hit at 7 with a crash, then a stop to the end of the bar
 - bars 60-63: a breakdown, the drums on the downbeat only, the band holding its chords
