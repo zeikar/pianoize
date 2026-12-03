@@ -47,7 +47,7 @@ The list is evidence, never the answer key. The table has errors of its own: an 
 
 ## Reading a stem
 
-`check-line` lists a sound only where no track of the stem has a note. So a phrase the transcription lost under a strummed chord or a held pad is never listed: the bar looks as if the lead rests. `pianoize read-stem '<stems>' --cover '<cover>' --stem STEM --bars A-B` prints what the stem itself sounds there, sixteenth by sixteenth. `STEM` is `guitar`, `other`, `piano` or `vocals`: the one `check-line`'s last line names when it reads the track.
+`check-line` lists a sound only where no track of the stem has a note. So a phrase the transcription lost under a strummed chord or a held pad is never listed: the bar looks as if the lead rests. `pianoize read-stem '<stems>' --cover '<cover>' --stem STEM --bars A-B` prints what the stem itself sounds there, sixteenth by sixteenth. `STEM` is `guitar`, `other`, `piano` or `vocals`: the one `check-line`'s last line names when it reads the track, or for a hook split among tracks ("The instrument lines" in `reading-the-dump.md`) each stem that can hold one of them, `other` for synths, bells and keyboards.
 
 ```
 === bar 40  1:18.00
@@ -56,7 +56,7 @@ guitar  0:E5(-2),B4(-6)  1:E5(-3)  4:D5(-2),A4(-9),F#4(-11)  6:E5(-4)
 
 Each sixteenth that sounds prints up to three pitches, loudest first, each with its level in dB against the stem's loud level.
 
-- **Run it only on a bar already in doubt,** a few bars at a time: where a lead stops mid-phrase while its track goes on ("A strum and a lead on one track" in `reading-the-dump.md`), or where a listed note's reading makes no sense alone. Most of what it prints is the chords you already have, so over a whole section it tells you nothing.
+- **Run it only on a bar already in doubt,** a few bars at a time: where a lead stops mid-phrase while its track goes on ("A strum and a lead on one track" in `reading-the-dump.md`), where the tracks of a hook disagree or the hook holds or rests mid-phrase, or where a listed note's reading makes no sense alone. Most of what it prints is the chords you already have, so over a whole section it tells you nothing.
 - **Trust the pitch names over the octaves.** An instrument's overtones can outweigh its note, a distorted guitar's most of all, and a reading then sits an octave or two over what is played. Take the names, and write them in the octave of the line you write around them, the register "Where no one sings" in `arranging-rules.md` gives.
 - **The line is what moves.** Pitches that stay from sixteenth to sixteenth through the bar are the chord, which the dump already shows. A pitch that changes while they stay, a step or a third at a time, in the phrase's rhythm, is the line the transcription lost.
 - **Write it only where it reads as a line** that joins the phrase before and after it. Where the readings scatter, leave the bar as transcribed. Either way record the bar under "Audio check" in `notes.md`: the readings you took and what you wrote, or that nothing could be read, and name it in your report for the user to listen to.

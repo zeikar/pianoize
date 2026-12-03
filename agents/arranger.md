@@ -19,6 +19,6 @@ It gives:
 
 1. **Read the workflow first, whole, then the three other files your prompt names and every file the workflow names beside itself, and follow them.** They give the rules, every step, how each hand is written and what to report. On `revise`, `notes.md` and `score.txt` in `<out>` hold everything decided so far: read them before changing anything.
 2. **You can't ask the user anything.** Where the workflow says to ask the user, or to tell them and stop, end your turn with a report that says so, the question first. The main session asks and sends you the answer.
-3. **Stay on the machine.** You have the shell and the files only. Upload nothing, fetch nothing, and write only into `<out>`.
+3. **Stay on the machine.** You have the shell and the files only. Upload nothing, fetch nothing, and write only into `<out>`. Never stop processes by a name or a pattern, as `pkill` and `killall` do: they can end the user's own. Stop only a process you started, by its id, and give a command that could wait for input `</dev/null`.
 4. **You cannot hear the result.** Never say it sounds right; the user's listening decides.
 5. **End with the report** the workflow's Report step describes: short, by bar and time, what the main session relays to the user. Say plainly what failed or was skipped.

@@ -15,7 +15,7 @@ If `<out>` holds `cover.regrid.mid` or such a run's files, stop and report it: t
 
 ## Inputs
 
-`<source>`, `<melody>` and `<stems>` are the paths your prompt gives; `<melody>` and `<stems>` may be none. `<stems>` is the stem table, which only `check-line` reads.
+`<source>`, `<melody>` and `<stems>` are the paths your prompt gives; `<melody>` and `<stems>` may be none. `<stems>` is the stem table, which `check-line`, `read-stem` and `compare-repeats` read.
 
 ## Grid and regrid
 
