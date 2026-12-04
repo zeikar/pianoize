@@ -11,8 +11,8 @@ pianoize is a [Claude Code](https://claude.com/claude-code) plugin and a Python 
 [**Open the viewer**](https://zeikar.dev/pianoize/) · [Watch on YouTube](https://www.youtube.com/@pianoizemusic) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Docs](#documentation)
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=1TtJTxuAGCM"><img src="https://img.youtube.com/vi/1TtJTxuAGCM/maxresdefault.jpg" width="40%" alt="Watch on YouTube: Beacon of Light (光の道標), Kano, Azur Lane ED, arranged and rendered by pianoize"></a>
-  <a href="https://www.youtube.com/watch?v=QRrSLk3-vbM"><img src="https://img.youtube.com/vi/QRrSLk3-vbM/maxresdefault.jpg" width="40%" alt="Watch on YouTube: Time Machine (タイムマシン), 1640mP feat. Hatsune Miku, arranged and rendered by pianoize"></a>
+  <a href="https://www.youtube.com/watch?v=1TtJTxuAGCM"><img src="https://img.youtube.com/vi/1TtJTxuAGCM/maxresdefault.jpg" width="48%" alt="Watch on YouTube: Beacon of Light (光の道標), Kano, Azur Lane ED, arranged and rendered by pianoize"></a>
+  <a href="https://www.youtube.com/watch?v=QRrSLk3-vbM"><img src="https://img.youtube.com/vi/QRrSLk3-vbM/maxresdefault.jpg" width="48%" alt="Watch on YouTube: Time Machine (タイムマシン), 1640mP feat. Hatsune Miku, arranged and rendered by pianoize"></a>
   <br>
   <sub>▶ Two sung songs, arranged from tsumugi's transcription and melody and rendered by pianoize</sub>
 </p>
