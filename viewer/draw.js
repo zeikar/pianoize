@@ -1,22 +1,25 @@
 import { pressed, titleOpacity } from "./roll.js";
 import { drawKeyboard } from "./keyboard.js";
 import { drawNotes } from "./falling.js";
+import { drawSheet } from "./sheet.js";
 import { drawSparks, rgba } from "./sparks.js";
 
 // The frame for video time t. data holds the notes, the key layout, the title card's lines and
 // the timeline; every colour and size comes from style. The roll runs from 0 s, so the first notes
-// fall in while the title card lies over it. A bare frame leaves the roll's background
-// transparent, keeping only its octave lines, for the thumbnail to lay its own under it.
+// fall in while the title card lies over it, and with a sheet it starts below it. A bare frame
+// leaves the roll's background transparent, keeping only its octave lines, for the thumbnail to lay
+// its own under it.
 export function drawFrame(ctx, t, data, style, bare = false) {
   if (!bare) {
     ctx.fillStyle = style.background;
     ctx.fillRect(0, 0, style.width, style.height);
   }
   const tMusic = t - data.timeline.music_start;
-  drawRoll(ctx, data.layout, style, data.background, bare);
+  const rollTop = data.sheet ? style.sheet.height : 0;
+  drawRoll(ctx, data.layout, style, data.background, bare, rollTop);
   // The keys go over the notes, which slide under them, and the light where they meet goes
   // over both.
-  drawNotes(ctx, data.notes, tMusic, data.layout, style);
+  drawNotes(ctx, data.notes, tMusic, data.layout, style, rollTop);
   drawKeyboard(ctx, data.layout, pressed(data.notes, tMusic), style);
   drawSparks(ctx, data.notes, tMusic, data.layout, style);
   // The home page and the thumbnail have no cards.
@@ -27,9 +30,11 @@ export function drawFrame(ctx, t, data, style, bare = false) {
     // Over the falling notes, the shadow keeps the lines readable.
     ctx.shadowColor = style.cards.shadow;
     ctx.shadowBlur = style.cards.shadowBlur;
-    drawCard(ctx, data.cards.title, style, data.layout[0].y);
+    drawCard(ctx, data.cards.title, style, rollTop, data.layout[0].y);
     ctx.restore();
   }
+  // Last: the notes' glow, the beams and the sparks go past the roll's top.
+  if (data.sheet) drawSheet(ctx, data.sheet, tMusic, style);
 }
 
 // The thumbnail, drawn at the frame's size for ffmpeg to scale down: with a background picture the
@@ -62,10 +67,10 @@ function drawMoment(ctx, data, style, zoom, under = null) {
     under(fctx);
     fctx.setTransform(1, 0, 0, 1, 0, 0);
   }
-  // Without the title card: the thumbnail's lines are its own, and its moment may come before the
-  // card's end.
+  // Without the sheet, too small to read in a thumbnail, and without the title card: the
+  // thumbnail's lines are its own, and its moment may come before the card's end.
   const t = data.timeline.music_start + data.thumbnail.music_seconds;
-  drawFrame(fctx, t, { ...data, cards: null }, style, Boolean(under));
+  drawFrame(fctx, t, { ...data, cards: null, sheet: null }, style, Boolean(under));
   ctx.drawImage(frame, view.x, view.y, view.w, view.h, 0, 0, style.width, style.height);
 }
 
@@ -256,17 +261,20 @@ function thumbnailLines(ctx, lines, style) {
 
 // The roll's background above the keys: its light, over the run's picture if it has one, and a
 // line up from each C. A bare roll has only the lines.
-function drawRoll(ctx, layout, style, background, bare) {
-  const keyboardTop = layout[0].y;
+function drawRoll(ctx, layout, style, background, bare, top) {
+  const height = layout[0].y - top;
+  ctx.save();
+  ctx.translate(0, top);
   if (!bare) {
-    if (background) drawPicture(ctx, background.roll, style, style.width, keyboardTop);
-    else drawLight(ctx, style.roll, style.width, keyboardTop);
+    if (background) drawPicture(ctx, background.roll, style, style.width, height);
+    else drawLight(ctx, style.roll, style.width, height);
   }
   ctx.fillStyle = style.roll.octaveLine;
   const width = style.roll.octaveLineWidth;
   for (const k of layout) {
-    if (k.pitch % 12 === 0) ctx.fillRect(Math.round(k.x - width / 2), 0, width, keyboardTop);
+    if (k.pitch % 12 === 0) ctx.fillRect(Math.round(k.x - width / 2), 0, width, height);
   }
+  ctx.restore();
 }
 
 // The background picture filling a width × height area at the top left, under the roll's light
@@ -286,13 +294,13 @@ function drawLight(ctx, light, width, height) {
   ctx.fillRect(0, 0, width, height);
 }
 
-// The lines centred as a block in the frame's top `area` pixels: the first at the title size,
-// the rest at the line size.
-function drawCard(ctx, lines, style, area) {
+// The lines centred as a block between `top` and `bottom`: the first at the title size, the rest
+// at the line size.
+function drawCard(ctx, lines, style, top, bottom) {
   const { cards } = style;
   const sizes = lines.map((_, i) => (i === 0 ? cards.titleSize : cards.lineSize));
   const height = sizes.reduce((sum, size) => sum + size, 0) + cards.lineGap * (lines.length - 1);
-  let y = (area - height) / 2;
+  let y = top + (bottom - top - height) / 2;
   ctx.fillStyle = cards.colour;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";

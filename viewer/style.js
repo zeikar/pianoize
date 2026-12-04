@@ -18,11 +18,28 @@ export const style = {
       bottom: "rgba(28, 31, 39, 0.45)",
     },
     // A picture no wider than this, width over height, is shown whole in the middle of the roll,
-    // over itself filling the roll and blurred by `blur` pixels. A wider one fills the roll.
-    whole: { upTo: 4 / 3, blur: 40 },
+    // over itself filling the roll and blurred by `blur` pixels. A wider one fills the roll. Under
+    // the sheet the roll is too low for that to show a face, so a 16:9 picture is whole there.
+    whole: { upTo: 4 / 3, upToUnderSheet: 16 / 9, blur: 40 },
     // A faint line up from each C, so the eye finds the octaves.
     octaveLine: "rgba(255, 255, 255, 0.05)",
     octaveLineWidth: 1,
+  },
+
+  // The sheet music above the roll, on paper the white keys' colour, for it to be read as print.
+  sheet: {
+    height: 300, // what sheet.py engraves the pages for, as the margin above and below them
+    margin: 4,
+    fill: "#f2f2f0",
+    ink: "#15171b",
+    // A sounding notehead's colours: the hands', darker, to stand out on paper.
+    right: "#0b9a5c",
+    left: "#1668d6",
+    // A bar of shade on the latest notes: pad past them sideways, reach past the staves, and no
+    // nearer the band's edges than top.
+    cursor: { colour: "rgba(58, 62, 71, 0.16)", pad: 7, reach: 40, top: 8, radius: 6 },
+    // Round a notehead's box, where its edge's smoothed pixels are.
+    headPad: 1,
   },
 
   keyboard: {

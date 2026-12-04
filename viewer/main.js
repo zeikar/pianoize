@@ -2,6 +2,7 @@ import { style } from "./style.js";
 import { keyLayout } from "./keyboard.js";
 import { load } from "./roll.js";
 import { coverCrop, drawFrame, drawThumbnail, showsWhole, wholeFit } from "./draw.js";
+import { loadSheet } from "./sheet.js";
 import { picker } from "./picker.js";
 import { transport } from "./transport.js";
 import { effectsPanel, tune } from "./effects.js";
@@ -40,9 +41,10 @@ async function start() {
   const manifest = await checked(response).json();
   const notes = load(await (await get(`run/${manifest.arrangement}`)).json());
   const background = manifest.background
-    ? await picture(`run/${manifest.background}`)
+    ? await picture(`run/${manifest.background}`, Boolean(manifest.sheet))
     : null;
-  show(notes, manifest, background);
+  const sheet = manifest.sheet ? await pages(`run/${manifest.sheet}`) : null;
+  show(notes, manifest, background, sheet);
   await document.fonts.ready;
 
   const query = new URLSearchParams(location.search);
@@ -75,7 +77,7 @@ function theme() {
   set("keyboard", `${(style.keyboard.height / style.height) * 100}%`);
 }
 
-function show(notes, { cards, timeline, thumbnail: moment }, background = null) {
+function show(notes, { cards, timeline, thumbnail: moment }, background = null, sheet = null) {
   const { height } = style.keyboard;
   data = {
     notes,
@@ -84,13 +86,23 @@ function show(notes, { cards, timeline, thumbnail: moment }, background = null) 
     timeline,
     thumbnail: moment,
     background,
+    sheet,
   };
+}
+
+// The run's sheet music, measured and rasterised before the first frame is drawn.
+async function pages(path) {
+  const sheet = await (await get(path)).json();
+  const svgs = await Promise.all(
+    sheet.pages.map(async ({ svg }) => (await get(`run/${svg}`)).text()),
+  );
+  return loadSheet(sheet, svgs, style);
 }
 
 // The run's background picture, decoded and scaled to the roll once, before the first frame is
 // drawn, rather than scaled down from its own size on every frame: the picture
 // itself, for the thumbnail, and the roll's copy of it.
-async function picture(path) {
+async function picture(path, underSheet) {
   const image = new Image();
   image.src = path;
   try {
@@ -100,12 +112,12 @@ async function picture(path) {
   }
   const roll = document.createElement("canvas");
   roll.width = style.width;
-  roll.height = style.height - style.keyboard.height;
+  roll.height = style.height - style.keyboard.height - (underSheet ? style.sheet.height : 0);
   const ctx = roll.getContext("2d");
   ctx.imageSmoothingQuality = "high";
   const { x, y, w, h } = coverCrop(image.width, image.height, roll.width, roll.height);
-  const { upTo, blur } = style.roll.whole;
-  if (!showsWhole(image.width, image.height, upTo)) {
+  const { upTo, upToUnderSheet, blur } = style.roll.whole;
+  if (!showsWhole(image.width, image.height, underSheet ? upToUnderSheet : upTo)) {
     ctx.drawImage(image, x, y, w, h, 0, 0, roll.width, roll.height);
   } else {
     // Drawn past the roll's edges, where the blur would let the dark in.

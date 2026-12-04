@@ -1,21 +1,21 @@
 import { noteRects } from "./roll.js";
 
-// The notes falling onto the keyboard at music time tMusic, from the top of the frame to the
-// keys' top edge: a glow under them all, then each note with a light edge.
-export function drawNotes(ctx, notes, tMusic, layout, style) {
+// The notes falling onto the keyboard at music time tMusic, from the roll's top to the keys' top
+// edge: a glow under them all, then each note with a light edge.
+export function drawNotes(ctx, notes, tMusic, layout, style, rollTop = 0) {
   const keys = new Map(layout.map((k) => [k.pitch, k]));
   const keyboardTop = layout[0].y;
   const look = style.notes;
-  const rects = noteRects(notes, tMusic, layout, 0, keyboardTop, style.fall.seconds, look);
+  const rects = noteRects(notes, tMusic, layout, rollTop, keyboardTop, style.fall.seconds, look);
   // A black key's lane overlaps its white neighbours', so its notes go on top, as its key does.
   const black = (r) => keys.get(r.pitch).black;
   const ordered = rects.toSorted((a, b) => black(a) - black(b));
   const outline = (r) => {
     // A sounding note meets its key square, as if sliding under the keyboard, and one still
-    // entering is cut square by the frame's top. Rounded, since its bottom is a float sum that
+    // entering is cut square by the roll's top. Rounded, since its bottom is a float sum that
     // can miss the keyboard's edge by a hair.
     const sounding = Math.round(r.y + r.h) >= Math.round(keyboardTop);
-    const top = r.y > 0 ? look.cornerRadius : 0;
+    const top = r.y > rollTop ? look.cornerRadius : 0;
     const bottom = sounding ? 0 : look.cornerRadius;
     ctx.beginPath();
     ctx.roundRect(r.x, r.y, r.w, r.h, [top, top, bottom, bottom]);

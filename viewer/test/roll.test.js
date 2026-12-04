@@ -86,3 +86,12 @@ test("a black-key note takes the black key's lane", () => {
   assert.equal(r.x, key.x + style.notes.inset);
   assert.equal(r.w, key.w - 2 * style.notes.inset);
 });
+
+test("under the sheet the notes fall from its bottom, cut there", () => {
+  const under = (notes, t) => noteRects(notes, t, layout, 300, BOTTOM, FALL, style.notes);
+  const [due] = under([{ pitch: 60, hand: "right", on: FALL / 2, off: FALL / 2 + 0.1 }], 0);
+  assert.equal(due.y + due.h, (300 + BOTTOM) / 2);
+  const [entering] = under([{ pitch: 60, hand: "right", on: FALL - 0.1, off: FALL + 1 }], 0);
+  assert.equal(entering.y, 300);
+  assert.ok(entering.h > 0);
+});

@@ -2,12 +2,14 @@ import json
 import re
 import xml.etree.ElementTree as ET
 from collections import Counter
+from pathlib import Path
 
 import mido
 import pytest
 
 from pianoize import arrangement, bars, notes, roll, sheet
 
+ROOT = Path(__file__).resolve().parents[1]
 NS = "{http://www.music-encoding.org/ns/mei}"
 ID = "{http://www.w3.org/XML/1998/namespace}id"
 
@@ -708,3 +710,15 @@ def test_write_fills_the_run_directory(notated, tmp_path):
         for page in data["pages"]
     ]
     assert sorted(sum(groups, [])) == sorted(note["id"] for note in data["notes"])
+
+
+def test_the_viewer_gives_the_pages_the_room_they_are_engraved_for():
+    look = (ROOT / "viewer" / "style.js").read_text(encoding="utf-8")
+    band = re.search(r"^  sheet: \{\n(.*?)^  \},", look, re.M | re.S)[1]
+
+    def number(name, text):
+        return int(re.search(rf"^ +{name}: (\d+),", text, re.M)[1])
+
+    assert number("width", look) == sheet.WIDTH
+    assert number("height", band) == sheet.HEIGHT
+    assert number("margin", band) == sheet.MARGIN

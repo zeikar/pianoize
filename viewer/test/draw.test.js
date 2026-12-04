@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { accent, coverCrop, showsWhole, titleLines, wholeFit } from "../draw.js";
+import { style } from "../style.js";
 
 test("a picture wider than the area loses its sides equally", () => {
   const crop = coverCrop(3000, 1000, 2000, 1000);
@@ -20,6 +21,14 @@ test("a picture up to the limit's shape is shown whole", () => {
   assert.ok(showsWhole(640, 480, 4 / 3));
   assert.ok(showsWhole(1000, 1500, 4 / 3));
   assert.ok(!showsWhole(1920, 1080, 4 / 3));
+});
+
+test("under the sheet a 16:9 picture is shown whole too", () => {
+  const { upTo, upToUnderSheet } = style.roll.whole;
+  for (const [width, height] of [[1920, 1080], [1280, 720]]) {
+    assert.ok(showsWhole(width, height, upToUnderSheet));
+    assert.ok(!showsWhole(width, height, upTo));
+  }
 });
 
 test("a whole picture is centred, as large as fits", () => {

@@ -881,6 +881,32 @@ def test_render_video_is_repeatable_and_in_format(
 
 
 @pytest.mark.video
+@needs_video_tools
+def test_render_video_draws_the_sheet(tmp_path, made, fake_fluidsynth, real_tools, short_cards):
+    score, midi = made("bar 1 | C", "M 0:C5:8", "L 8:C3:4")
+    mp4 = tmp_path / "sheet.mp4"
+    notation = sheet.notate(score, midi, [(1, 0)])
+
+    video.render_video(midi, "Title\n", tmp_path / "font.sf2", mp4, 0.5, None, notation)
+
+    # The music starts half a second in, at frame 30, and its C5 sounds to frame 90.
+    raw = _decode(
+        mp4, "-map", "0:v", "-vf", f"select='eq(n,15)+eq(n,60)',crop=iw:{sheet.HEIGHT}:0:0",
+        "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24",
+    )  # fmt: skip
+    before, during = np.frombuffer(raw, np.uint8).reshape(2, sheet.HEIGHT, 1920, 3).astype(int)
+
+    def near(band, colour, tolerance):
+        return (np.abs(band - colour).max(axis=-1) <= tolerance).sum()
+
+    paper, ink, right = (0xF2, 0xF2, 0xF0), (0x15, 0x17, 0x1B), (0x0B, 0x9A, 0x5C)
+    assert near(before[:40, :40], paper, 8) == 40 * 40
+    assert near(before, ink, 24) > 500
+    assert near(before, right, 24) == 0
+    assert near(during, right, 24) > 50
+
+
+@pytest.mark.video
 @pytest.mark.fluidsynth
 @needs_video_tools
 @real_fluidsynth
