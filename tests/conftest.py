@@ -211,7 +211,8 @@ def fake_fluidsynth(monkeypatch, synth) -> FakeFluidSynth:
 _LOG_CALL = """import json, os, shutil, sys
 from pathlib import Path
 with open({log!r}, "a") as f:
-    names = ("PYTHONUNBUFFERED", "STEM_SPLITTER_CACHE", "DYLD_FALLBACK_LIBRARY_PATH")
+    names = ("PYTHONUNBUFFERED", "STEM_SPLITTER_CACHE", "DYLD_FALLBACK_LIBRARY_PATH",
+             "HF_HUB_CACHE", "HF_HUB_OFFLINE")
     env = {{name: os.environ.get(name) for name in names}}
     f.write(json.dumps({{"argv": sys.argv, "cwd": os.getcwd(), "env": env}}) + "\\n")
 args = sys.argv[1:]
@@ -305,6 +306,13 @@ elif "-c" in args and not rest:
     stem_cache = Path(os.environ["STEM_SPLITTER_CACHE"])
     paths = [Path(name) for name in {list(tsumugi.TSUMUGI_CHECKPOINTS)!r}]
     paths += [stem_cache / name for name in {list(tsumugi.STEM_SPLITTER_CHECKPOINTS)!r}]
+    # SheetSage2-Refined's into the hub cache, as huggingface_hub lays out a snapshot of `main`.
+    repo = {"models--" + tsumugi.SHEETSAGE_REPO.replace("/", "--")!r}
+    repo = Path(os.environ["HF_HUB_CACHE"]) / repo
+    (repo / "refs").mkdir(parents=True, exist_ok=True)
+    (repo / "refs" / "main").write_text({tsumugi.SHEETSAGE_REVISION!r})
+    snapshot = repo / "snapshots" / {tsumugi.SHEETSAGE_REVISION!r}
+    paths += [snapshot / name for name in {list(tsumugi.SHEETSAGE_CHECKPOINTS)!r}]
     for path in paths:
         if path.name != os.environ.get("FAKE_PYTHON_LEAVE_OUT"):
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -426,7 +434,7 @@ def fake_installers(tmp_path, monkeypatch, fake_python) -> FakeInstallers:
     # A fake handed the wrong cwd then writes into tmp_path, never into the repo's .venv.
     monkeypatch.chdir(tmp_path)
     fake_sha = hashlib.sha256(FAKE_CHECKPOINT.encode()).hexdigest()
-    for name in ("TSUMUGI_CHECKPOINTS", "STEM_SPLITTER_CHECKPOINTS"):
+    for name in ("TSUMUGI_CHECKPOINTS", "STEM_SPLITTER_CHECKPOINTS", "SHEETSAGE_CHECKPOINTS"):
         monkeypatch.setattr(tsumugi, name, dict.fromkeys(getattr(tsumugi, name), fake_sha))
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
@@ -496,6 +504,8 @@ def fake_install(tmp_path, monkeypatch, fake_python) -> FakeInstall:
     for path in install.checkpoints:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(FAKE_CHECKPOINT)
+    (install.sheetsage.parents[1] / "refs").mkdir()
+    (install.sheetsage.parents[1] / "refs" / "main").write_text(tsumugi.SHEETSAGE_REVISION)
     for name in tsumugi.WEIGHTS_FILES:
         (install.weights / name).parent.mkdir(parents=True, exist_ok=True)
         (install.weights / name).write_text("weights")

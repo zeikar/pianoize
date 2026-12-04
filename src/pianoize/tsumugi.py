@@ -22,9 +22,9 @@ STEM_WORKER = Path(__file__).parent / "workers" / "stem_worker.py"
 # The pins and the weights' license are the rows for tsumugi and tsumugi-piano-cover in
 # docs/decisions.md; change them together.
 TSUMUGI_URL = "https://github.com/anime-song/tsumugi"
-TSUMUGI_COMMIT = "a700b8cde582cd95a3d20f460b3648f45734d06d"
+TSUMUGI_COMMIT = "f97690a37ee22d6bad0074bd0723cf6587758002"
 COVER_URL = "https://github.com/anime-song/tsumugi-piano-cover"
-COVER_COMMIT = "4f5c4351c8d8ec31f35279343ec8349332160787"
+COVER_COMMIT = "36f50c1d76ac36b11c7c9de701d231649ba17680"
 WEIGHTS_REPO = "anime-song/tsumugi-piano-cover"
 WEIGHTS_REVISION = "12c81996ec0c7c5cb77d9d8c0a2a25234a7620fe"
 WEIGHTS_FILES = (
@@ -70,6 +70,24 @@ TSUMUGI_CHECKPOINTS = {
 STEM_SPLITTER_CHECKPOINTS = {
     "stem_splitter.pt": "46e65bdd7cc404580b63676cfbb15049dc31aa4cb69e7cb7f3ddd6d414cfd8d7",
 }
+# SheetSage2-Refined, which tsumugi runs for the beats and the vocal melody: the files of its
+# Hugging Face repo that its beat and melody loaders fetch, from `main`, into the hub cache. They
+# ask for no revision, and offline the hub resolves `main` through the cache's refs/main, so the
+# install holds while that names the pinned revision. Paths are relative to its snapshot.
+SHEETSAGE_REPO = "anime-song/SheetSage2-Refined"
+SHEETSAGE_REVISION = "5e9c494941b8c0bb322d9f17f365a6f886d5e562"
+SHEETSAGE_CHECKPOINTS = {
+    "config.json": "4673b3055583e03d400a62247bddf31d550ebfc6816da548b7269d95cf12a082",
+    "sheetsage2/model.safetensors": (
+        "68ea331558421117c5cdffe7f26c80ed1296fca3780508b7262810915e90ff26"
+    ),
+    "heads/beat-v7u.safetensors": (
+        "52e60b821924a3100ffd523c12d5851dd445f1f92356da4ed6c969daf5f3ab07"
+    ),
+    "heads/melody-m4.safetensors": (
+        "0e5ddc07e8322a23667db266d35527a86ff28210d553503fe8cbcc71a9fa65ef"
+    ),
+}
 
 # Only what piano_cover.generate imports; the repo's requirements.txt pins a torch with no macOS
 # wheel.
@@ -81,6 +99,12 @@ Stated in: https://huggingface.co/{WEIGHTS_REPO} (model card) and https://github
 Terms: attribution, non-commercial use only.
 Code: MIT, https://github.com/anime-song/tsumugi-piano-cover"""
 
+SHEETSAGE_TERMS = f"""SheetSage2-Refined weights by anime-song
+License: CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/), as SheetSage2 and MERT-v2's
+Stated in: https://huggingface.co/{SHEETSAGE_REPO} (model card) and https://github.com/anime-song/SheetSage2-Refined#license
+Terms: attribution, non-commercial use only. tsumugi runs it for the beats and the vocal melody.
+Code: MIT, https://github.com/anime-song/SheetSage2-Refined"""
+
 # Run by the generator env's interpreter rather than its `hf` script: pianoize runs nothing from
 # the envs but their interpreters, and this API predates the script's rename.
 SNAPSHOT_CODE = """import sys
@@ -89,7 +113,8 @@ print(snapshot_download(sys.argv[1], revision=sys.argv[2], cache_dir=sys.argv[3]
 
 # tsumugi's own fetchers, the ones its worker calls, so pianoize names none of its URLs: the six
 # AMT models the worker picks per stem, velocity, instrument refinement, beat/chord and the stem
-# splitter. tsumugi isn't installed into its env (its pyproject.toml has `package = false`), so
+# splitter; then SheetSage2-Refined's own, for the files of its beat and melody trackers. tsumugi
+# isn't installed into its env (its pyproject.toml has `package = false`), so
 # the clone, the cwd the fetchers write relative to, goes on sys.path as the worker puts it. The
 # fetchers announce each download on stdout; on stderr it streams in order with their progress.
 FETCH_CODE = """import os, sys
@@ -106,7 +131,12 @@ for model_type in ("default", "bass_v2", "drums_v1_5", "guitar_v1_5", "other_v1_
 ensure_velocity_checkpoint()
 ensure_refinement_checkpoint()
 ensure_beat_chord_checkpoint()
-ensure_weight_file(SeparationConfig())"""
+ensure_weight_file(SeparationConfig())
+from sheetsage2_refined.beats import beat_files
+from sheetsage2_refined.melody import melody_files
+from sheetsage2_refined.pipeline import DEFAULT_MODEL, model_folder
+for files in (beat_files, melody_files):
+    model_folder(DEFAULT_MODEL, None, files)"""
 
 # A Python exception's line, the reason a failed run quotes.
 _ERROR_LINE = re.compile(r"[\w.]+(Error|Exception)")
@@ -196,11 +226,25 @@ class Install:
         return hub_cache() / name / "snapshots" / WEIGHTS_REVISION
 
     @property
+    def sheetsage(self) -> Path:
+        """The snapshot of SheetSage2-Refined's repo at the pinned revision in the hub cache."""
+        return hub_cache() / _sheetsage_repo() / "snapshots" / SHEETSAGE_REVISION
+
+    @property
+    def sheetsage_main(self) -> str | None:
+        """The revision the hub cache's `main` of SheetSage2-Refined names, the one tsumugi's
+        loaders read; None before it is fetched."""
+        ref = hub_cache() / _sheetsage_repo() / "refs" / "main"
+        return ref.read_text().strip() if ref.is_file() else None
+
+    @property
     def checkpoints(self) -> dict[Path, str]:
-        """tsumugi's ten checkpoints by absolute path, each with its recorded SHA-256."""
+        """tsumugi's checkpoints and SheetSage2-Refined's files by absolute path, each with its
+        recorded SHA-256."""
         return {
             **{self.tsumugi_dir / name: sha for name, sha in TSUMUGI_CHECKPOINTS.items()},
             **{self.stem_cache / name: sha for name, sha in STEM_SPLITTER_CHECKPOINTS.items()},
+            **{self.sheetsage / name: sha for name, sha in SHEETSAGE_CHECKPOINTS.items()},
         }
 
     def missing(self) -> list[str]:
@@ -220,11 +264,24 @@ class Install:
                 out.append(f"{name} ({python})")
         if not self.worker.is_file():
             out.append(f"the cover worker ({self.worker})")
-        if not all(path.is_file() for path in self.checkpoints):
-            out.append(f"the tsumugi checkpoints (in {self.tsumugi_dir} and {self.stem_cache})")
+        main = self.sheetsage_main
+        if main is not None and main != SHEETSAGE_REVISION:
+            out.append(
+                f"SheetSage2-Refined at {SHEETSAGE_REVISION[:7]} (the hub cache's `main` names "
+                f"{main[:7]}: it moved, and the pin in docs/decisions.md needs a decision)"
+            )
+        if main is None or not all(path.is_file() for path in self.checkpoints):
+            out.append(
+                f"the tsumugi checkpoints (in {self.tsumugi_dir}, {self.stem_cache} and "
+                f"{self.sheetsage.parents[1]})"
+            )
         if not all((self.weights / f).is_file() for f in WEIGHTS_FILES):
             out.append(f"the tsumugi-piano-cover weights ({self.weights})")
         return out
+
+
+def _sheetsage_repo() -> str:
+    return "models--" + SHEETSAGE_REPO.replace("/", "--")
 
 
 def _tool(name: str) -> str:
@@ -279,7 +336,9 @@ def _clone(git: str, url: str, commit: str, directory: Path, marker: Path, echo:
 def _envs(uv: str, install: Install, echo: Echo) -> None:
     # The sync and the install run every time: on an installed env they finish in under a
     # second without network, and they finish an env an earlier setup left half done.
-    commands = [([uv, "sync", "--locked", "--extra", "stem"], install.tsumugi_dir)]
+    commands = [
+        ([uv, "sync", "--locked", "--extra", "stem", "--extra", "sheetsage"], install.tsumugi_dir)
+    ]
     # The others run in the home rather than the user's directory, whose pyproject.toml or
     # uv.toml uv would read.
     if not install.cover_python.exists():
@@ -302,24 +361,38 @@ def _checkpoints(install: Install, echo: Echo) -> None:
     if all(path.is_file() for path in install.checkpoints):
         echo("tsumugi checkpoints: present")
     else:
+        if not all((install.sheetsage / name).is_file() for name in SHEETSAGE_CHECKPOINTS):
+            echo(SHEETSAGE_TERMS)
         echo(
             "downloading tsumugi's checkpoints (about 850 MB, MIT) from "
-            "anime-song/instrument_agnostic_amt and anime-song/stem-splitter"
+            "anime-song/instrument_agnostic_amt and anime-song/stem-splitter, and "
+            f"SheetSage2-Refined's (about 2.7 GB, CC BY-NC 4.0) from {SHEETSAGE_REPO}"
         )
         _call(
             [str(install.tsumugi_python), "-I", "-c", FETCH_CODE],
             cwd=install.tsumugi_dir,
-            extra={"STEM_SPLITTER_CACHE": str(install.stem_cache)},
+            # The hub cache named, so the fetch writes where `checkpoints` looks.
+            extra={
+                "STEM_SPLITTER_CACHE": str(install.stem_cache),
+                "HF_HUB_CACHE": str(hub_cache()),
+            },
         )
     # Checked on every run: what tsumugi fetches is whatever `main` holds.
+    main = install.sheetsage_main
+    if main != SHEETSAGE_REVISION:
+        raise TsumugiError(
+            f"SheetSage2-Refined's `main` in {hub_cache()} names {main or 'nothing'}, not the "
+            f"pinned {SHEETSAGE_REVISION}: it moved on Hugging Face, and the pin recorded in "
+            "docs/decisions.md needs a decision"
+        )
     for path, recorded in install.checkpoints.items():
         if not path.is_file():
             raise TsumugiError(f"the checkpoint download left out {path}")
         found = _sha256(path)
         if found != recorded:
             raise TsumugiError(
-                f"{path} has SHA-256 {found}, not the recorded {recorded}: tsumugi's checkpoints "
-                "on Hugging Face changed, and the pins recorded in docs/decisions.md need a "
+                f"{path} has SHA-256 {found}, not the recorded {recorded}: the file on Hugging "
+                "Face changed, and the pins recorded in docs/decisions.md need a "
                 "decision"
             )
 
@@ -413,8 +486,15 @@ def _run(
 
 def _tsumugi_env(install: Install) -> dict[str, str]:
     """The environment of a run in tsumugi's env: the stem splitter's weights where setup put
-    them, and on macOS the FFmpeg its torchcodec loads."""
-    env = {**os.environ, "STEM_SPLITTER_CACHE": str(install.stem_cache)}
+    them, the hub offline, and on macOS the FFmpeg its torchcodec loads."""
+    env = {
+        **os.environ,
+        "STEM_SPLITTER_CACHE": str(install.stem_cache),
+        # SheetSage2-Refined's loaders ask the hub for `main` on every run; offline they take the
+        # snapshot setup fetched and checked.
+        "HF_HUB_CACHE": str(hub_cache()),
+        "HF_HUB_OFFLINE": "1",
+    }
     if sys.platform == "darwin":
         # tsumugi's locked torchcodec 0.16 has no rpath to Homebrew's FFmpeg. The variable reaches
         # it because the env's interpreter is not a protected binary, whose DYLD_ variables macOS

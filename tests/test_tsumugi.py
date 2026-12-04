@@ -21,7 +21,7 @@ from pianoize.tsumugi import Install
 def clean_env(monkeypatch, tmp_path):
     for name in (
         "PIANOIZE_HOME", "XDG_CACHE_HOME", "HF_HUB_CACHE", "HF_HOME",
-        "STEM_SPLITTER_CACHE", "DYLD_FALLBACK_LIBRARY_PATH",
+        "STEM_SPLITTER_CACHE", "DYLD_FALLBACK_LIBRARY_PATH", "HF_HUB_OFFLINE",
     ):  # fmt: skip
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("HOME", str(tmp_path / "user"))
@@ -77,6 +77,8 @@ def test_missing_is_empty_on_a_complete_layout(monkeypatch, tmp_path):
     for path in files:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
+    (install.sheetsage.parents[1] / "refs").mkdir()
+    (install.sheetsage.parents[1] / "refs" / "main").write_text(tsumugi.SHEETSAGE_REVISION)
     assert install.missing() == []
 
 
@@ -87,6 +89,18 @@ def test_missing_names_the_checkpoints_when_one_is_absent(fake_install):
     [phrase] = install.missing()
 
     assert "tsumugi checkpoints" in phrase and str(install.tsumugi_dir) in phrase
+
+
+def test_a_moved_sheetsage_main_is_missing_and_stops_setup(fake_installers):
+    assert _setup().exit_code == 0
+    install = Install.from_env()
+    (install.sheetsage.parents[1] / "refs" / "main").write_text("1" * 40)
+
+    assert any("1111111" in phrase for phrase in install.missing())
+    result = _setup()
+
+    assert result.exit_code == 1
+    assert "1" * 40 in result.output and tsumugi.SHEETSAGE_REVISION in result.output
 
 
 def test_missing_names_a_commit_that_is_not_the_pin(tmp_path):
@@ -115,7 +129,7 @@ def test_setup_installs_into_a_fresh_home(fake_installers, tmp_path):
         ["git", "checkout", "--quiet", "--detach", tsumugi.TSUMUGI_COMMIT],
         ["git", "clone", "--quiet", tsumugi.COVER_URL, cover_part],
         ["git", "checkout", "--quiet", "--detach", tsumugi.COVER_COMMIT],
-        ["uv", "sync", "--locked", "--extra", "stem"],
+        ["uv", "sync", "--locked", "--extra", "stem", "--extra", "sheetsage"],
         ["uv", "venv", "--allow-existing", "--python", "3.12",
          str(install.cover_python.parents[1])],
         ["uv", "pip", "install", "--python", str(install.cover_python),
@@ -132,6 +146,8 @@ def test_setup_installs_into_a_fresh_home(fake_installers, tmp_path):
     fetch, download = records[-2:]
     assert fetch["argv"][0] == str(install.tsumugi_python)
     assert fetch["env"]["STEM_SPLITTER_CACHE"] == str(install.stem_cache)
+    fetch_line = "downloading tsumugi's checkpoints"
+    assert result.output.index(tsumugi.SHEETSAGE_TERMS) < result.output.index(fetch_line)
     assert download["argv"][0] == str(install.cover_python)
     weights_line = f"downloading {tsumugi.WEIGHTS_REPO} "
     assert result.output.index(tsumugi.TERMS) < result.output.index(weights_line)
@@ -140,6 +156,33 @@ def test_setup_installs_into_a_fresh_home(fake_installers, tmp_path):
     assert install.tsumugi_commit.read_text().strip() == tsumugi.TSUMUGI_COMMIT
     assert install.cover_commit.read_text().strip() == tsumugi.COVER_COMMIT
     assert install.missing() == []
+
+
+def test_setup_fetches_sheetsage_into_the_hub_cache_it_checks(
+    fake_installers, monkeypatch, tmp_path
+):
+    # Not HF_HUB_CACHE, which the fakes set: setup must name the cache it resolves itself.
+    monkeypatch.delenv("HF_HUB_CACHE")
+    monkeypatch.setenv("HF_HOME", str(tmp_path / "hf"))
+
+    result = _setup()
+
+    assert result.exit_code == 0, result.output
+    fetch = next(r for r in fake_installers.records() if r["argv"][-1] == tsumugi.FETCH_CODE)
+    assert fetch["env"]["HF_HUB_CACHE"] == str(tmp_path / "hf" / "hub")
+    assert Install.from_env().missing() == []
+
+
+def test_setup_shows_sheetsage_terms_only_when_its_weights_download(fake_installers):
+    assert _setup().exit_code == 0
+    install = Install.from_env()
+    (install.stem_cache / "stem_splitter.pt").unlink()
+
+    result = _setup()
+
+    assert result.exit_code == 0, result.output
+    assert "downloading tsumugi's checkpoints" in result.output
+    assert tsumugi.SHEETSAGE_TERMS not in result.output
 
 
 def test_setup_downloads_into_hf_hub_cache(fake_installers, monkeypatch, tmp_path):
@@ -163,6 +206,7 @@ def test_setup_again_only_audits_the_envs(fake_installers):
         ["uv", "pip"],
     ]
     assert tsumugi.TERMS not in result.output
+    assert tsumugi.SHEETSAGE_TERMS not in result.output
     install = Install.from_env()
     for line in (
         f"tsumugi: already at {tsumugi.TSUMUGI_COMMIT[:7]}",
@@ -320,6 +364,25 @@ def test_transcribe_points_torchcodec_at_homebrew_on_macos(fake_install, monkeyp
     assert seen() is None
 
 
+def test_transcribe_runs_offline_on_the_checked_snapshot(fake_install, monkeypatch, tmp_path):
+    monkeypatch.delenv("HF_HUB_CACHE")
+    monkeypatch.setenv("HF_HOME", str(tmp_path / "hf"))
+    tsumugi.transcribe(fake_install.install, _wav(tmp_path), tmp_path / "s.mid", tmp_path / "t.log")
+
+    env = fake_install.records()[-1]["env"]
+    assert env["HF_HUB_OFFLINE"] == "1"
+    assert env["HF_HUB_CACHE"] == str(tmp_path / "hf" / "hub")
+
+
+def test_missing_names_a_sheetsage_file_when_one_is_absent(fake_install):
+    install = fake_install.install
+    (install.sheetsage / "heads" / "melody-m4.safetensors").unlink()
+
+    [phrase] = install.missing()
+
+    assert "tsumugi checkpoints" in phrase and str(install.sheetsage.parents[1]) in phrase
+
+
 def test_a_failing_worker_names_its_error_and_its_log(fake_install, tmp_path):
     fake_install.log.with_name("fail").touch()
     out, log = tmp_path / "source.mid", tmp_path / "t.log"
@@ -447,6 +510,8 @@ def test_measure_separates_then_measures_into_one_log(fake_install, monkeypatch,
         assert record["env"] == {
             "PYTHONUNBUFFERED": "1",
             "STEM_SPLITTER_CACHE": str(install.stem_cache),
+            "HF_HUB_CACHE": str(tmp_path / "hub"),
+            "HF_HUB_OFFLINE": "1",
             "DYLD_FALLBACK_LIBRARY_PATH": "/opt/homebrew/lib",
         }
     stem_names = ("bass", "drums", "other", "vocals", "guitar", "piano")

@@ -9,7 +9,7 @@ pianoize prepare AUDIO -o DIR [--melody-track NAME]
 
 ## Setup
 
-`pianoize setup` clones tsumugi and tsumugi-piano-cover at their pins, builds an environment for each, and downloads tsumugi's checkpoints and the cover's weights, about 1.6 GB of weights in all. It prints "pianoize home:" and the home's path first, then each step before it runs: `cloning <url> at <short commit> into <directory>`, each uv command with the directory it runs in, and each download, the cover's as `downloading anime-song/tsumugi-piano-cover revision <revision> into <hub cache>`, followed by the snapshot's path once it is there. uv's and huggingface_hub's progress shows on stderr as it goes.
+`pianoize setup` clones tsumugi and tsumugi-piano-cover at their pins, builds an environment for each, and downloads tsumugi's checkpoints, SheetSage2-Refined's weights and the cover's, about 4.3 GB of weights in all. It prints "pianoize home:" and the home's path first, then each step before it runs: `cloning <url> at <short commit> into <directory>`, each uv command with the directory it runs in, and each download, the cover's as `downloading anime-song/tsumugi-piano-cover revision <revision> into <hub cache>`, followed by the snapshot's path once it is there. uv's and huggingface_hub's progress shows on stderr as it goes.
 
 ### What goes where
 
@@ -17,7 +17,7 @@ The pianoize home is `$PIANOIZE_HOME`, else `$XDG_CACHE_HOME/pianoize`, else `~/
 
 | in the home | what it is |
 | --- | --- |
-| `tsumugi/` | tsumugi's clone, with its environment in `tsumugi/.venv`, made by `uv sync --locked --extra stem` from tsumugi's own lock, and tsumugi's checkpoints in its `checkpoints/` and `beat_chord_checkpoints/` (below) |
+| `tsumugi/` | tsumugi's clone, with its environment in `tsumugi/.venv`, made by `uv sync --locked --extra stem --extra sheetsage` from tsumugi's own lock, and tsumugi's checkpoints in its `checkpoints/` and `beat_chord_checkpoints/` (below) |
 | `tsumugi.commit` | the commit the clone is at, its marker |
 | `tsumugi-piano-cover/` | tsumugi-piano-cover's clone: the generator, `piano_cover`, and Cover Studio's worker, `cover_studio/tsumugi_worker.py`, which runs tsumugi with the settings the cover model was trained on |
 | `tsumugi-piano-cover.commit` | its marker |
@@ -26,23 +26,35 @@ The pianoize home is `$PIANOIZE_HOME`, else `$XDG_CACHE_HOME/pianoize`, else `~/
 
 - **The cover's weights**, about 750 MB, go in the Hugging Face hub cache: `$HF_HUB_CACHE`, else `$HF_HOME/hub`, else `$XDG_CACHE_HOME/huggingface/hub`, else `~/.cache/huggingface/hub`. They are the snapshot `models--anime-song--tsumugi-piano-cover/snapshots/12c81996ec0c7c5cb77d9d8c0a2a25234a7620fe/` there, and count as installed when it holds five files: `piano_cover/model.safetensors`, `piano_cover/config.json`, `piano_ar/model.safetensors`, `piano_ar/config.json` and `README.md`, the model card. Setup downloads them with huggingface_hub's `snapshot_download`, run by the generator environment's interpreter with that cache as its `cache_dir`, so they land where pianoize looks whatever other Hugging Face variables are set. The generator reads them from the snapshot, so generating needs no network.
 - **tsumugi's own checkpoints** (MIT), about 850 MB: nine files in the clone's `checkpoints/` and `beat_chord_checkpoints/`, from `anime-song/instrument_agnostic_amt`, and `stem-splitter/stem_splitter.pt`, from `anime-song/stem-splitter`. Setup fetches them with tsumugi's own fetch functions, run by tsumugi's interpreter in its clone, then checks each file's SHA-256 against the sum [docs/decisions.md](decisions.md#models-weights-and-tools-in-use) records. So `prepare` downloads nothing.
+- **SheetSage2-Refined's weights** (CC BY-NC 4.0), about 2.7 GB, which tsumugi runs for the beats and the vocal melody: `config.json`, `sheetsage2/model.safetensors`, `heads/beat-v7u.safetensors` and `heads/melody-m4.safetensors` of `anime-song/SheetSage2-Refined`, in the hub cache above, in its snapshot at revision `5e9c494`, which the cache's `main` (`models--anime-song--SheetSage2-Refined/refs/main`) must name, since tsumugi's loaders read `main`. Setup fetches them with SheetSage2-Refined's own loader, run by tsumugi's interpreter with that cache as `HF_HUB_CACHE`, then checks each file's SHA-256 as it does tsumugi's. A transcription runs with `HF_HUB_OFFLINE=1`, so tsumugi reads that snapshot rather than asking the hub for a newer `main`. The hub cache is shared: should another program move that `main` to another revision, setup stops and `prepare` names it missing, until the pin is updated.
 - **uv's own places.** uv builds both environments through its cache (`uv cache dir`, `~/.cache/uv` by default), which every uv project on the machine shares. Both environments run Python 3.12; where none is installed, uv downloads its own (`uv python dir`, `~/.local/share/uv/python` by default).
 
 ### Pins
 
 | what | pin |
 | --- | --- |
-| tsumugi | commit `a700b8c` |
-| tsumugi-piano-cover | commit `4f5c435` |
+| tsumugi | commit `f97690a` |
+| tsumugi-piano-cover | commit `36f50c1` |
 | tsumugi's checkpoints | each file's SHA-256 |
+| SheetSage2-Refined's weights | revision `5e9c494` of `anime-song/SheetSage2-Refined`, and each file's SHA-256 |
 | the cover's weights | revision `12c8199` of `anime-song/tsumugi-piano-cover` |
 | the generator's torch | 2.13.0 |
 
-They are the tsumugi and tsumugi-piano-cover rows of [the license records](decisions.md#models-weights-and-tools-in-use), which give the full hashes and the licenses, with the SHA-256 sums listed under them, and the constants in `src/pianoize/tsumugi.py`; the two change together. tsumugi's environment takes every version from tsumugi's lock. tsumugi's checkpoints are fetched from their repositories' `main`, so they are pinned by content: a file whose SHA-256 differs from its recorded sum stops setup. The generator's other packages are not pinned.
+They are the tsumugi, SheetSage2-Refined and tsumugi-piano-cover rows of [the license records](decisions.md#models-weights-and-tools-in-use), which give the full hashes and the licenses, with the SHA-256 sums listed under them, and the constants in `src/pianoize/tsumugi.py`; they change together. tsumugi's environment takes every version from tsumugi's lock. tsumugi's checkpoints and SheetSage2-Refined's weights are fetched from their repositories' `main`, so they are pinned by content: a file whose SHA-256 differs from its recorded sum stops setup. The generator's other packages are not pinned.
 
 ### The terms
 
-Before the download, setup prints the weights' terms:
+Before it downloads tsumugi's checkpoints, setup prints SheetSage2-Refined's terms:
+
+```
+SheetSage2-Refined weights by anime-song
+License: CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/), as SheetSage2 and MERT-v2's
+Stated in: https://huggingface.co/anime-song/SheetSage2-Refined (model card) and https://github.com/anime-song/SheetSage2-Refined#license
+Terms: attribution, non-commercial use only. tsumugi runs it for the beats and the vocal melody.
+Code: MIT, https://github.com/anime-song/SheetSage2-Refined
+```
+
+and before the cover's, the cover's:
 
 ```
 tsumugi-piano-cover weights (piano_cover, piano_ar) by anime-song
@@ -52,25 +64,25 @@ Terms: attribution, non-commercial use only.
 Code: MIT, https://github.com/anime-song/tsumugi-piano-cover
 ```
 
-They print only on a run that downloads the cover's weights. A cover generated with these weights, and an arrangement made from it, is treated as non-commercial ([Licenses](decisions.md#licenses)).
+Each prints only on a run that downloads those weights. A transcription made with SheetSage2-Refined, a cover generated with tsumugi-piano-cover's weights, and an arrangement made from either, are treated as non-commercial ([Licenses](decisions.md#licenses)).
 
 ### Running it again
 
 What is in place is kept:
 
-- **A clone** whose marker holds its pin and whose directory exists: `tsumugi: already at a700b8c`, `tsumugi-piano-cover: already at 4f5c435`.
+- **A clone** whose marker holds its pin and whose directory exists: `tsumugi: already at f97690a`, `tsumugi-piano-cover: already at 36f50c1`.
 - **The generator's environment:** `uv venv` runs only while its interpreter is missing.
-- **tsumugi's checkpoints,** when all ten files are there: `tsumugi checkpoints: present`; setup still hashes them and downloads nothing.
+- **tsumugi's checkpoints and SheetSage2-Refined's weights,** when all fourteen files are there: `tsumugi checkpoints: present`; setup still hashes them and downloads nothing.
 - **The cover's weights,** when all five files are there: `weights: present at <snapshot>`.
 
-`uv sync --locked --extra stem` and `uv pip install` run on every setup. On an installed environment they audit it in under a second, without the network, and they finish one an earlier setup left half done. So a setup that failed or was stopped is finished by running it again. A clone is made in `<name>.part` and renamed once checked out, so an interrupted clone never passes for one: the next setup clones it again.
+`uv sync --locked --extra stem --extra sheetsage` and `uv pip install` run on every setup. On an installed environment they audit it in under a second, without the network, and they finish one an earlier setup left half done. So a setup that failed or was stopped is finished by running it again. A clone is made in `<name>.part` and renamed once checked out, so an interrupted clone never passes for one: the next setup clones it again.
 
 ### A clone at another commit
 
 Setup never fetches or checks out another commit in place. A clone whose marker holds another commit, or that has no marker, stops it:
 
 ```
-error: /…/tsumugi is at commit <commit or unknown>, not the pinned a700b8cde582cd95a3d20f460b3648f45734d06d; remove it and run setup again
+error: /…/tsumugi is at commit <commit or unknown>, not the pinned f97690a37ee22d6bad0074bd0723cf6587758002; remove it and run setup again
 ```
 
 Remove that directory and run setup again.
@@ -230,7 +242,7 @@ error: stem worker measure failed (<exit code>): <reason>; log: <DIR>/stems.log
 error: <DIR>/stems.npz: <reason>
 ```
 
-- **Not installed** is checked first. Each missing piece is named with its path, tsumugi's checkpoints among them: `tsumugi at a700b8c (…)`, `the tsumugi-piano-cover weights (…)`.
+- **Not installed** is checked first. Each missing piece is named with its path, tsumugi's checkpoints among them: `tsumugi at f97690a (…)`, `the tsumugi-piano-cover weights (…)`.
 - **decode** refuses a format libsndfile doesn't read, an m4a for one (`Format not recognised`). Converting it locally keeps the audio on the machine: `ffmpeg -i song.m4a song.flac`.
 - **A tool's failure** quotes, as its reason, the output's last line naming a Python exception (`RuntimeError: …`), else its last non-blank line that isn't an `@@` line, cut to 200 characters. Read the log for the rest. A tool that exits 0 without its file fails as `tsumugi transcribe wrote no …; log: …`, `tsumugi-piano-cover generate wrote no …; log: …`, `stem-splitter separate wrote no <stem WAV>; log: …` or `stem worker measure wrote no …; log: …`, and an interpreter that won't start as `cannot run <interpreter>: …`.
 - **melody** fails on a `source.mid` without a tempo map. A missing `melody` track is no error: an instrumental has no `melody.mid`. A missing track named by `--melody-track` is a usage error, above.
