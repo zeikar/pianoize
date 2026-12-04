@@ -4,14 +4,13 @@ bars a page, and engraved by Verovio as a picture a page, with the time each pri
 import json
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
 import mido
 import verovio
 
-from . import arrangement, bars, roll
+from . import arrange, arrangement, bars, roll
 from . import notes as midi_notes
 from .arrangement import HANDS, Score
 from .melody import pitch_name
@@ -173,21 +172,28 @@ def _refuse_merged(strikes: list[_Strike]) -> None:
 
 
 def _match(
-    strikes: Iterable[_Strike], midi: mido.MidiFile
+    score: Score, meter: bars.Meter, midi: mido.MidiFile
 ) -> dict[tuple[str, int, int], midi_notes.Note]:
-    """The MIDI's note of each strike, by its hand, pitch and tick."""
-    played = {
-        (roll.HANDS[hand], note.pitch, note.on_tick): note
+    """The MIDI's note of each strike, by its hand, pitch and tick, once the MIDI is what the
+    build makes of the score: the same ticks on and off, as the build's restrikes and tail leave
+    them."""
+    read = [
+        (roll.HANDS[hand], note)
         for hand, index in roll.hand_tracks(midi).items()
         for note in midi_notes.read(midi, tracks=[index])
-    }
-    written = Counter((s.hand, s.pitch, s.tick) for s in strikes)
-    if written != Counter(played.keys()):
+    ]
+    built, _ = arrange.tail(
+        arrange.separate_restrikes(arrangement.notes_of(score, meter), meter), meter
+    )
+    written = Counter((roll.HANDS[n.hand], n.pitch, n.on_tick, n.off_tick) for n in built)
+    # Counted before the lookup below, which keeps one note of a key struck twice at one tick.
+    sounding = Counter((hand, n.pitch, n.on_tick, n.off_tick) for hand, n in read)
+    if written != sounding:
         raise SheetError(
             "the score's notes are not the MIDI's: run build-arrangement again, so the sheet "
             "shows what sounds"
         )
-    return played
+    return {(hand, n.pitch, n.on_tick): n for hand, n in read}
 
 
 def _events(strikes: list[_Strike]) -> list[_Event]:
@@ -203,6 +209,26 @@ def _events(strikes: list[_Strike]) -> list[_Event]:
         if event.off > following.on or following.on - event.off <= 2:
             event.off = following.on
     return events
+
+
+def _refuse_stacked(roles: dict[str, list[_Event]]) -> None:
+    """Three spellings of one staff position that sound together print their heads on one spot,
+    where Verovio draws them over each other. The treble's M and R count as one chord where they
+    start together, though two voices print apart: the simplest rule that covers a merged chord."""
+    chords: dict[tuple[str, int], list[_Strike]] = defaultdict(list)
+    for role, events in roles.items():
+        for event in events:
+            chords["MR" if role in "MR" else role, event.on] += event.strikes
+    for (_, on), chord in sorted(chords.items(), key=lambda item: item[0][1]):
+        spellings = defaultdict(set)
+        for strike in chord:
+            spellings[strike.letter, strike.octave].add(strike.alter)
+        for (letter, octave), alters in spellings.items():
+            if len(alters) >= 3:
+                raise SheetError(
+                    f"bar {on // _UNITS + 1}: {letter}{octave} is written three ways in one "
+                    "chord, which the sheet can't print apart"
+                )
 
 
 def _weight(place: int) -> int:
@@ -474,8 +500,9 @@ def notate(score: Score, midi: mido.MidiFile, keys: list[tuple[int, int]]) -> No
             f"the sheet is 4/4 only; the MIDI is {meter.numerator}/{meter.denominator}"
         )
     strikes, off_grid, tokens = _strikes(score, meter)
-    played = _match((strike for role in strikes.values() for strike in role), midi)
+    played = _match(score, meter, midi)
     roles = {role: _events(strikes.get(role, [])) for role in HANDS}
+    _refuse_stacked(roles)
     last = max((event.off for events in roles.values() for event in events), default=0)
     count = max(len(score.bars), -(-last // _UNITS))
     for bar, _ in keys:

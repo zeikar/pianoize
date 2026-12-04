@@ -88,10 +88,11 @@ Piano sound: a made-up credit line
 - **The size.** The whole song is engraved at one scale, the largest at which its tallest page fits the band and its densest page is not squeezed.
 - **What it needs:**
   - a playable score: one `check-arrangement` finds clean without `--full`;
-  - the score the MIDI was built from: every note in the same hand at the same tick;
+  - the score the MIDI was built from: every note in the same hand, from the same tick to the same tick, as `build-arrangement` writes it;
   - 4/4, or a meter whose bar is as long, 2/2 or 8/8, which is printed as 4/4;
   - no more than a tenth of its tokens off the sixteenth grid, in position or duration (one with a `.5` is off it);
   - no key struck twice within a thirty-second, in one hand or both;
+  - no chord with three spellings of one staff position (`Cb5+C5+C#5`), in one role or in `M` and `R` starting together;
   - every change of key within the printed bars;
   - no page too tall or too dense to read in the band even at the smallest scale.
 - **Output.** A line before the peak: the pages, and how many tokens are off the sixteenth grid and so printed in thirty-seconds:

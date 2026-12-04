@@ -364,6 +364,28 @@ def test_a_score_that_is_not_the_midis_is_refused(made, change):
         sheet.notate(score, midi, [(1, 0)])
 
 
+def test_a_score_with_other_lengths_than_the_midis_is_refused(made):
+    # Same hand, pitch and onset, but this MIDI fails the playability check for crossed hands.
+    _, midi = made(*one("R 0:C4:12", "L 8:E4:2"))
+    score, _ = made(*one("R 0:C4:4", "L 8:E4:2"))
+
+    with pytest.raises(sheet.SheetError, match="run build-arrangement again"):
+        sheet.notate(score, midi, [(1, 0)])
+
+
+def test_a_midi_with_one_key_struck_twice_at_once_is_refused(made):
+    # The build ends the strikes of such a key at its first tick and a sliver later; the second is
+    # the note of a score with that sliver alone.
+    _, midi = made(*one(GRID.replace("0:C5:1", "0:C5:8 0:C5:8", 1), "L 0:C3:16"))
+    sliver = next(n for n in notes.read(midi, tracks=[0]) if n.off_tick > n.on_tick)
+    length = (sliver.off_tick - sliver.on_tick) / 120
+    score, own = made(*one(GRID.replace("0:C5:1", f"0:C5:{length:g}", 1), "L 0:C3:16"))
+
+    with pytest.raises(sheet.SheetError, match="run build-arrangement again"):
+        sheet.notate(score, midi, [(1, 0)])
+    sheet.notate(score, own, [(1, 0)])
+
+
 def test_a_midi_without_the_hands_tracks_keeps_the_rolls_message(made, tick_midi):
     score, _ = made(*one("L 0:C3:8"))
 
@@ -427,10 +449,23 @@ def test_beams(notated):
 
 
 def test_a_chords_notes_come_in_one_order(notated):
-    for chord in ("C#5+Cb5+C5", "C5+C#5+Cb5"):
+    for chord in ("C#5+Cb5+E5", "E5+C#5+Cb5"):
         notation = notated(*one(f"R 0:{chord}:16"))
         found = [(n.get(ID), n.get("accid")) for n in root(notation).iter(f"{NS}note")]
-        assert found == [("n1", "f"), ("n2", "n"), ("n3", "s")]
+        assert found == [("n1", "f"), ("n2", "s"), ("n3", None)]
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [["R 0:Cb5+C5+C#5:16"], ["M 0:Cb5+C5:16", "R 0:C#5:16"], ["M 0:C5+C#5:16", "R 0:Cb5:16"]],
+)
+def test_three_spellings_of_one_position_in_a_chord_are_refused(notated, lines):
+    with pytest.raises(sheet.SheetError, match="bar 1: C5 is written three ways"):
+        notated(*one(*lines))
+
+
+def test_two_spellings_of_a_position_are_printed(notated):
+    notated(*one("R 0:Cb5+C#5:16", "M 4:C5:4"))
 
 
 def test_the_document(notated):
@@ -632,6 +667,40 @@ def test_the_reader_sees_a_fault(made):
 
 
 # --- the engraving
+
+
+def test_the_engraved_pages_show_every_head_sign_and_octave_line(made):
+    score, midi = made(*EVERYTHING)
+    notation = sheet.notate(score, midi, sheet.parse_keys(EVERYTHING_KEYS))
+    svgs, _ = sheet.engrave(notation)
+
+    def named(element, name):
+        return [e for e in element.iter() if e.get("class") == name]
+
+    heads, signs, lines = {}, {}, []
+    for svg in svgs:
+        page = ET.fromstring(svg)
+        for note in named(page, "note"):
+            [head] = named(note, "notehead")
+            [glyph] = head.iter("{http://www.w3.org/2000/svg}use")
+            heads[note.get("id")] = re.match(r"translate\(([^)]*)\)", glyph.get("transform"))[1]
+            signs[note.get("id")] = [
+                glyph.get("{http://www.w3.org/1999/xlink}href")[1:5]
+                for accid in named(note, "accid")
+                for glyph in accid.iter("{http://www.w3.org/2000/svg}use")
+            ]
+        lines += [
+            list(group.iter("{http://www.w3.org/2000/svg}use")) for group in named(page, "octave")
+        ]
+    printed = [(n.get(ID), n.get("accid")) for n in root(notation).iter(f"{NS}note")]
+    assert set(heads) == {ident for ident, _ in printed}
+    assert len(set(heads.values())) == len(heads), "two noteheads are drawn at one spot"
+    # SMuFL's flat, natural and sharp.
+    glyphs = {"f": "E260", "n": "E261", "s": "E262"}
+    for ident, accid in printed:
+        assert signs[ident] == ([glyphs[accid]] if accid else []), ident
+    assert len(lines) == len(list(root(notation).iter(f"{NS}octave")))
+    assert all(lines)
 
 
 def sizes(svgs):
