@@ -192,7 +192,7 @@ def test_prepare_writes_the_sheet_and_names_it(tmp_path, fake_fluidsynth, made):
     without, written = (
         sorted(p.name for p in (tmp_path / d).iterdir()) for d in ("without", "with")
     )
-    assert set(written) - set(without) == {"sheet.json", "sheet-1.svg"}
+    assert set(written) - set(without) == {"sheet.json"}
     assert [m.pop("sheet") for m in manifests] == [None, "sheet.json"]
     assert manifests[0] == manifests[1]
 
@@ -627,10 +627,10 @@ def test_render_video_refuses_a_sheet_in_three_four(scored, made):
 
 
 def test_render_video_reports_a_sheet_that_cannot_be_engraved(scored, monkeypatch):
-    def write(*args):
+    def dump(*args):
         raise sheet.SheetError("too tall")
 
-    monkeypatch.setattr(sheet, "write", write)
+    monkeypatch.setattr(sheet, "dump", dump)
 
     result = scored(*PLAYABLE)
 

@@ -157,7 +157,10 @@ def prepare(
             raise VideoError(f"{background}: a background must be a JPEG, PNG or WebP picture")
         picture = f"background{suffix}"
         shutil.copyfile(background, run_dir / picture)
-    sheet_name = None if notation is None else sheet.write(notation, run_dir)
+    sheet_name = None
+    if notation is not None:
+        sheet_name = "sheet.json"
+        (run_dir / sheet_name).write_text(sheet.dump(notation), encoding="utf-8")
     data = roll.export(midi)
     (run_dir / "arrangement.json").write_text(roll.dump(data), encoding="utf-8")
     rendered = run_dir / "render.wav"

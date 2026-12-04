@@ -5,6 +5,7 @@ How pianoize turns a two-hand arrangement into a falling-notes video: the notes 
 ```
 pianoize render MIDI -o OUT.wav
 pianoize export-arrangement ARRANGED.mid -o ARRANGED.json
+pianoize export-sheet ARRANGED.mid --sheet SCORE.txt --keys KEYS -o SHEET.json
 pianoize preview-video ARRANGED.mid --cards CARDS.txt [--background PICTURE] [--sheet SCORE.txt --keys KEYS]
 pianoize render-video ARRANGED.mid --cards CARDS.txt -o OUT.mp4 [--background PICTURE] [--sheet SCORE.txt --keys KEYS]
 ```
@@ -102,7 +103,19 @@ Piano sound: a made-up credit line
   ```
 - **Errors.** `--sheet` without `--keys`, `--keys` without `--sheet`, and a `--keys` that doesn't parse are usage errors. A score that lacks any of the above prints `error: …` and exits 1 before the audio is rendered. One that isn't playable prints its first findings with the `check-arrangement` command that lists them all.
 - **On the thumbnail** there is no sheet: it would be too small to read.
-- **Repeatable.** The same score, MIDI and keys give byte-identical pages, with the Verovio version `pyproject.toml` pins. `tests/test_sheet.py` reads the printed notes back from the notation and compares them with the MIDI's.
+- **Repeatable.** The same score, MIDI and keys give a byte-identical sheet JSON, with the Verovio version `pyproject.toml` pins. `tests/test_sheet.py` reads the printed notes back from the notation and compares them with the MIDI's.
+
+### Exporting the sheet
+
+`pianoize export-sheet ARRANGED.mid --sheet SCORE.txt --keys KEYS -o SHEET.json` writes the sheet as one JSON file, for the [home page](#on-github-pages) to draw above the notes with the arrangement JSON and its audio. It checks and notates as `--sheet` does, prints the same line, and stops with the same errors; an `-o` that is the MIDI or the score is refused with `would overwrite an input` and exits 2. `preview-video` and `render-video` write the same file into the run's directory.
+
+| field | meaning |
+| --- | --- |
+| `format_version` | The format's version, `1`. `viewer/sheet.js` refuses another, and `tests/test_sheet.py` checks the two agree. |
+| `pages` | A page per 4 bars: `svg`, its SVG as Verovio engraved it, and `start` and `end`, its time in music seconds. |
+| `notes` | Every printed note: `id`, its id in its page's SVG; `hand`; `pitch`, the MIDI key; `on` and `off`, those of the note it prints, as the arrangement JSON has them; and `at`, the seconds of the place it is printed, later than `on` for a piece tied to the one before. |
+
+A song's file is a few megabytes, most of it the pages' SVG.
 
 ## Previewing
 
@@ -208,13 +221,13 @@ Two renders of the same inputs with the same Chrome and ffmpeg gave identical fr
 | `index.html`, `style.css`, `controls.css` | The page: the canvas, the player under it, and on the home page the project's introduction and the file picker. `controls.css` styles the picker and the player, `style.css` the rest. The CSS takes its colours, font and corner radius from `style.js` through custom properties that `main.js` sets; only the page's own layout sizes are in it. |
 | `style.js` | Every colour, the frame's sizes, and the fall time (`fall.seconds`). No other module holds one. Timing that is not the fall time lives in Python. |
 | `keyboard.js` | The 88 keys: their layout, the positions and sizes of the white and black keys, and drawing them, each lit by the hand pressing it, with the felt's shadow and the black keys' bevels. |
-| `sheet.js` | The sheet music: loads the engraved pages, finds the noteheads on them, and draws the band with the page at a time, its cursor and its sounding notes. |
+| `sheet.js` | The sheet music: checks the sheet JSON against the arrangement, loads its pages so that nothing in them runs, fetches or restyles the page, finds the noteheads on them, and draws the band with the page at a time, its cursor and its sounding notes. |
 | `falling.js` | Draws the falling notes and their glow. |
 | `sparks.js` | The light where a note meets its key: the flare, the beam and the sparks, each a function of the time alone. |
 | `effects.js` | The effects panel under the player, and `tune()`, which scales the glow, the flare, the beam and the sparks by its levels. |
 | `roll.js` | The data: `FORMAT_VERSION`, loading the notes, the title card's opacity at a time, which keys are pressed, and the falling notes' rectangles. |
 | `draw.js` | Draws one frame at a time `t` on the canvas: the roll's background, over the run's picture if it has one, the falling notes under the keyboard and the light over both, the sheet's band, or a card. |
-| `picker.js` | The file picker: takes the chosen or dropped files, checks the JSON and the audio, and shows what is missing and what went wrong. It draws nothing. |
+| `picker.js` | The file picker: takes the chosen or dropped files, checks the JSONs and the audio, and shows what is missing and what went wrong. It draws nothing. |
 | `transport.js` | The player: play and pause, the time, the seek bar, and the click and keys for them, over the `<audio>` element. |
 | `main.js` | Loads the manifest, the notes, the picture and the sheet, and runs the page in one of its three modes. |
 | `capture.mjs` | Loads the page in Chrome and writes a PNG per frame to stdout, with Chrome's fast PNG encoder. |
@@ -222,7 +235,7 @@ Two renders of the same inputs with the same Chrome and ffmpeg gave identical fr
 | `social.html`, `social.mjs` | Draw `social.png`. The page holds the notes, the text and its layout, with the colours and the font from `style.js`; `node social.mjs` captures it in Chrome, without the GPU so that a run with nothing changed writes the same bytes. Run it again when the look changes. |
 | `test/` | Node tests of the layout, the data, the sparks, the effects' tuning, the background's fit, the sheet's page, cursor and place, and the thumbnail's title and colour. |
 
-- **The manifest.** The run's directory is served at `/run/`. `/run/manifest.json` names the run's `arrangement.json` and `audio.wav`, its background picture or `null` and its `sheet.json` or `null`, and holds the cards' lines and the timeline's `music_start`, `title_end`, `music_end` and `end`. `sheet.json` holds the `pages`, each with its `svg` file and its `start` and `end` in music seconds, and the `notes`: the `id` a printed note has in its page, its `hand`, the `on` and `off` of the note it prints, as the arrangement JSON has them, and `at`, the seconds of the place it is printed, later than `on` for a piece tied to the one before.
+- **The manifest.** The run's directory is served at `/run/`. `/run/manifest.json` names the run's `arrangement.json` and `audio.wav`, its background picture or `null` and its `sheet.json` ([the sheet JSON](#exporting-the-sheet)) or `null`, and holds the cards' lines and the timeline's `music_start`, `title_end`, `music_end` and `end`.
 - **Three modes.** With a run and no query, the page is the preview: the canvas fills the window above the player, and a frame is drawn at the audio's time on every animation frame. With `?capture` only the canvas shows, at its own size, and the page draws nothing by itself; `capture.mjs` calls `window.pianoize.drawAt(t)` for frame `i` at `t = i / FPS` and screenshots it. Where `run/manifest.json` is a 404, as on GitHub Pages, it is the home page. It fetches the run's files by relative paths, so it works below a path too.
 - **The sync rule.** A key lights while `on <= tMusic < off`, where `tMusic` is the video's time minus `music_start`. A note's key lights on the first frame at or after its onset, so within one frame (1/60 s) of the sound's start. The sync test measured the key lighting on the onset's frame, while the Salamander piano's attack passes −40 dBFS (0.01) about 20 ms later. The flare, the beam and the sparks start at the note-on too, and none reaches the keys' bottom 40 pixels, which the test reads.
 - **Tests.** `cd viewer && npm ci && npm test` runs the Node tests. They need no browser.
@@ -232,14 +245,15 @@ The Python tests are `tests/test_roll.py`, `tests/test_sheet.py`, `tests/test_vi
 
 ### On GitHub Pages
 
-The page is at <https://zeikar.dev/pianoize/>; `zeikar.github.io/pianoize/` redirects there. It is the project's home page: what pianoize does, the stage with an empty keyboard and the file picker on it, the player, and the steps that make an arrangement. It asks for two files, chosen with its button or dropped anywhere on the page:
+The page is at <https://zeikar.dev/pianoize/>; `zeikar.github.io/pianoize/` redirects there. It is the project's home page: what pianoize does, the stage with an empty keyboard and the file picker on it, the player, and the steps that make an arrangement. It asks for two files, and takes a third, chosen with its button or dropped anywhere on the page:
 
 - **The arrangement JSON**, from `pianoize export-arrangement`, which the arranging skills run beside the render. A file that isn't JSON, has another `format_version`, has no `notes` array or has a pitch off the 88 keys is refused with its error. A MIDI is refused with a pointer to `export-arrangement`.
 - **Its audio**, such as the WAV `pianoize render` writes from the same MIDI. Any audio the browser plays will do; its metadata is read in a scratch element first, and audio the browser can't play is refused. It is required: the `<audio>` element is the page's clock.
+- **Its sheet JSON**, optional, from `pianoize export-sheet`, which the arranging skills run for a playable arrangement: the sheet music above the notes, as in the video. A sheet of another `format_version`, without pages, or that doesn't print every note of the arrangement and no other (by hand, pitch, `on` and `off`) is refused; one picked first waits for its arrangement, and a new arrangement drops a sheet that isn't its own. A picked file can come from anyone: the pictures go through an `<img>`, which runs no script and fetches nothing; the copy measured in the page keeps only the SVG shapes Verovio draws with and their geometry, and drops every paint, style, event and link attribute.
 
 A refused file replaces nothing, so what plays keeps playing. The error shows in the picker while a file is missing, and under the player once both play.
 
-The files are read in the browser and sent nowhere. The picker lists which of the two it has, so they can come one at a time. A pick replaces the files of the kinds it holds: new audio keeps the arrangement, and a new arrangement on the same audio keeps its place. Once both are there, the picker gives way to the stage, with "Choose other files" under the player, and the page scrolls the stage and the player into view with the focus on Play. On a short window the stage narrows so that both fit one screen. The audio's 0 s is the music's 0 s, so there are no cards and no lead-in: notes that start in the first 3 s (`fall.seconds`) are already falling at 0 s. On a phone the picker sits under the stage, since the roll is too short to hold it.
+The files are read in the browser and sent nowhere. The picker lists which of the files it has, so they can come one at a time. A pick replaces the files of the kinds it holds: new audio keeps the arrangement, and a new arrangement on the same audio keeps its place. Once both are there, the picker gives way to the stage, with "Choose other files" under the player, and the page scrolls the stage and the player into view with the focus on Play. On a short window the stage narrows so that both fit one screen. The audio's 0 s is the music's 0 s, so there are no cards and no lead-in: notes that start in the first 3 s (`fall.seconds`) are already falling at 0 s. On a phone the picker sits under the stage, since the roll is too short to hold it.
 
 `.github/workflows/pages.yml` publishes it on a push to `main` that touches `viewer/` or the workflow, and on a manual run. The repository's Pages source is set to GitHub Actions; without that, the deploy fails. It uploads only `index.html`, the stylesheets, the `*.js` modules and `social.png`, not `capture.mjs`, `social.html`, `social.mjs`, the tests or the npm files.
 

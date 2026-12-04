@@ -1,33 +1,44 @@
 import { load } from "./roll.js";
+import { checkSheet } from "./sheet.js";
 
 const AUDIO = /\.(wav|mp3|m4a|aac|ogg|oga|opus|flac)$/i;
 const MIDI = /\.midi?$/i;
 
-// The files the home page plays: an arrangement JSON and its audio, chosen with a button or
-// dropped anywhere on the page, read in the browser and sent nowhere. It draws nothing. A pick
-// replaces the files of the kinds it holds, so new audio keeps the arrangement; a file that
-// fails its check replaces nothing. Once both are there, onPick(notes, audioFile) gets them;
-// fail(message) drops audio that failed later, while playing.
+// The files the home page plays: an arrangement JSON, its audio and, if it has one, its sheet
+// JSON, chosen with a button or dropped anywhere on the page, read in the browser and sent nowhere.
+// It draws nothing. A pick replaces the files of the kinds it holds, so new audio keeps the
+// arrangement; a file that fails its check replaces nothing, and a sheet that is not a new
+// arrangement's is dropped. Once the arrangement and the audio are there, onPick(notes,
+// audioFile, sheet) gets them, the sheet or null; fail(message) drops audio that failed later,
+// while playing, and dropSheet(sheet, message) that sheet, if it is still held, when it failed
+// to load.
 export function picker({ form, stage, loaded }, onPick) {
   const input = form.elements.files;
   let json = null;
   let notes = null;
   let sound = null;
+  let sheetFile = null;
+  let sheet = null; // its JSON, checked against the notes once both are there
   let message = "";
 
   const show = () => {
-    for (const [need, file] of [
-      ["arrangement", json],
-      ["audio", sound],
+    for (const [need, file, none] of [
+      ["arrangement", json, "Not chosen yet"],
+      ["audio", sound, "Not chosen yet"],
+      ["sheet", sheetFile, "Optional"],
     ]) {
       const row = form.querySelector(`[data-need="${need}"]`);
       row.toggleAttribute("data-chosen", Boolean(file));
-      row.querySelector("dd").textContent = file ? file.name : "Not chosen yet";
+      row.querySelector("dd").textContent = file ? file.name : none;
     }
     const ready = Boolean(notes && sound);
     form.hidden = ready;
     loaded.hidden = !ready;
-    if (ready) loaded.querySelector(".names").textContent = `${json.name} and ${sound.name}`;
+    if (ready) {
+      const names = [json, sound, sheetFile].filter(Boolean).map((file) => file.name);
+      loaded.querySelector(".names").textContent =
+        `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+    }
     // Where the user is looking: in the card while a file is missing, under the player once
     // both play.
     form.querySelector(".error").textContent = ready ? "" : message;
@@ -37,12 +48,19 @@ export function picker({ form, stage, loaded }, onPick) {
   const take = async (files) => {
     const problems = [];
     let changed = false;
+    let picked = null;
+    let renewed = false;
     for (const file of files) {
       if (/\.json$/i.test(file.name) || file.type === "application/json") {
         try {
-          notes = load(JSON.parse(await file.text()));
-          json = file;
-          changed = true;
+          const parsed = JSON.parse(await file.text());
+          // A sheet is checked against the notes below, once every file of the pick is read.
+          if (parsed?.pages !== undefined) picked = [file, parsed];
+          else {
+            notes = load(parsed);
+            json = file;
+            changed = renewed = true;
+          }
         } catch (e) {
           problems.push(`${file.name}: ${e instanceof SyntaxError ? "not valid JSON" : e.message}`);
         }
@@ -58,12 +76,15 @@ export function picker({ form, stage, loaded }, onPick) {
           problems.push(`${file.name}: this browser can't play this audio`);
         }
       } else {
-        problems.push(`${file.name} is neither an arrangement JSON nor audio`);
+        problems.push(`${file.name} is not an arrangement JSON, a sheet JSON or audio`);
       }
     }
+    const kept = keptSheet(sheetFile && [sheetFile, sheet], picked, notes, renewed, problems);
+    if ((kept?.[1] ?? null) !== sheet) changed = true;
+    [sheetFile, sheet] = kept ?? [null, null];
     message = problems.join("\n");
     show();
-    if (changed && notes && sound) onPick(notes, sound);
+    if (changed && notes && sound) onPick(notes, sound, sheet);
   };
 
   for (const button of document.querySelectorAll(".choose")) {
@@ -100,6 +121,12 @@ export function picker({ form, stage, loaded }, onPick) {
       message = text;
       show();
     },
+    dropSheet(which, text) {
+      if (which !== sheet) return;
+      message = [message, `${sheetFile.name}: ${text}`].filter(Boolean).join("\n");
+      [sheetFile, sheet] = [null, null];
+      show();
+    },
   };
 }
 
@@ -119,4 +146,22 @@ function playable(file) {
     probe.preload = "metadata";
     probe.src = url;
   });
+}
+
+// The sheet a pick leaves, as [file, json] or null: the one picked, if the arrangement takes it or
+// it is to wait for one; else the one held, unless a new arrangement (`renewed`) isn't its own.
+// A refusal goes into `problems`, and a refused pick replaces nothing.
+export function keptSheet(held, picked, notes, renewed, problems) {
+  const fits = ([file, json]) => {
+    try {
+      checkSheet(json, notes);
+      return true;
+    } catch (e) {
+      problems.push(`${file.name}: ${e.message}`);
+      return false;
+    }
+  };
+  if (picked && (!notes || fits(picked))) return picked;
+  if (held && notes && renewed && !fits(held)) return null;
+  return held;
 }

@@ -38,10 +38,11 @@
 <form class="drop" id="files" hidden>
 <div class="card">
 <h2>Play your arrangement</h2>
-<p>Choose an arrangement JSON and its audio, or drop them here. They stay in this browser; nothing is uploaded.</p>
+<p>Choose an arrangement JSON and its audio, and its sheet JSON if it has one, or drop them here. They stay in this browser; nothing is uploaded.</p>
 <dl class="needs">
 <div data-need="arrangement"><dt>Arrangement JSON</dt><dd>Not chosen yet</dd></div>
 <div data-need="audio"><dt>Audio</dt><dd>Not chosen yet</dd></div>
+<div data-need="sheet"><dt>Sheet music</dt><dd>Optional</dd></div>
 </dl>
 <button type="button" class="primary choose">Choose files</button>
 <input type="file" name="files" multiple hidden>
@@ -95,9 +96,10 @@
 </li>
 <li>
 <h3>Play</h3>
-<p>Drop the two files from the song's folder on the keyboard above. The same MIDI renders to an MP4 with <code>render-video</code> and a <a href="https://github.com/zeikar/pianoize/blob/main/docs/rendering.md#the-cards-file">cards file</a>.</p>
+<p>Drop the two files from the song's folder on the keyboard above, and <code>sheet.json</code> for the sheet music, which a playable arrangement has. The same MIDI renders to an MP4 with <code>render-video</code> and a <a href="https://github.com/zeikar/pianoize/blob/main/docs/rendering.md#the-cards-file">cards file</a>.</p>
 <pre><code>work/&lt;song&gt;/arranged.json
-work/&lt;song&gt;/arranged.wav</code></pre>
+work/&lt;song&gt;/arranged.wav
+work/&lt;song&gt;/sheet.json</code></pre>
 </li>
 </ol>
 </section>

@@ -5,7 +5,6 @@ import json
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from pathlib import Path
 
 import mido
 import verovio
@@ -49,6 +48,10 @@ def _step(letter: str, octave: int) -> int:
 # every note of it written an octave nearer needs at most one.
 _TREBLE_HIGH, _TREBLE_LOWEST = _step("G", 6), _step("C", 5)
 _BASS_LOW, _BASS_HIGHEST = _step("F", 1), _step("C", 3)
+
+
+# The version of the JSON dump writes; viewer/sheet.js refuses another.
+FORMAT_VERSION = 1
 
 
 class SheetError(ValueError):
@@ -378,6 +381,7 @@ class _Document:
             {
                 "id": ident,
                 "hand": strike.hand,
+                "pitch": strike.pitch,
                 "on": round(note.onset, 6),
                 "off": round(note.offset, 6),
                 "at": self.at(place),
@@ -639,14 +643,13 @@ def engrave(notation: Notation) -> tuple[list[str], int]:
     )
 
 
-def write(notation: Notation, run_dir: Path) -> str:
-    """Engrave the pages into `run_dir` beside sheet.json, whose name is returned."""
+def dump(notation: Notation) -> str:
+    """The sheet as the viewer reads it: its pages engraved, each page's SVG inline, so that one
+    file carries the sheet to the home page as to a run."""
     svgs, _ = engrave(notation)
-    pages = []
-    for number, (svg, (start, end)) in enumerate(zip(svgs, notation.pages, strict=True), 1):
-        name = f"sheet-{number}.svg"
-        (run_dir / name).write_text(svg, encoding="utf-8")
-        pages.append({"svg": name, "start": start, "end": end})
-    data = {"pages": pages, "notes": notation.notes}
-    (run_dir / "sheet.json").write_text(json.dumps(data) + "\n", encoding="utf-8")
-    return "sheet.json"
+    pages = [
+        {"svg": svg, "start": start, "end": end}
+        for svg, (start, end) in zip(svgs, notation.pages, strict=True)
+    ]
+    data = {"format_version": FORMAT_VERSION, "pages": pages, "notes": notation.notes}
+    return json.dumps(data) + "\n"

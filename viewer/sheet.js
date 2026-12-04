@@ -1,6 +1,31 @@
 // The sheet music above the roll. Python engraves a picture a page; this places it, tints the
 // sounding notes and marks the time.
 
+export const FORMAT_VERSION = 1;
+
+// The sheet JSON, checked as roll.js's load checks the arrangement's: a file picked on the home
+// page can be anything. It prints every note of the arrangement and no other, or it would show
+// an older revision's notes.
+export function checkSheet(json, notes) {
+  if (json.format_version !== FORMAT_VERSION) {
+    throw new Error(
+      `sheet format_version ${json.format_version}, this viewer reads ${FORMAT_VERSION}`,
+    );
+  }
+  const page = (p) => typeof p?.svg === "string" && Number.isFinite(p.start) && p.end > p.start;
+  if (!Array.isArray(json.pages) || !json.pages.length || !json.pages.every(page)) {
+    throw new Error("the sheet has no pages, or a page without its picture or its time");
+  }
+  // A note tied over a bar line is printed in pieces, so the sheet lists it more than once.
+  const key = (n) => `${n.hand} ${n.pitch} ${n.on} ${n.off}`;
+  const printed = new Set(Array.isArray(json.notes) ? json.notes.map(key) : []);
+  const played = new Set(notes.map(key));
+  if (printed.size !== played.size || ![...played].every((k) => printed.has(k))) {
+    throw new Error("its notes are not the arrangement's");
+  }
+  return json;
+}
+
 // The page to show at music time t: the first page before the music and the last after it.
 export function pageAt(pages, t) {
   return pages.find((page) => t < page.end) ?? pages.at(-1);
@@ -32,34 +57,48 @@ export function placed(page, { height, margin }) {
 }
 
 // The pages ready to draw: each one's notes and staves measured, and its picture rasterised, so
-// that a frame only copies pixels. `sheet` is sheet.json and `svgs` its pages' text.
-export async function loadSheet(sheet, svgs, style) {
+// that a frame only copies pixels. `sheet` is the sheet JSON, each page's SVG in it.
+export async function loadSheet(sheet, style) {
   const known = new Map(sheet.notes.map((n) => [n.id, n]));
   const pages = [];
-  for (const [i, page] of sheet.pages.entries()) {
-    pages.push({ ...page, ...(await loadPage(svgs[i], known, style.sheet)) });
+  for (const { svg, start, end } of sheet.pages) {
+    pages.push({ start, end, ...(await loadPage(svg, known, style.sheet)) });
   }
   return { pages };
 }
 
-async function loadPage(svg, known, look) {
-  const [, w, h] = svg.match(/viewBox="0 0 (\S+) (\S+)"/).map(Number);
+async function loadPage(text, known, look) {
+  const svg = new DOMParser().parseFromString(text, "image/svg+xml").documentElement;
+  if (svg.namespaceURI !== SVG || svg.localName !== "svg") {
+    throw new Error("a page of the sheet is not an SVG");
+  }
+  const [, , w, h] = (svg.getAttribute("viewBox") ?? "").split(/\s+/).map(Number);
+  if (!(w > 0 && h > 0)) throw new Error("a page of the sheet has no size");
   // Without a size of its own an SVG takes its container's, and so would the boxes read below.
-  const sized = svg.replace("<svg ", `<svg width="${w}" height="${h}" `);
+  svg.setAttribute("width", w);
+  svg.setAttribute("height", h);
+  // The pictures are drawn through an <img>, which runs no script and fetches nothing.
+  const sized = new XMLSerializer().serializeToString(svg);
   const host = document.createElement("div");
   host.style.cssText = "position: absolute; left: 0; top: 0; visibility: hidden";
-  host.innerHTML = sized;
+  host.append(inert(svg));
   document.body.append(host);
-  const origin = host.firstElementChild.getBoundingClientRect();
-  const notes = [...host.querySelectorAll("g.note")].map((g) => {
-    const box = g.querySelector("g.notehead").getBoundingClientRect();
-    const at = { x: box.x - origin.x, y: box.y - origin.y, w: box.width, h: box.height };
-    return { ...known.get(g.id), ...at };
-  });
-  const lines = [...host.querySelectorAll("g.staff > path")].map(
-    (line) => line.getBoundingClientRect().y - origin.y,
-  );
-  host.remove();
+  let notes, lines;
+  try {
+    const origin = host.firstElementChild.getBoundingClientRect();
+    notes = [...host.querySelectorAll("g.note")].map((g) => {
+      const head = g.querySelector("g.notehead");
+      if (!head) throw new Error("a note of the sheet has no head");
+      const box = head.getBoundingClientRect();
+      const at = { x: box.x - origin.x, y: box.y - origin.y, w: box.width, h: box.height };
+      return { ...known.get(g.id), ...at };
+    });
+    lines = [...host.querySelectorAll("g.staff > path")].map(
+      (line) => line.getBoundingClientRect().y - origin.y,
+    );
+  } finally {
+    host.remove();
+  }
 
   // Verovio paints in the document's colour and the default fill, so both inherit from its root.
   const paint = (selector, colour) => `${selector} { color: ${colour}; fill: ${colour} }`;
@@ -80,6 +119,38 @@ async function loadPage(svg, known, look) {
     ink: await raster(sized, paint(root, look.ink), w, h),
     heads: await raster(sized, heads.join("\n"), w, h),
   };
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+// The shapes Verovio draws with. The measured copy keeps only these: the home page takes a sheet
+// picked from anywhere, and that copy is in the page itself. Its own <style> goes too, since a
+// style there styles the whole page; the heads' and the staff lines' places don't depend on it.
+const SHAPES = new Set(
+  "svg g defs symbol use path polygon polyline line rect circle ellipse desc title".split(" "),
+);
+
+// Their geometry, and their names for each other. Every paint and resource attribute goes: CSS
+// reads them, and CSS can fetch in more ways than a match on their values could catch.
+const GEOMETRY = new Set(
+  "d points x y x1 y1 x2 y2 cx cy r rx ry width height transform viewBox id class".split(" "),
+);
+
+// A copy of a page with nothing but those shapes and their geometry, so nothing in it runs,
+// fetches or styles the page. It is cleaned while it belongs to the parsed document, where nothing
+// loads: an <img> made in this page fetches its src before it is ever shown.
+function inert(svg) {
+  const copy = svg.cloneNode(true);
+  for (const element of [...copy.querySelectorAll("*")]) {
+    if (element.namespaceURI !== SVG || !SHAPES.has(element.localName)) element.remove();
+  }
+  for (const element of [copy, ...copy.querySelectorAll("*")]) {
+    for (const { name, value } of [...element.attributes]) {
+      const inside = /^(xlink:)?href$/.test(name) && /^#[\w-]+$/.test(value);
+      const kept = inside || /^xmlns(:|$)/.test(name) || (!name.includes(":") && GEOMETRY.has(name));
+      if (!kept) element.removeAttribute(name);
+    }
+  }
+  return document.importNode(copy, true);
 }
 
 // The picture of an SVG with a style of ours laid over its own.

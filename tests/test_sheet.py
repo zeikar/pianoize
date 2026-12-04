@@ -6,8 +6,10 @@ from pathlib import Path
 
 import mido
 import pytest
+from typer.testing import CliRunner
 
 from pianoize import arrangement, bars, notes, roll, sheet
+from pianoize.cli import app
 
 ROOT = Path(__file__).resolve().parents[1]
 NS = "{http://www.music-encoding.org/ns/mei}"
@@ -715,13 +717,11 @@ def test_the_engraver_has_nothing_to_warn_about(made, capfd):
     assert capfd.readouterr().err == ""
 
 
-def test_the_same_inputs_give_the_same_bytes(made, tmp_path):
+def test_the_same_inputs_give_the_same_bytes(made):
     found = []
-    for name in "ab":
-        (tmp_path / name).mkdir()
+    for _ in range(2):
         notation = sheet.notate(*made(*EVERYTHING), sheet.parse_keys(EVERYTHING_KEYS))
-        sheet.write(notation, tmp_path / name)
-        found.append({p.name: p.read_bytes() for p in (tmp_path / name).iterdir()})
+        found.append(sheet.dump(notation))
 
     assert found[0] == found[1]
 
@@ -770,23 +770,28 @@ def test_a_page_too_dense_to_read_is_refused(notated, monkeypatch):
         sheet.engrave(notated(*piece("M 0:C5:16", "", "", "", bar, bar, bar, bar)))
 
 
-def test_write_fills_the_run_directory(notated, tmp_path):
+def test_the_sheet_prints_exactly_the_notes_the_viewer_plays(made):
+    # The viewer refuses a sheet whose notes are not the arrangement JSON's, in run mode too.
+    score, midi = made(*EVERYTHING)
+    data = json.loads(sheet.dump(sheet.notate(score, midi, sheet.parse_keys(EVERYTHING_KEYS))))
+
+    def key(note):
+        return note["hand"], note["pitch"], note["on"], note["off"]
+
+    assert {key(n) for n in data["notes"]} == {key(n) for n in roll.export(midi)["notes"]}
+
+
+def test_the_dump_holds_the_pages_and_the_notes(notated):
     notation = notated(*piece(*["L 0:C3:16"] * 5))
 
-    assert sheet.write(notation, tmp_path) == "sheet.json"
-    names = sorted(p.name for p in tmp_path.iterdir())
-    assert names == ["sheet-1.svg", "sheet-2.svg", "sheet.json"]
-    data = json.loads((tmp_path / "sheet.json").read_text())
-    assert data["pages"] == [
-        {"svg": "sheet-1.svg", "start": 0.0, "end": 8.0},
-        {"svg": "sheet-2.svg", "start": 8.0, "end": 10.0},
-    ]
+    data = json.loads(sheet.dump(notation))
+
+    assert data["format_version"] == sheet.FORMAT_VERSION
+    assert [(page["start"], page["end"]) for page in data["pages"]] == [(0.0, 8.0), (8.0, 10.0)]
+    assert [page["svg"] for page in data["pages"]] == sheet.engrave(notation)[0]
     assert data["notes"] == notation.notes
-    assert set(data["notes"][0]) == {"id", "hand", "on", "off", "at"}
-    groups = [
-        re.findall(r'<g id="(n\d+)" class="note"', (tmp_path / page["svg"]).read_text())
-        for page in data["pages"]
-    ]
+    assert set(data["notes"][0]) == {"id", "hand", "pitch", "on", "off", "at"}
+    groups = [re.findall(r'<g id="(n\d+)" class="note"', page["svg"]) for page in data["pages"]]
     assert sorted(sum(groups, [])) == sorted(note["id"] for note in data["notes"])
 
 
@@ -800,3 +805,53 @@ def test_the_viewer_gives_the_pages_the_room_they_are_engraved_for():
     assert number("width", look) == sheet.WIDTH
     assert number("height", band) == sheet.HEIGHT
     assert number("margin", band) == sheet.MARGIN
+    script = (ROOT / "viewer" / "sheet.js").read_text(encoding="utf-8")
+    declared = re.search(r"^export const FORMAT_VERSION = (\d+);", script, re.M)
+    assert int(declared[1]) == sheet.FORMAT_VERSION
+
+
+# --- export-sheet
+
+
+@pytest.fixture
+def export(tmp_path, made, write_score):
+    """Runs export-sheet on the MIDI of `lines` and the score of `edited`, or of `lines`."""
+
+    def run(*lines, edited=None, out=None):
+        midi = tmp_path / "arranged.mid"
+        made(*lines)[1].save(midi)
+        score = write_score(*(edited or lines))
+        out = out or tmp_path / "sheet.json"
+        args = ["export-sheet", str(midi), "--sheet", str(score), "--keys", "C", "-o", str(out)]
+        return CliRunner().invoke(app, args)
+
+    return run
+
+
+def test_export_sheet_writes_the_dump(export, made, tmp_path):
+    lines = ["bar 1 | C", "M 0:C5:16", "L 0:C3:16"]
+
+    result = export(*lines)
+
+    assert result.exit_code == 0, result.output
+    assert result.output == "sheet: 1 pages, 0 of 2 tokens off the sixteenth grid\n"
+    score, midi = made(*lines)
+    expected = sheet.dump(sheet.notate(score, midi, [(1, 0)]))
+    assert (tmp_path / "sheet.json").read_text(encoding="utf-8") == expected
+
+
+def test_export_sheet_refuses_a_score_that_is_not_playable(export, tmp_path):
+    wide = "L " + " ".join(f"{place}:C2+C4:2" for place in range(0, 14, 2))
+
+    result = export("bar 1 | C", "M 0:C5:16", wide)
+
+    assert result.exit_code == 1
+    assert "the sheet needs a playable score" in result.output
+    assert not (tmp_path / "sheet.json").exists()
+
+
+def test_export_sheet_refuses_to_overwrite_the_score(export, tmp_path):
+    result = export("bar 1 | C", "M 0:C5:16", out=tmp_path / "score.txt")
+
+    assert result.exit_code == 2
+    assert "would overwrite an input" in " ".join(result.output.split())

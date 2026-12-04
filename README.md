@@ -23,7 +23,7 @@ pianoize is a [Claude Code](https://claude.com/claude-code) plugin and a Python 
 - **Arranged by Claude, bar by bar.** An arranger agent reads the melody and the band's parts, or the cover when you ask for it, and writes a two-hand score that keeps the tune, the groove and the song's signature hits. You listen, name the bars to change in plain words, and approve.
 - **Checked to be playable.** The accompaniment is checked against the score's chords, and each hand against what an advanced pianist can play: the notes it holds, its span, its jumps and the hands never crossing. A full arrangement, for listening rather than playing, drops the limits on the hands; a sung song's default keeps them on the left hand alone.
 - **Deterministic.** The CLI never calls an LLM. Claude writes a plain-text score; pianoize builds it into MIDI, and the same inputs always give the same bytes. There is no API key: the writing happens in your Claude Code session.
-- **Falling notes in the browser or as an MP4.** Drop the arrangement on [the viewer](https://zeikar.dev/pianoize/) to watch it fall, or render a 1920×1080, 60 fps video with glowing notes, flares and sparks. The right hand is green and the left blue, as in Synthesia. A playable arrangement can have its sheet music above the notes.
+- **Falling notes in the browser or as an MP4.** Drop the arrangement on [the viewer](https://zeikar.dev/pianoize/) to watch it fall, or render a 1920×1080, 60 fps video with glowing notes, flares and sparks. The right hand is green and the left blue, as in Synthesia. A playable arrangement can have its sheet music above the notes, in the video and in the viewer.
 - **Local and private.** The models run on your machine, and the audio and everything made from it stay in the song's folder. The viewer reads your files in the browser and uploads nothing.
 
 ## Quick start
@@ -48,7 +48,7 @@ Then ask for each step in your own words:
 
 1. **Prepare the song.** `prepare this song: https://youtu.be/…` The [`prepare-song`](skills/prepare-song/SKILL.md) skill downloads the audio, installs the models once (about 1.6 GB of weights, into `~/.cache`), transcribes the song, takes its melody and generates its piano cover. On an Apple-silicon Mac the transcription takes about twice the song's length.
 2. **Arrange it.** `arrange this song for two hands` For a sung song the [`arrange-vocal`](skills/arrange-vocal/SKILL.md) skill writes from the band's transcription and the melody, a full right hand over a pianist's left hand; for an instrumental, such as game or film music, [`arrange-transcription`](skills/arrange-transcription/SKILL.md) writes from the band's transcription alone; [`arrange-cover`](skills/arrange-cover/SKILL.md) writes from the cover and the melody when you ask for it. Each one renders `arranged.wav` for you to listen to, then revises the bars you name until you approve.
-3. **Watch it.** Drop `arranged.json` and `arranged.wav` from the song's folder on [zeikar.dev/pianoize](https://zeikar.dev/pianoize/).
+3. **Watch it.** Drop `arranged.json` and `arranged.wav` from the song's folder on [zeikar.dev/pianoize](https://zeikar.dev/pianoize/), and `sheet.json` for the sheet music, which a playable arrangement has.
 4. **Render the video**, if you want an MP4. From a clone of this repository, with a [cards file](docs/rendering.md#the-cards-file) for the title; the thumbnail lands beside the MP4. The [`make-video`](skills/make-video/SKILL.md) skill does this step for you, with the song's official art, where there is some, behind the notes, and writes the upload's title, description and tags:
 
    ```sh
@@ -83,7 +83,7 @@ Every step runs, from a link to a video, and the first full-song arrangement and
 | --- | --- |
 | song preparation, with the [`prepare-song`](skills/prepare-song/SKILL.md) skill | `setup`, `prepare` |
 | an arrangement an agent writes, with the arranging skills | `regrid`, `build-grid`, `dump-bars`, `compare-repeats`, `check-line`, `read-stem`, `build-arrangement`, `check-arrangement`, `check-piano` |
-| the audio, the falling-notes viewer and the video; the [`make-video`](skills/make-video/SKILL.md) skill renders the video and writes its upload | `render`, `export-arrangement`, `preview-video`, `render-video` |
+| the audio, the falling-notes viewer and the video; the [`make-video`](skills/make-video/SKILL.md) skill renders the video and writes its upload | `render`, `export-arrangement`, `export-sheet`, `preview-video`, `render-video` |
 
 `prepare` fits a steady tempo grid to the transcription, measures the recording's separated stems into a table, `stems.npz`, and prepares instrumentals, which have no melody unless `--melody-track` names one.
 

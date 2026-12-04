@@ -112,6 +112,26 @@ def export_arrangement(
     typer.echo(f"length: {roll.length(midi):.1f} s")
 
 
+@app.command("export-sheet")
+def export_sheet(
+    midi_path: Annotated[Path, typer.Argument(metavar="ARRANGED.mid", exists=True, dir_okay=False)],
+    sheet_path: Annotated[Path, _SHEET],
+    keys: Annotated[str, _KEYS],
+    out: Annotated[Path, typer.Option("-o", "--out", help="The JSON file to write.")],
+) -> None:
+    """Export a playable arrangement's sheet music as the JSON the falling-notes viewer draws
+    above the notes."""
+    _refuse_input(out, [midi_path, sheet_path], "--out")
+    _, notation = _read(midi_path, sheet_path, keys)
+    try:
+        text = sheet.dump(notation)
+        files.write(out, lambda path: path.write_text(text, encoding="utf-8"))
+    except sheet.SheetError as exc:
+        raise _fail(f"{sheet_path}: {exc}") from exc
+    except OSError as exc:
+        raise _fail(str(exc)) from exc
+
+
 @app.command("preview-video")
 def preview_video(
     midi_path: Annotated[Path, typer.Argument(metavar="ARRANGED.mid", exists=True, dir_okay=False)],

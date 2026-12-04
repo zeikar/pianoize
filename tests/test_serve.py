@@ -19,7 +19,6 @@ def server(tmp_path):
     (viewer / "index.html").write_text("<p>hi</p>")
     (viewer / "main.js").write_text("export {};")
     (run / "manifest.json").write_text("{}")
-    (run / "sheet-1.svg").write_text("<svg/>")
     (tmp_path / "secret").write_text("no")
     (viewer / "secret").write_text("no")
     started = serve.start(viewer, run)
@@ -36,7 +35,6 @@ def test_serves_the_viewer_and_the_run_directory(server):
     assert get(server, "/")[:2] == (200, "text/html")
     assert get(server, "/main.js")[:2] == (200, "text/javascript")
     assert get(server, "/run/manifest.json")[:2] == (200, "application/json")
-    assert get(server, "/run/sheet-1.svg")[:2] == (200, "image/svg+xml")
 
 
 def test_the_queue_takes_every_file_the_page_asks_for_at_once(server):
@@ -164,10 +162,10 @@ def test_preview_video_serves_a_sheet(preview, scored):
 def test_preview_video_reports_a_sheet_that_cannot_be_engraved(
     preview, scored, fake_fluidsynth, monkeypatch
 ):
-    def write(*args):
+    def dump(*args):
         raise sheet.SheetError("too tall")
 
-    monkeypatch.setattr(sheet, "write", write)
+    monkeypatch.setattr(sheet, "dump", dump)
 
     result = preview(*scored)
 

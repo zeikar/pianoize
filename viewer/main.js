@@ -2,7 +2,7 @@ import { style } from "./style.js";
 import { keyLayout } from "./keyboard.js";
 import { load } from "./roll.js";
 import { coverCrop, drawFrame, drawThumbnail, showsWhole, wholeFit } from "./draw.js";
-import { loadSheet } from "./sheet.js";
+import { checkSheet, loadSheet } from "./sheet.js";
 import { picker } from "./picker.js";
 import { transport } from "./transport.js";
 import { effectsPanel, tune } from "./effects.js";
@@ -43,7 +43,7 @@ async function start() {
   const background = manifest.background
     ? await picture(`run/${manifest.background}`, Boolean(manifest.sheet))
     : null;
-  const sheet = manifest.sheet ? await pages(`run/${manifest.sheet}`) : null;
+  const sheet = manifest.sheet ? await pages(`run/${manifest.sheet}`, notes) : null;
   show(notes, manifest, background, sheet);
   await document.fonts.ready;
 
@@ -91,12 +91,8 @@ function show(notes, { cards, timeline, thumbnail: moment }, background = null, 
 }
 
 // The run's sheet music, measured and rasterised before the first frame is drawn.
-async function pages(path) {
-  const sheet = await (await get(path)).json();
-  const svgs = await Promise.all(
-    sheet.pages.map(async ({ svg }) => (await get(`run/${svg}`)).text()),
-  );
-  return loadSheet(sheet, svgs, style);
+async function pages(path, notes) {
+  return loadSheet(checkSheet(await (await get(path)).json(), notes), style);
 }
 
 // The run's background picture, decoded and scaled to the roll once, before the first frame is
@@ -174,8 +170,20 @@ function home() {
     stage,
     loaded: document.getElementById("loaded"),
   };
-  const files = picker(elements, (notes, sound) => {
-    show(notes, { timeline });
+  // A sheet is loaded once, however many picks keep it, and a pick made while one loads wins.
+  let picks = 0;
+  let loading = { sheet: null, pages: null };
+  const files = picker(elements, async (notes, sound, sheet) => {
+    const pick = ++picks;
+    if (sheet !== loading.sheet) loading = { sheet, pages: sheet && loadSheet(sheet, style) };
+    let pages = null;
+    try {
+      pages = await loading.pages;
+    } catch (e) {
+      files.dropSheet(sheet, e.message);
+    }
+    if (pick !== picks) return;
+    show(notes, { timeline }, null, pages);
     // A new arrangement on the same audio keeps its place.
     if (sound === playing) return present();
     playing = sound;
