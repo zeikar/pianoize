@@ -8,6 +8,7 @@ every event the tick its seconds fall on."""
 import bisect
 import itertools
 from dataclasses import dataclass
+from fractions import Fraction
 
 import mido
 import numpy as np
@@ -79,9 +80,10 @@ class Fit:
     other_octave_share: float = (
         0.0  # its share of the map's seconds; 0 when the map spent none there
     )
-    # bars.meter_change of the transcription, its n/16 bars read as n/4: the grid keeps the
-    # first meter through the song
+    # bars.meter_change of the transcription, its n/16 bars read as n/4: the grid keeps `meter`,
+    # the one tsumugi held longest (_held_meter), through the song
     meter_change: tuple[int, str, str] | None = None
+    meter: str = ""  # the grid's, n/d
 
     @property
     def window(self) -> float:
@@ -316,7 +318,37 @@ def _check_spans(onsets: np.ndarray, bpm: float, phase: float) -> None:
         )
 
 
+def _runs(midi: mido.MidiFile, last: int) -> list[tuple[int, int, Fraction, int, int]]:
+    """(start, end, bar length in whole notes, numerator, denominator) of each of the file's
+    signatures, from its tick to the next one's, the last to tick `last` inclusive, so its end is
+    last + 1. Same-tick signatures make empty runs."""
+    found = bars._signatures(midi)
+    ends = [tick for tick, _, _ in found[1:]] + [max(last, found[-1][0]) + 1]
+    return [
+        (tick, end, Fraction(n, d), n, d) for (tick, n, d), end in zip(found, ends, strict=True)
+    ]
+
+
+def _held_meter(midi: mido.MidiFile, segments: list[tuple[int, float, int]], last: int) -> Meter:
+    """The meter tsumugi's bars hold for the most seconds, by bar length, so 8/8 counts with 4/4,
+    written as the first signature of that length that holds a bar; on a tie the one met first.
+    tsumugi opens a 4/4 song with a few bars of 3/4 where its downbeat tracking starts late, so
+    the first meter can be a pickup's. bars.checked's MeterError where the score can't count it."""
+    held: dict[Fraction, float] = {}
+    written: dict[Fraction, tuple[int, int]] = {}
+    for start, end, length, n, d in _runs(midi, last):
+        seconds = notes.seconds_at(segments, midi.ticks_per_beat, end)
+        held[length] = (
+            held.get(length, 0.0) + seconds - notes.seconds_at(segments, midi.ticks_per_beat, start)
+        )
+        if end > start:  # a signature followed on its tick by another holds nothing
+            written.setdefault(length, (n, d))
+    length = max(held, key=lambda key: held[key])  # the first met on a tie
+    return bars.checked(midi.ticks_per_beat, *written[length])
+
+
 def _downbeat(
+    midi: mido.MidiFile,
     meter: Meter,
     segments: list[tuple[int, float, int]],
     last: int,
@@ -324,15 +356,22 @@ def _downbeat(
     phase: float,
 ) -> float:
     """Seconds of the first downbeat on the grid at `bpm` and `phase`: the sixteenth of the bar
-    most of tsumugi's bar lines fall on, counting only those whose tempo is within _AGREE of the
-    fit. Where tsumugi's tempo is right its bars are right; a tempo a little off passes that test
-    but drifts through every sixteenth of the bar, so the winner must hold more than half the
-    votes. A downbeat within the window of the next bar line is the one a bar earlier, so the
-    result is in [-window, bar - window). Bar lines run up to tick `last`."""
+    most of tsumugi's bar lines fall on, counting only those in `meter`'s bar length and whose
+    tempo is within _AGREE of the fit. Where tsumugi's tempo is right its bars are right; a tempo
+    a little off passes that test but drifts through every sixteenth of the bar, so the winner
+    must hold more than half the votes. A downbeat within the window of the next bar line is the
+    one a bar earlier, so the result is in [-window, bar - window). Bar lines run from each
+    signature of that length up to the next signature, or up to tick `last`."""
     sixteenth = _sixteenth(bpm)
     starts = [tick for tick, _, _ in segments]
     votes = [0] * meter.sixteenths_per_bar
-    for tick in range(0, last + 1, meter.bar_ticks):
+    lines = (
+        tick
+        for start, end, length, _, _ in _runs(midi, last)
+        if length == Fraction(meter.numerator, meter.denominator)
+        for tick in range(start, end, meter.bar_ticks)
+    )
+    for tick in lines:
         _, _, tempo = segments[bisect.bisect_right(starts, tick) - 1]
         if abs(mido.tempo2bpm(tempo) / bpm - 1) > _AGREE:
             continue
@@ -357,9 +396,9 @@ def _downbeat(
 
 
 def fit(midi: mido.MidiFile) -> Fit:
-    """The steady tempo and the first downbeat of a transcription, on its first meter, and the
-    change of meter that the grid flattens, if any. Raises SteadyError when it has fewer than
-    MIN_ATTACKS distinct attacks, or bars.first_meter refuses its meter, or
+    """The steady tempo and the first downbeat of a transcription, on the meter it holds longest
+    (_held_meter), and the change of meter that the grid flattens, if any. Raises SteadyError
+    when it has fewer than MIN_ATTACKS distinct attacks, or bars.checked refuses that meter, or
     it puts under GOOD of its attacks on the best grid, or the grid misses a sustained stretch, or
     its bars don't say where the downbeats are. The octave is the dominant tempo's. tsumugi's n/16
     bars are read as n/4 (_quartered)."""
@@ -368,11 +407,11 @@ def fit(midi: mido.MidiFile) -> Fit:
     onsets = _attacks(midi, segments)
     if len(onsets) < MIN_ATTACKS:
         raise SteadyError(f"{len(onsets)} distinct attacks, fewer than {MIN_ATTACKS}")
+    last = max(_final_tick(track) for track in midi.tracks)
     try:
-        meter = bars.first_meter(midi)
+        meter = _held_meter(midi, segments, last)
     except bars.MeterError as exc:
         raise SteadyError(str(exc)) from exc
-    last = max(_final_tick(track) for track in midi.tracks)
     end = notes.seconds_at(segments, midi.ticks_per_beat, last)
     bpm, phase, on_grid = _search(onsets, _dominant(segments, end))
     coverage = on_grid / len(onsets)
@@ -384,9 +423,18 @@ def fit(midi: mido.MidiFile) -> Fit:
             f"within a quarter sixteenth, under {GOOD:.0%}"
         )
     _check_spans(onsets, bpm, phase)
-    downbeat = _downbeat(meter, segments, last, bpm, phase)
+    downbeat = _downbeat(midi, meter, segments, last, bpm, phase)
     other, share = _other_octave(segments, end, bpm)
-    return Fit(bpm, downbeat, coverage, len(onsets), other, share, bars.meter_change(midi))
+    return Fit(
+        bpm,
+        downbeat,
+        coverage,
+        len(onsets),
+        other,
+        share,
+        bars.meter_change(midi),
+        f"{meter.numerator}/{meter.denominator}",
+    )
 
 
 def apply(midi: mido.MidiFile, fit: Fit) -> mido.MidiFile:
@@ -395,22 +443,46 @@ def apply(midi: mido.MidiFile, fit: Fit) -> mido.MidiFile:
     that fits it into the seconds before that downbeat, and the steady tempo starts at bar 2. That
     keeps tick 0 at 0 s, one meter, and the bar lines on the downbeats. Every event but the old
     tempos, each track's end included, moves to the tick nearest the seconds it had, so it keeps
-    them within half a tick. A time signature whose bar is not the first one's length is dropped:
-    the steady map replaces the one tsumugi's beat tracking wrote it with, as when it flips to the
-    other octave, and the score format needs one meter. Type, resolution, charset, track order
-    and every other message stay as they were; the new tempos go on the track that carried the
-    first old one. tsumugi's n/16 bars are read as n/4 first, as fit reads them."""
+    them within half a tick. The grid's meter is the one tsumugi held longest (_held_meter), and
+    it is the only one: the steady map replaces the one tsumugi's beat tracking wrote its
+    signatures with, as when it flips to the other octave or opens on a few short bars, and the
+    score format needs one meter. A signature at tick 0 of its bar length stays; every other is
+    dropped, since a later one would land off the grid's bar lines, and where the meter in force
+    at tick 0 has another bar length, the grid's signature is written there. Type, resolution,
+    charset, track order and every other message stay as they were; the new tempos, and that
+    signature, go on the track that carried the first old tempo. tsumugi's n/16 bars are read as
+    n/4 first, as fit reads them."""
     midi = _quartered(midi)
     ticks_per_beat = midi.ticks_per_beat
-    first = bars.first_meter(midi)
-    bar_ticks = first.bar_ticks
+    last = max(_final_tick(track) for track in midi.tracks)
+    meter = _held_meter(midi, notes.tempo_map(midi), last)
+    length = Fraction(meter.numerator, meter.denominator)
+    bar_ticks = meter.bar_ticks
 
-    def kept(message: mido.Message) -> bool:
+    def kept(tick: int, message: mido.Message) -> bool:
         if message.type in ("set_tempo", "end_of_track"):
             return False
         if message.type != "time_signature":
             return True
-        return message.numerator * first.denominator == first.numerator * message.denominator
+        # Where the grid writes its own, no other stays beside it.
+        return (
+            tick == 0 and not opening and Fraction(message.numerator, message.denominator) == length
+        )
+
+    # The last of the signatures on tick 0 is the one in force there.
+    _, n, d = [signature for signature in bars._signatures(midi) if signature[0] == 0][-1]
+    opening = (
+        []
+        if Fraction(n, d) == length
+        else [
+            (
+                0,
+                mido.MetaMessage(
+                    "time_signature", numerator=meter.numerator, denominator=meter.denominator
+                ),
+            )
+        ]
+    )
 
     steady = round(60e6 / fit.bpm)
     new = [(0, 0.0, steady)]
@@ -427,9 +499,10 @@ def apply(midi: mido.MidiFile, fit: Fit) -> mido.MidiFile:
     carrier = _tempo_carrier(midi)
     fixed = mido.MidiFile(type=midi.type, ticks_per_beat=ticks_per_beat, charset=midi.charset)
     for index, track in enumerate(midi.tracks):
-        events = [(moved(tick), message) for tick, message in _ticks(track) if kept(message)]
+        events = [(moved(tick), message) for tick, message in _ticks(track) if kept(tick, message)]
         end = moved(_final_tick(track))
         if index == carrier:
+            events = opening + events
             tempos = [(tick, mido.MetaMessage("set_tempo", tempo=t)) for tick, _, t in new]
             # Stable: a tempo goes after the messages on its tick. tsumugi's tempo track ends at
             # its last tempo, which on a flat map is tick 0, before bar 2's.

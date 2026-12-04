@@ -63,11 +63,16 @@ def first_meter(midi: mido.MidiFile) -> Meter:
     default, which also holds before a first signature after tick 0. A meter that doesn't hold a
     whole number of sixteenths raises MeterError."""
     _, numerator, denominator = _signatures(midi)[0]
+    return checked(midi.ticks_per_beat, numerator, denominator)
+
+
+def checked(ticks_per_beat: int, numerator: int, denominator: int) -> Meter:
+    """The meter, when the score format can count it in whole sixteenths; MeterError otherwise."""
     # Notes land at a rounded sixteenth count times sixteenth_ticks, so a fractional sixteenth
     # would misplace every note.
-    if midi.ticks_per_beat % 4:
+    if ticks_per_beat % 4:
         raise MeterError(
-            f"the score format counts whole sixteenths; {midi.ticks_per_beat} ticks per beat "
+            f"the score format counts whole sixteenths; {ticks_per_beat} ticks per beat "
             "do not divide by 4"
         )
     if numerator * 16 % denominator:
@@ -75,7 +80,7 @@ def first_meter(midi: mido.MidiFile) -> Meter:
             f"the score format counts whole sixteenths; a {numerator}/{denominator} bar does not "
             "hold a whole number of them"
         )
-    return Meter(midi.ticks_per_beat, numerator, denominator)
+    return Meter(ticks_per_beat, numerator, denominator)
 
 
 def meter(midi: mido.MidiFile) -> Meter:

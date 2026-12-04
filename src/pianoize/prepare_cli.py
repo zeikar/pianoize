@@ -112,7 +112,8 @@ def _grid(transcription: Path, source: Path) -> None:
         tick, first, other = found.meter_change
         typer.echo(
             f"tempo grid: tsumugi changes meter at tick {tick}, {first} to {other}; the grid "
-            f"keeps {first} through the song; check the bars by ear"
+            f"keeps {found.meter}, the meter it held longest, through the song; check the bars "
+            "by ear"
         )
     files.write(source, steady.apply(midi, found).save)
 

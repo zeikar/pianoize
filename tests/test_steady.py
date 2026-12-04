@@ -364,23 +364,77 @@ def _signed(numerator: int, denominator: int) -> tuple[mido.MidiFile, int]:
     return midi, sum(message.time for message in tempo_track)
 
 
-def test_a_change_of_meter_grids_on_the_first_and_is_reported():
+def test_a_meter_held_for_a_tick_at_the_end_is_dropped_and_reported():
     midi, at = _signed(3, 4)
     found = steady.fit(midi)
     assert found.meter_change == (at, "2/2", "3/4")
+    assert found.meter == "2/2"
     fixed = steady.apply(midi, found)
     signatures = [m for m in fixed.tracks[0] if m.type == "time_signature"]
     assert [(m.numerator, m.denominator) for m in signatures] == [(2, 2)]
     assert bars.meter(fixed) == bars.Meter(TICKS, 2, 2)
 
 
-def test_a_signature_with_the_same_bar_stays_and_is_no_change():
+def test_a_song_opening_on_short_bars_grids_on_the_meter_it_holds_longest():
+    # tsumugi opens a 4/4 song at 120 bpm on two 3/4 bars, 3 s, where its downbeat tracking
+    # starts late: the 4/4 bar lines that follow fall at 3, 5, 7 s, so the downbeats are at 1 s
+    # on a 2 s bar, and the grid writes 4/4 from tick 0.
+    signatures = ((0, 3, 4), (6 * TICKS, 4, 4))
+    eighths = [(i / 4, (i + 0.4) / 4, 36) for i in range(8 * 42)]
+    midi = _transcription([(0, 500000)], [0.0], [("drums", 9, eighths)], signatures)
+    found = steady.fit(midi)
+    assert found.bpm == pytest.approx(120, abs=0.005)
+    assert found.downbeat == pytest.approx(1.0, abs=0.003)
+    assert found.meter_change == (6 * TICKS, "3/4", "4/4")
+    assert found.meter == "4/4"
+    fixed = steady.apply(midi, found)
+    signatures = [m for m in fixed.tracks[0] if m.type == "time_signature"]
+    assert [(m.numerator, m.denominator) for m in signatures] == [(4, 4)]
+    assert bars.meter(fixed) == bars.Meter(TICKS, 4, 4)
+    segments = notes.tempo_map(fixed)
+    # Bar 2 starts on the first downbeat.
+    assert notes.seconds_at(segments, TICKS, 4 * TICKS) == pytest.approx(1.0, abs=0.003)
+
+
+def test_a_later_signature_with_the_same_bar_is_no_change_and_is_dropped():
+    # It would land off the grid's bar lines wherever tsumugi's map put it off them.
     midi, _ = _signed(4, 4)
     found = steady.fit(midi)
     assert found.meter_change is None
     fixed = steady.apply(midi, found)
     signatures = [m for m in fixed.tracks[0] if m.type == "time_signature"]
-    assert [(m.numerator, m.denominator) for m in signatures] == [(2, 2), (4, 4)]
+    assert [(m.numerator, m.denominator) for m in signatures] == [(2, 2)]
+
+
+def test_an_octave_flip_grids_on_the_meter_held_longer():
+    # tsumugi writes 4 s of a song at 240 bpm in 2/2, then flips to 1/2 at 120 for 80 s: the same
+    # 1 s bars. The grid takes 120, held longer, and its pair 1/2, written at tick 0.
+    tempos = [(0, 250000), (4 * BAR, 500000)]
+    signatures = ((0, 2, 2), (4 * BAR, 1, 2))
+    eighths = [(i / 4, (i + 0.4) / 4, 36) for i in range(4 * 84)]
+    midi = _transcription(tempos, [0.0], [("drums", 9, eighths)], signatures)
+    found = steady.fit(midi)
+    assert found.bpm == pytest.approx(120, abs=0.005)
+    assert found.meter_change == (4 * BAR, "2/2", "1/2")
+    assert found.meter == "1/2"
+    fixed = steady.apply(midi, found)
+    signatures = [m for m in fixed.tracks[0] if m.type == "time_signature"]
+    assert [(m.numerator, m.denominator) for m in signatures] == [(1, 2)]
+    assert bars.meter(fixed) == bars.Meter(TICKS, 1, 2)
+
+
+def test_of_signatures_on_one_tick_the_last_is_in_force():
+    midi = _transcription(
+        [(0, 500000)],
+        [0.0],
+        [("drums", 9, [(i / 4, (i + 0.4) / 4, 36) for i in range(8 * 40)])],
+        ((0, 3, 4), (0, 4, 4)),
+    )
+    found = steady.fit(midi)
+    assert found.meter == "4/4"
+    fixed = steady.apply(midi, found)
+    signatures = [m for m in fixed.tracks[0] if m.type == "time_signature"]
+    assert [(m.numerator, m.denominator) for m in signatures] == [(4, 4)]
 
 
 def test_bars_tsumugi_wrote_on_a_sixteenth_beat_are_read_as_quarters():
