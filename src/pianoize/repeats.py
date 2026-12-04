@@ -22,8 +22,9 @@ places it: by its seconds on the cover's tempo map, rounded to the nearest half-
   pitch reading can't tell. A note of its pitch there without a match is the note itself, sung
   earlier or later: not listed. Another
   pitch struck there is another line, and another pitch held or a rest is a note it may not sing:
-  with a stem table, each is listed only where the vocals sound the note's pitch there; without
-  one, the struck pitch is not listed and the other two are."""
+  with a stem table, each is listed only where the vocals sound the note's pitch there: as their
+  main pitch, or reached late (_late), since a singer often reaches a note late; without one, the
+  struck pitch is not listed and the other two are."""
 
 from bisect import bisect_left
 from dataclasses import dataclass
@@ -41,6 +42,9 @@ REST_HALVES = 8  # a quarter's rest ends a phrase: a breath, longer than a conso
 FEWEST = 4  # matched pairs: three notes of a scale recur by chance
 SHARE = 5 / 6  # of a stretch's notes matched: below it the two are two lines, not one sung twice
 DROP = 2 * 3  # three matches' worth: what follows is another line
+# Half a sixteenth, the dump's finest step: a note reached late holds its pitch that long in one
+# unbroken run, where vibrato on the next semitone touches it only in scattered frames.
+LATE_HALVES = 1
 
 
 @dataclass(frozen=True)
@@ -68,12 +72,13 @@ class Stretch:
 
 @dataclass(frozen=True)
 class Gap:
-    """A repeat without the note: where it would sound, up to the next onset there, and the index of
-    the note it has there, or None."""
+    """A repeat without the note: where it would sound, up to the next onset there, the index of
+    the note it has there, or None, and whether it is listed only as the note reached late."""
 
     on: int
     off: int
     covered: int | None
+    late: bool = False
 
 
 @dataclass(frozen=True)
@@ -204,6 +209,30 @@ def _seconds(meter: Meter, tempo_map: list[tuple[int, float, int]], half: int) -
     return seconds_at(tempo_map, meter.ticks_per_beat, round(half * meter.sixteenth_ticks / 2))
 
 
+def _main(table: stems.Table, start: float, end: float) -> int | None:
+    """The vocals' main pitch between the seconds start and end, or None where they don't sound."""
+    heard = stems.heard(table, stems.PITCH_STEM, [(start, end)])[0]
+    return heard[0][0] if heard else None
+
+
+def _late(
+    table: stems.Table,
+    line: list[Sung],
+    pitch: int,
+    meter: Meter,
+    tempo_map: list[tuple[int, float, int]],
+    at: int,
+    end: int,
+) -> bool:
+    """Whether the vocals reach `pitch` late between the half-sixteenths `at` and `end`: in one
+    run of LATE_HALVES or more, away from every pitch transcribed there or up to NEAR_HALVES
+    later, which may be sung that early (stems.reached)."""
+    away = {note.pitch for note in line if note.on < end + NEAR_HALVES and at < note.off}
+    least = _seconds(meter, tempo_map, at + LATE_HALVES) - _seconds(meter, tempo_map, at)
+    start, stop = _seconds(meter, tempo_map, at), _seconds(meter, tempo_map, end)
+    return stems.reached(table, pitch, start, stop, away) >= least
+
+
 def _span(line: list[Sung], at: int, length: int) -> tuple[int, int]:
     """The half-sixteenths a note `length` long would sound at `at`, up to the next onset there."""
     following = (note.on for note in line if note.on > at + NEAR_HALVES)
@@ -246,10 +275,18 @@ def items(
             return Gap(*span, held)
         if table is None:
             return Gap(*span, held) if struck is None else None
-        start, end = (_seconds(meter, tempo_map, half) for half in span)
-        heard = stems.heard(table, stems.PITCH_STEM, [(start, end)])[0]
+        seconds = (_seconds(meter, tempo_map, span[0]), _seconds(meter, tempo_map, span[1]))
         there = held if struck is None else struck
-        return Gap(*span, there) if heard and heard[0][0] == note.pitch else None
+        main = _main(table, *seconds)
+        if main == note.pitch:
+            return Gap(*span, there)
+        # Where the note's place is silent, its pitch may come as late as two repeats' onsets
+        # land apart, past the next onset; where another pitch is sung there, a run past the
+        # next onset is that onset's note.
+        end = at + length + NEAR_HALVES if main is None else span[1]
+        if _late(table, line, note.pitch, meter, tempo_map, at, end):
+            return Gap(*span, there, late=True)
+        return None
 
     lacks: list[tuple[int, Gap]] = []
     for stretch in found:
@@ -299,13 +336,15 @@ def report(
     occurrence, `bar N pos P  m:ss.ss  PITCH (D)`, and indented under them one per repeat without
     it, `not at bar N pos P  m:ss.ss  HAS`, HAS the transcribed note there or `-`; with a stem
     table, each of these ends with what the vocals sound through the note's length there, up to the
-    next note, `audio PITCH` or `audio -`. Last, `repeats: K notes in some repeats only`."""
+    next note, their main pitch, `audio PITCH` or `audio -`. A repeat's line where they reach the
+    listed note's pitch only late adds it: `audio PITCH, LISTED late`. Last, `repeats: K notes in
+    some repeats only`."""
 
     def audio(start: float, end: float) -> str:
         if table is None:
             return ""
-        heard = stems.heard(table, stems.PITCH_STEM, [(start, end)])[0]
-        return f"  audio {pitch_name(heard[0][0]) if heard else '-'}"
+        main = _main(table, start, end)
+        return f"  audio {'-' if main is None else pitch_name(main)}"
 
     bar = _bar(meter)
     covered = sorted(
@@ -337,8 +376,10 @@ def report(
             if gap.covered is not None:
                 other = line[gap.covered]
                 sounding = f"{pitch_name(other.pitch)} from {_place(meter, other.on)}"
+            late = f", {pitch_name(line[item.has[0]].pitch)} late" if gap.late else ""
             lines.append(
-                f"  not at {_place(meter, gap.on)}  {clock(start)}  {sounding}{audio(start, end)}"
+                f"  not at {_place(meter, gap.on)}  {clock(start)}  {sounding}"
+                f"{audio(start, end)}{late}"
             )
     lines.append(f"repeats: {len(listed)} notes in some repeats only")
     return "\n".join(lines)

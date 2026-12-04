@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from typer.testing import CliRunner
@@ -121,6 +123,88 @@ def test_a_wrong_pitch_is_listed_where_the_recording_sounds_the_repeats(listed, 
     assert "  not at bar 9 pos 4  0:16.50  A4 from bar 9 pos 4  audio E4" in listed(
         [(1, PHRASE), (9, other)], table
     )
+
+
+def test_a_note_the_singer_reaches_late_is_listed(listed, stem_table):
+    # The second repeat holds C4 through the E4 the first strikes. The voice holds C4 into the
+    # E4's place and reaches E4 for its last three quarters of a sixteenth: not the main pitch.
+    phrases = [(1, PHRASE), (9, without(1, hold=True))]
+    late = [(0, 60, 5.25), (5.25, 64, 0.75), *PHRASE[2:]]
+    lines = listed(phrases, vocals(stem_table, [(1, PHRASE), (9, late)]))
+    assert "  not at bar 9 pos 4  0:16.50  C4 from bar 9 pos 0  audio C4, E4 late" in lines
+    # E4 shorter than half a sixteenth is not the note.
+    brief = [(0, 60, 5.6), (5.6, 64, 0.4), *PHRASE[2:]]
+    assert listed(phrases, vocals(stem_table, [(1, PHRASE), (9, brief)]))[-1] == (
+        "repeats: 0 notes in some repeats only"
+    )
+
+
+def test_a_note_reached_late_past_the_next_onset_is_listed(listed, stem_table):
+    # The second repeat holds C4 through the E4 the first strikes, but the voice leaves C4 on time
+    # and comes in on E4 three quarters of a sixteenth late, holding it past the D4 the
+    # transcription strikes next: the note's place silent but for a quarter of a sixteenth of E4.
+    phrases = [(1, PHRASE), (9, without(1, hold=True))]
+    late = [(0, 60, 4), (5.75, 64, 1.25), (7, 62, 5), *PHRASE[3:]]
+    lines = listed(phrases, vocals(stem_table, [(1, PHRASE), (9, late)]))
+    assert "  not at bar 9 pos 4  0:16.50  C4 from bar 9 pos 0  audio -, E4 late" in lines
+
+
+def test_a_pitch_sung_after_the_next_onset_belongs_to_it(listed, stem_table):
+    # The voice holds C4 through E4's place, the main pitch there, and sings E4 from a quarter of
+    # a sixteenth before the D4 the transcription strikes next: that onset's note, mistranscribed.
+    phrases = [(1, PHRASE), (9, without(1, hold=True))]
+    late = [(0, 60, 5.75), (5.75, 64, 1.25), (7, 62, 5), *PHRASE[3:]]
+    lines = listed(phrases, vocals(stem_table, [(1, PHRASE), (9, late)]))
+    assert lines[-1] == "repeats: 0 notes in some repeats only"
+
+
+def test_the_next_note_sung_early_is_not_a_note_reached_late(listed, stem_table):
+    # The second repeat rests where the first has E4 and strikes E4 after it; the voice starts
+    # that E4 a sixteenth and a half early, in the window a late E4 would sound in.
+    first = [(0, 60, 4), (4, 64, 2), (8, 64, 4), *PHRASE[3:]]
+    second = [(0, 60, 4), (8, 64, 4), *PHRASE[3:]]
+    early = [(0, 60, 4), (6.5, 64, 5.5), *PHRASE[3:]]
+    lines = listed([(1, first), (9, second)], vocals(stem_table, [(1, first), (9, early)]))
+    assert lines[-1] == "repeats: 0 notes in some repeats only"
+
+
+def vibrato(stem_table, phrases, at, wobble):
+    """`vocals`, the note at (bar, position) sung with `wobble(seconds)` added to its pitch."""
+    table = vocals(stem_table, phrases)
+    pitch = table.vocals_pitch.copy()
+    bar, position = at
+    note = next(n for b, notes in phrases if b == bar for n in notes if n[0] == position)
+    first, last = (int(0.125 * (16 * (bar - 1) + x) / FS) for x in (position, position + note[2]))
+    pitch[first:last] += wobble(np.arange(last - first) * FS)
+    return replace(table, vocals_pitch=pitch)
+
+
+def test_vibrato_on_the_transcribed_pitch_is_not_a_note_reached_late(listed, stem_table):
+    # The second repeat sings D#4 where the first has E4, 30 cents sharp with a slow 35-cent
+    # vibrato: its sharp side rounds to E4 for about 77 ms unbroken, more than half a sixteenth,
+    # every frame within AGREE_SEMITONES of D#4.
+    other = [PHRASE[0], (4, 63, 2), *PHRASE[2:]]
+    phrases = [(1, PHRASE), (9, other)]
+    table = vibrato(stem_table, phrases, (9, 4), lambda t: 0.3 + 0.35 * np.sin(2 * np.pi * 4 * t))
+    assert listed(phrases, table)[-1] == "repeats: 0 notes in some repeats only"
+
+
+def test_scattered_frames_of_the_pitch_are_not_a_note_reached_late(listed, stem_table):
+    # The voice flickers to E4 every other frame under the C4 held through E4's place.
+    phrases = [(1, PHRASE), (9, without(1, hold=True))]
+    flicker = lambda t: 4 * (np.rint(t / FS) % 2)  # noqa: E731
+    table = vibrato(stem_table, [(1, PHRASE), (9, without(1, hold=True))], (9, 0), flicker)
+    assert listed(phrases, table)[-1] == "repeats: 0 notes in some repeats only"
+
+
+def test_the_note_before_ringing_into_a_rest_is_not_a_note_reached_late(listed, stem_table):
+    # The first repeat strikes E4 twice; the second rests where the second E4 is, and the voice's
+    # first E4 rings on through the rest's first third: no new note there.
+    twice = [(0, 64, 4), (4, 64, 2), *PHRASE[2:]]
+    once = [(0, 64, 4), *PHRASE[2:]]
+    rings = [(0, 64, 4.67), *PHRASE[2:]]
+    lines = listed([(1, twice), (9, once)], vocals(stem_table, [(1, twice), (9, rings)]))
+    assert lines[-1] == "repeats: 0 notes in some repeats only"
 
 
 def test_a_rest_is_listed_where_the_voice_sounds_there(listed, stem_table):

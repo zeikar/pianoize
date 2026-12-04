@@ -1,6 +1,6 @@
 {
   "name": "pianoize",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Prepare a song and arrange it for two hands in Claude Code: from a YouTube link or an audio file, downloads a link's audio, installs tsumugi and tsumugi-piano-cover once, transcribes the song, extracts its melody and generates its piano cover; writes a per-bar two-hand score from tsumugi's transcription alone, for a sung song a full right hand over a pianist's left hand and for an instrumental the band layer by layer, or from the cover and the melody when asked, which the local pianoize CLI builds into MIDI on the song's tempo grid, checks for playability or, for listening, its tune and harmony, and lists the left-hand notes the band doesn't back; and renders an approved arrangement's falling-notes video and thumbnail, and writes its upload's title, description and tags.",
   "author": {
     "name": "zeikar",

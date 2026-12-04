@@ -57,7 +57,7 @@ import itertools
 import zipfile
 import zlib
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -442,6 +442,31 @@ def report(
         f"{stretches} untranscribed"
     )
     return "\n".join(lines)
+
+
+def reached(
+    table: Table, pitch: int, start: float, end: float, away: Collection[int] = ()
+) -> float:
+    """The seconds of the longest unbroken run of frames between start and end in which the
+    vocals sound `pitch`, to the nearest semitone, as `heard` reads them: a note reached late.
+    A run from the first frame is not counted, since it may be the note before ringing on: a
+    note sung on its place starts a frame either side of it, which can't tell them apart. Nor is
+    a frame within AGREE_SEMITONES of a pitch in `away`, the pitches transcribed there, so that
+    vibrato on one of them, or one sung early, is not taken for the note."""
+    centres = np.arange(len(table.vocals_level)) * table.frame_seconds
+    span = slice(*np.searchsorted(centres, [start, end]))
+    sung = table.vocals_pitch[span]
+    on = ~np.isnan(sung) & _sounds(table.vocals_level[span], _loud(table.vocals_level))
+    on &= np.rint(np.nan_to_num(sung)).astype(int) == pitch
+    for other in away:
+        on &= np.abs(np.nan_to_num(sung) - other) > AGREE_SEMITONES
+    longest = run = 0
+    for index, frame in enumerate(on.tolist()):
+        run = run + 1 if frame else 0
+        if run > index:  # unbroken from the first frame
+            continue
+        longest = max(longest, run)
+    return longest * table.frame_seconds
 
 
 def heard(table: Table, stem: str, spans: list[tuple[float, float]]) -> list[list[tuple[int, int]]]:

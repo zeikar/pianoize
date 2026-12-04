@@ -97,6 +97,7 @@ With `--drums`, the `D` line shows the kit. It is the plainest view of the song'
 - **Compare the repeats.** Run `pianoize compare-repeats '<melody>' --cover '<cover>' --stems '<stems>'`, leaving out `--stems '<stems>'` without a table. It lists the sung notes one repeat of a phrase has and another lacks, tags after a chorus included ("Comparing a melody's repeats" in the docs), and it is evidence, not the answer key. Weigh each:
   - A held note of the same pitch that another repeat strikes twice: the transcription merges syllables more than singers do, so strike it again as the repeats that have it, unless the words differ there or most repeats hold it.
   - With a table, a place where `audio` gives the listed pitch and the transcription another: the recording and the other repeats agree against it, so write theirs.
+  - `audio C4, E4 late`: the singer reaches the listed pitch late, after the transcription's. Write it as the other repeats have it where it is a short figure they all share, a dip or a neighbour note, and the chord allows it; otherwise read the bar with `read-stem` before you change it.
   - A note only one repeat has, with `audio -` beside it, may be a stray: it goes where the phrase reads whole without it. One with another pitch beside it is weighed as `audio-check.md` weighs a `pitch` or an `octave` line.
   - That a repeat lacks a note is no reason to leave it out of the others. The repeat may be the one that lost it.
 
