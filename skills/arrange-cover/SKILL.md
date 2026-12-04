@@ -11,7 +11,7 @@ pianoize arranges a song for a falling-notes video (Synthesia style) from the pi
 
 ## Inputs
 
-Ask the user for any input that is missing and stop until you have it. The `prepare-song` skill (`../prepare-song/SKILL.md`) makes them, `pianoize prepare` writing `cover.mid`, `melody.mid` (where the song has one) and `source.mid` into the song's directory; when they are missing, offer that skill and stop.
+Ask the user for any input that is missing and stop until you have it. The `prepare-song` skill (`../prepare-song/SKILL.md`) makes them, `pianoize prepare --cover` writing `cover.mid`, `melody.mid` (where the song has one) and `source.mid` into the song's directory; when they are missing, offer that skill and stop. The cover comes only with `--cover`, after `pianoize setup --cover`, since its weights are CC BY-NC 4.0: a song prepared without it gets it by the same `prepare` command with `--cover` added.
 
 - `<cover>`: the cover MIDI made by tsumugi-piano-cover.
 - `<melody>`, optional: tsumugi's melody MIDI, its lead vocal track. An instrumental has none, unless `prepare --melody-track` named an instrument's track. Without one, the tune is found in the band's instrument lines (offer `<source>` if you don't have it) or in the cover's top line.

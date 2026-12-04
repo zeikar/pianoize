@@ -1,7 +1,9 @@
+import json
 import os
 import re
 import shutil
 import signal
+import subprocess
 import sys
 from pathlib import Path
 
@@ -60,10 +62,15 @@ def test_hub_cache_resolution(monkeypatch, tmp_path):
 
 
 def test_missing_on_empty_home(tmp_path):
-    missing = Install(tmp_path / "home").missing()
-    assert len(missing) == 7
-    assert any("weights" in m for m in missing)
+    install = Install(tmp_path / "home")
+    missing = install.missing()
+    assert len(missing) == 5
+    assert not any("weights" in m or "generator" in m for m in missing)
     assert any("checkpoints" in m for m in missing)
+    everything = install.missing(sheetsage=True, cover=True)
+    assert len(everything) == 8
+    assert any("SheetSage2-Refined's weights" in m for m in everything)
+    assert any("generator environment" in m for m in everything)
 
 
 def test_missing_is_empty_on_a_complete_layout(monkeypatch, tmp_path):
@@ -73,7 +80,7 @@ def test_missing_is_empty_on_a_complete_layout(monkeypatch, tmp_path):
     install.tsumugi_commit.write_text(tsumugi.TSUMUGI_COMMIT + "\n")
     install.cover_commit.write_text(tsumugi.COVER_COMMIT + "\n")
     files = [install.tsumugi_python, install.cover_python, install.worker, *install.checkpoints]
-    files += [install.weights / f for f in tsumugi.WEIGHTS_FILES]
+    files += [*install.sheetsage_checkpoints, *(install.weights / f for f in tsumugi.WEIGHTS_FILES)]
     for path in files:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
@@ -92,12 +99,13 @@ def test_missing_names_the_checkpoints_when_one_is_absent(fake_install):
 
 
 def test_a_moved_sheetsage_main_is_missing_and_stops_setup(fake_installers):
-    assert _setup().exit_code == 0
+    assert _setup("--sheetsage").exit_code == 0
     install = Install.from_env()
     (install.sheetsage.parents[1] / "refs" / "main").write_text("1" * 40)
 
-    assert any("1111111" in phrase for phrase in install.missing())
-    result = _setup()
+    assert install.missing() == []
+    assert any("1111111" in phrase for phrase in install.missing(sheetsage=True))
+    result = _setup("--sheetsage")
 
     assert result.exit_code == 1
     assert "1" * 40 in result.output and tsumugi.SHEETSAGE_REVISION in result.output
@@ -114,12 +122,32 @@ def test_from_env_uses_home(monkeypatch, tmp_path):
     assert Install.from_env().home == Path(tmp_path).resolve()
 
 
-def _setup():
-    return CliRunner().invoke(app, ["setup"])
+def _setup(*options: str):
+    return CliRunner().invoke(app, ["setup", *options])
+
+
+def test_setup_installs_only_what_is_mit_by_default(fake_installers, tmp_path):
+    result = _setup()
+
+    assert result.exit_code == 0, result.output
+    install = Install.from_env()
+    tsumugi_part, cover_part = f"{install.tsumugi_dir}.part", f"{install.cover_dir}.part"
+    assert fake_installers.calls() == [
+        ["git", "clone", "--quiet", tsumugi.TSUMUGI_URL, tsumugi_part],
+        ["git", "checkout", "--quiet", "--detach", tsumugi.TSUMUGI_COMMIT],
+        ["git", "clone", "--quiet", tsumugi.COVER_URL, cover_part],
+        ["git", "checkout", "--quiet", "--detach", tsumugi.COVER_COMMIT],
+        ["uv", "sync", "--locked", "--extra", "stem", "--extra", "sheetsage"],
+        ["python", "-I", "-c", tsumugi.FETCH_CODE],
+    ]  # fmt: skip
+    for terms in (tsumugi.TERMS, tsumugi.SHEETSAGE_TERMS):
+        assert terms not in result.output
+    assert install.missing() == []
+    assert install.missing(sheetsage=True) and install.missing(cover=True)
 
 
 def test_setup_installs_into_a_fresh_home(fake_installers, tmp_path):
-    result = _setup()
+    result = _setup("--sheetsage", "--cover")
 
     assert result.exit_code == 0, result.output
     install = Install.from_env()
@@ -135,19 +163,20 @@ def test_setup_installs_into_a_fresh_home(fake_installers, tmp_path):
         ["uv", "pip", "install", "--python", str(install.cover_python),
          *tsumugi.GENERATOR_PACKAGES],
         ["python", "-I", "-c", tsumugi.FETCH_CODE],
+        ["python", "-I", "-c", tsumugi.SHEETSAGE_FETCH_CODE],
         ["python", "-I", "-c", tsumugi.SNAPSHOT_CODE, tsumugi.WEIGHTS_REPO,
          tsumugi.WEIGHTS_REVISION, str(tmp_path / "hub")],
     ]  # fmt: skip
     records = fake_installers.records()
     home, here, clone = str(install.home), str(tmp_path), str(install.tsumugi_dir)
     assert [r["cwd"] for r in records] == [
-        here, tsumugi_part, here, cover_part, clone, home, home, clone, here,
+        here, tsumugi_part, here, cover_part, clone, home, home, clone, clone, here,
     ]  # fmt: skip
-    fetch, download = records[-2:]
-    assert fetch["argv"][0] == str(install.tsumugi_python)
+    fetch, sheetsage, download = records[-3:]
+    assert fetch["argv"][0] == sheetsage["argv"][0] == str(install.tsumugi_python)
     assert fetch["env"]["STEM_SPLITTER_CACHE"] == str(install.stem_cache)
-    fetch_line = "downloading tsumugi's checkpoints"
-    assert result.output.index(tsumugi.SHEETSAGE_TERMS) < result.output.index(fetch_line)
+    sheetsage_line = "downloading SheetSage2-Refined's weights"
+    assert result.output.index(tsumugi.SHEETSAGE_TERMS) < result.output.index(sheetsage_line)
     assert download["argv"][0] == str(install.cover_python)
     weights_line = f"downloading {tsumugi.WEIGHTS_REPO} "
     assert result.output.index(tsumugi.TERMS) < result.output.index(weights_line)
@@ -155,7 +184,7 @@ def test_setup_installs_into_a_fresh_home(fake_installers, tmp_path):
     assert f"\n{install.weights}\n" in result.output
     assert install.tsumugi_commit.read_text().strip() == tsumugi.TSUMUGI_COMMIT
     assert install.cover_commit.read_text().strip() == tsumugi.COVER_COMMIT
-    assert install.missing() == []
+    assert install.missing(sheetsage=True, cover=True) == []
 
 
 def test_setup_fetches_sheetsage_into_the_hub_cache_it_checks(
@@ -165,20 +194,22 @@ def test_setup_fetches_sheetsage_into_the_hub_cache_it_checks(
     monkeypatch.delenv("HF_HUB_CACHE")
     monkeypatch.setenv("HF_HOME", str(tmp_path / "hf"))
 
-    result = _setup()
+    result = _setup("--sheetsage")
 
     assert result.exit_code == 0, result.output
-    fetch = next(r for r in fake_installers.records() if r["argv"][-1] == tsumugi.FETCH_CODE)
+    fetch = next(
+        r for r in fake_installers.records() if r["argv"][-1] == tsumugi.SHEETSAGE_FETCH_CODE
+    )
     assert fetch["env"]["HF_HUB_CACHE"] == str(tmp_path / "hf" / "hub")
-    assert Install.from_env().missing() == []
+    assert Install.from_env().missing(sheetsage=True) == []
 
 
 def test_setup_shows_sheetsage_terms_only_when_its_weights_download(fake_installers):
-    assert _setup().exit_code == 0
+    assert _setup("--sheetsage").exit_code == 0
     install = Install.from_env()
     (install.stem_cache / "stem_splitter.pt").unlink()
 
-    result = _setup()
+    result = _setup("--sheetsage")
 
     assert result.exit_code == 0, result.output
     assert "downloading tsumugi's checkpoints" in result.output
@@ -188,17 +219,17 @@ def test_setup_shows_sheetsage_terms_only_when_its_weights_download(fake_install
 def test_setup_downloads_into_hf_hub_cache(fake_installers, monkeypatch, tmp_path):
     monkeypatch.setenv("HUGGINGFACE_HUB_CACHE", str(tmp_path / "legacy-hub"))
 
-    result = _setup()
+    result = _setup("--cover")
 
     assert result.exit_code == 0, result.output
     assert fake_installers.calls()[-1][-1] == str(tmp_path / "hub")
 
 
 def test_setup_again_only_audits_the_envs(fake_installers):
-    assert _setup().exit_code == 0
+    assert _setup("--sheetsage", "--cover").exit_code == 0
     before = len(fake_installers.calls())
 
-    result = _setup()
+    result = _setup("--sheetsage", "--cover")
 
     assert result.exit_code == 0, result.output
     assert [call[:2] for call in fake_installers.calls()[before:]] == [
@@ -212,6 +243,7 @@ def test_setup_again_only_audits_the_envs(fake_installers):
         f"tsumugi: already at {tsumugi.TSUMUGI_COMMIT[:7]}",
         f"tsumugi-piano-cover: already at {tsumugi.COVER_COMMIT[:7]}",
         "tsumugi checkpoints: present",
+        f"SheetSage2-Refined: present at {install.sheetsage}",
         f"weights: present at {install.weights}",
     ):
         assert line in result.output.splitlines()
@@ -293,7 +325,7 @@ def test_setup_stops_at_a_failed_clone_and_clones_again(fake_installers, monkeyp
 def test_setup_names_a_file_the_download_left_out(fake_installers, monkeypatch):
     monkeypatch.setenv("FAKE_PYTHON_LEAVE_OUT", "piano_ar/config.json")
 
-    result = _setup()
+    result = _setup("--cover")
 
     assert result.exit_code == 1
     assert "error:" in result.output
@@ -321,8 +353,8 @@ def test_transcribe_writes_the_midi_and_logs_without_streamed_lines(fake_install
     assert not any(line.startswith("@@") for line in lines)
     [record] = fake_install.records()
     assert record["argv"] == [
-        str(install.tsumugi_python), "-X", "utf8", str(install.worker),
-        "--tsumugi-dir", str(install.tsumugi_dir),
+        str(install.tsumugi_python), "-X", "utf8", "-c", tsumugi.MIT_WORKER_CODE,
+        str(install.worker), "--tsumugi-dir", str(install.tsumugi_dir),
         "--audio", str(wav), "--out", str(out), "--work", str(tmp_path / "scratch" / "work"),
     ]  # fmt: skip
     assert record["cwd"] == str(install.tsumugi_dir)
@@ -378,9 +410,50 @@ def test_missing_names_a_sheetsage_file_when_one_is_absent(fake_install):
     install = fake_install.install
     (install.sheetsage / "heads" / "melody-m4.safetensors").unlink()
 
-    [phrase] = install.missing()
+    assert install.missing() == []
+    [phrase] = install.missing(sheetsage=True)
 
-    assert "tsumugi checkpoints" in phrase and str(install.sheetsage.parents[1]) in phrase
+    assert "SheetSage2-Refined's weights" in phrase and str(install.sheetsage.parents[1]) in phrase
+
+
+# A worker shaped like Cover Studio's: it imports tsumugi from the clone, after putting it on
+# sys.path itself, and calls the transcription with no source of its own.
+_STUB_WORKER = """import json, os, sys
+sys.path.insert(0, os.getcwd())
+from instrument_agnostic_amt.cli import infer_stem
+def main():
+    print(json.dumps(infer_stem.run_stem_separated_transcription("song.wav", amp=True)))
+    print(json.dumps(sys.argv[1:]))
+if __name__ == "__main__":
+    main()
+"""
+_STUB_INFER_STEM = """def run_stem_separated_transcription(
+        audio, *, amp=False, beat_source="sheetsage2", vocal_melody_source="sheetsage2"):
+    return [audio, amp, beat_source, vocal_melody_source]
+"""
+
+
+def test_the_mit_wrapper_makes_the_worker_use_tsumugi_s_own_trackers(tmp_path):
+    clone = tmp_path / "clone"
+    package = clone / "instrument_agnostic_amt" / "cli"
+    package.mkdir(parents=True)
+    for init in (package / "__init__.py", package.parent / "__init__.py"):
+        init.touch()
+    (package / "infer_stem.py").write_text(_STUB_INFER_STEM)
+    worker = tmp_path / "worker.py"
+    worker.write_text(_STUB_WORKER)
+
+    def run(*argv: str) -> list[str]:
+        done = subprocess.run(
+            [sys.executable, "-I", *argv, str(worker), "--audio", "x"],
+            cwd=clone, capture_output=True, text=True, check=True,
+        )  # fmt: skip
+        return done.stdout.splitlines()
+
+    wrapped = run("-c", tsumugi.MIT_WORKER_CODE)
+    assert json.loads(wrapped[0]) == ["song.wav", True, "tsumugi", "tsumugi"]
+    assert json.loads(wrapped[1]) == ["--audio", "x"]
+    assert json.loads(run()[0]) == ["song.wav", True, "sheetsage2", "sheetsage2"]
 
 
 def test_a_failing_worker_names_its_error_and_its_log(fake_install, tmp_path):

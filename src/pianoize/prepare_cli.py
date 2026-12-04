@@ -20,11 +20,25 @@ from .cli import _fail, _read_midi, _refuse_input, _stop_on_signals, app
 DEFAULT_MELODY_TRACK = "melody"
 
 
+_SHEETSAGE_HELP = (
+    "Take the beats and the sung melody from SheetSage2-Refined, more accurate than tsumugi's "
+    "own trackers; its weights are CC BY-NC 4.0, so what is made from them is non-commercial."
+)
+_COVER_HELP = (
+    "Also generate the piano cover with tsumugi-piano-cover, for arrange-cover; its weights are "
+    "CC BY-NC 4.0, so what is made from them is non-commercial."
+)
+
+
 @app.command()
-def setup() -> None:
-    """Install tsumugi and tsumugi-piano-cover into the pianoize home, pinned, once."""
+def setup(
+    sheetsage: Annotated[bool, typer.Option("--sheetsage", help=_SHEETSAGE_HELP)] = False,
+    cover: Annotated[bool, typer.Option("--cover", help=_COVER_HELP)] = False,
+) -> None:
+    """Install tsumugi into the pianoize home, pinned, once, with no non-commercial weights
+    unless --sheetsage or --cover adds them."""
     try:
-        tsumugi.setup(tsumugi.Install.from_env(), typer.echo)
+        tsumugi.setup(tsumugi.Install.from_env(), typer.echo, sheetsage=sheetsage, cover=cover)
     except (tsumugi.TsumugiError, OSError) as exc:
         raise _fail(str(exc)) from exc
 
@@ -58,14 +72,17 @@ def _decode(audio: Path, wav: Path) -> None:
         raise _fail(f"decode: cannot write {wav}: {_reason(exc)}") from exc
 
 
-def _transcribe(install: tsumugi.Install, wav: Path, transcription: Path, scratch: Path) -> None:
+def _transcribe(
+    install: tsumugi.Install, wav: Path, transcription: Path, scratch: Path, sheetsage: bool
+) -> None:
     log = transcription.with_name("transcribe.log")
+    by = "with SheetSage2-Refined" if sheetsage else "with its own trackers"
     typer.echo(
-        "transcribing with tsumugi, about twice the song's length on an Apple-silicon Mac; "
-        f"log: {log}"
+        f"transcribing with tsumugi, {by}, about twice the song's length on an Apple-silicon "
+        f"Mac; log: {log}"
     )
     start = time.monotonic()
-    tsumugi.transcribe(install, wav, scratch / "transcription.mid", log)
+    tsumugi.transcribe(install, wav, scratch / "transcription.mid", log, sheetsage)
     (scratch / "transcription.mid").replace(transcription)
     typer.echo(f"transcribe: {time.monotonic() - start:.0f} s")
 
@@ -167,6 +184,27 @@ def _notes(track: mido.MidiTrack) -> int:
     return sum(m.type == "note_on" and m.velocity > 0 for m in track)
 
 
+def _check_terms(transcription: Path, source: Path, sheetsage: bool) -> None:
+    """Refuse to reuse a transcription made the other way: its terms would not be the ones asked
+    for. One with no log is from before SheetSage2-Refined, made without it."""
+    if not (transcription.exists() or source.exists()):
+        return
+    log = transcription.with_name("transcribe.log")
+    try:
+        made = log.exists() and tsumugi.used_sheetsage(
+            log.read_text(encoding="utf-8", errors="replace").splitlines()
+        )
+    except OSError as exc:
+        raise _fail(str(exc)) from exc
+    if made != sheetsage:
+        how = "with" if made else "without"
+        raise _fail(
+            f"{log.parent} holds a transcription made {how} SheetSage2-Refined; "
+            f"{'add' if made else 'drop'} --sheetsage to reuse it, or prepare into another "
+            "--out-dir"
+        )
+
+
 def _summary(wav: Path, source: Path, melody: Path, cover: Path, table: Path) -> None:
     try:
         duration = soundfile.info(wav).duration
@@ -183,8 +221,9 @@ def _summary(wav: Path, source: Path, melody: Path, cover: Path, table: Path) ->
             f"melody.mid: none: no track named {DEFAULT_MELODY_TRACK!r}; "
             "--melody-track NAME takes a track as the melody"
         )
-    played = _read_midi(cover)
-    typer.echo(f"cover.mid: {sum(map(_notes, played.tracks))} notes, {played.length:.1f} s")
+    if cover.exists():
+        played = _read_midi(cover)
+        typer.echo(f"cover.mid: {sum(map(_notes, played.tracks))} notes, {played.length:.1f} s")
     try:
         loaded = stems.load(table)
     except stems.StemsError as exc:
@@ -221,9 +260,11 @@ def prepare(
             "instrumental's lead.",
         ),
     ] = None,
+    sheetsage: Annotated[bool, typer.Option("--sheetsage", help=_SHEETSAGE_HELP)] = False,
+    cover_too: Annotated[bool, typer.Option("--cover", help=_COVER_HELP)] = False,
 ) -> None:
     """Decode a song, transcribe it with tsumugi, fit its steady tempo grid, take its melody,
-    generate its cover and measure its separated stems into a table.
+    measure its separated stems into a table and, with --cover, generate its cover.
 
     A file already in OUT_DIR is reused, so a stopped run picks up where it stopped.
     """
@@ -248,11 +289,15 @@ def prepare(
     )
     _refuse_input(wav, [audio], "--out-dir")
     install = tsumugi.Install.from_env()
-    missing = install.missing()
+    missing = install.missing(sheetsage=sheetsage, cover=cover_too)
     if missing:
+        given = (("--sheetsage", sheetsage), ("--cover", cover_too))
+        options = "".join(f" {name}" for name, on in given if on)
         raise _fail(
-            f"not installed under {install.home}: {', '.join(missing)}; run `pianoize setup`"
+            f"not installed under {install.home}: {', '.join(missing)}; "
+            f"run `pianoize setup{options}`"
         )
+    _check_terms(transcription, source, sheetsage)
     try:
         # The tools write here, and a failed or stopped step leaves nothing behind.
         with tempfile.TemporaryDirectory(dir=out_dir, prefix=".prepare-") as tmp:
@@ -263,7 +308,7 @@ def prepare(
             # before the grid, with no transcription.mid, runs no tool.
             if not _reusing(source):
                 if not _reusing(transcription):
-                    _transcribe(install, wav, transcription, scratch)
+                    _transcribe(install, wav, transcription, scratch, sheetsage)
                 _grid(transcription, source)
             if melody_track is not None:
                 _check_melody_track(source, melody_track)
@@ -271,7 +316,7 @@ def prepare(
                 _melody(
                     source, melody, DEFAULT_MELODY_TRACK if melody_track is None else melody_track
                 )
-            if not _reusing(cover):
+            if cover_too and not _reusing(cover):
                 _generate(install, source, cover, scratch)
             # Last, so a failure or a stop here loses nothing the arranging already had.
             if not _reusing(table):

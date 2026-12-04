@@ -31,6 +31,11 @@ def flac(tmp_path, synth) -> Path:
 
 
 def prepare(*args: str | Path):
+    """`prepare` with --cover, so every step runs; `prepare_mit` runs the default."""
+    return CliRunner().invoke(app, ["prepare", *map(str, args), "--cover"])
+
+
+def prepare_mit(*args: str | Path):
     return CliRunner().invoke(app, ["prepare", *map(str, args)])
 
 
@@ -128,6 +133,68 @@ def test_prepare_publishes_no_source_when_a_transcription_stage_failed(
     assert result.exit_code == 1
     assert "error: tsumugi transcribe: a stage failed: Warning: Velocity" in result.output
     assert listing(out) == ["song.wav", "transcribe.log"]
+
+
+def test_by_default_prepare_runs_tsumugi_s_own_trackers_and_no_cover(fake_install, flac, tmp_path):
+    out = tmp_path / "out"
+
+    result = prepare_mit(flac, "-o", out)
+
+    assert result.exit_code == 0, result.output
+    assert listing(out) == sorted(
+        [*(n for n in OUTPUTS if n != "cover.mid"), "transcribe.log", "stems.log"]
+    )
+    worker = fake_install.records()[0]["argv"]
+    assert worker[3:5] == ["-c", tsumugi.MIT_WORKER_CODE]
+    assert not any("piano_cover.generate" in r["argv"] for r in fake_install.records())
+    assert "with its own trackers" in result.output
+    assert not any(line.startswith("cover.mid") for line in result.output.splitlines())
+    assert not tsumugi.used_sheetsage((out / "transcribe.log").read_text().splitlines())
+
+
+def test_sheetsage_runs_the_worker_as_it_is(fake_install, flac, tmp_path):
+    out = tmp_path / "out"
+
+    result = prepare_mit(flac, "-o", out, "--sheetsage")
+
+    assert result.exit_code == 0, result.output
+    assert fake_install.records()[0]["argv"][3] == str(fake_install.install.worker)
+    assert tsumugi.used_sheetsage((out / "transcribe.log").read_text().splitlines())
+
+
+def test_a_log_that_disagrees_with_the_option_fails_the_transcription(fake_install, flac, tmp_path):
+    fake_install.log.with_name("sheetsage-anyway").touch()
+    out = tmp_path / "out"
+
+    result = prepare_mit(flac, "-o", out)
+
+    assert result.exit_code == 1
+    assert "SheetSage2-Refined ran although not asked for" in result.output
+    assert "transcription.mid" not in listing(out)
+
+
+def test_a_transcription_made_the_other_way_is_not_reused(fake_install, flac, tmp_path):
+    out = tmp_path / "out"
+    assert prepare_mit(flac, "-o", out).exit_code == 0
+    calls = len(fake_install.records())
+
+    result = prepare_mit(flac, "-o", out, "--sheetsage")
+
+    assert result.exit_code == 1
+    assert "made without SheetSage2-Refined; drop --sheetsage" in result.output
+    assert len(fake_install.records()) == calls
+
+
+def test_options_ask_only_for_what_they_use(fake_install, flac, tmp_path):
+    install = fake_install.install
+    (install.sheetsage / "heads" / "melody-m4.safetensors").unlink()
+    (install.weights / "piano_ar" / "config.json").unlink()
+
+    assert prepare_mit(flac, "-o", tmp_path / "a").exit_code == 0
+    for option_, hint in (("--sheetsage", "setup --sheetsage"), ("--cover", "setup --cover")):
+        result = prepare_mit(flac, "-o", tmp_path / "b", option_)
+        assert result.exit_code == 1
+        assert hint in result.output
 
 
 def test_a_reused_song_wav_that_cannot_be_read_is_an_error(fake_install, flac, tmp_path):
@@ -298,11 +365,13 @@ def test_prepare_needs_the_tools_installed(monkeypatch, flac, tmp_path):
     monkeypatch.setenv("PIANOIZE_HOME", str(home))
     monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "hub"))
 
-    result = prepare(flac, "-o", tmp_path / "out")
+    result = prepare_mit(flac, "-o", tmp_path / "out")
 
     assert result.exit_code == 1
     assert result.output.startswith(f"error: not installed under {home}: tsumugi at ")
     assert result.output.endswith("; run `pianoize setup`\n")
+    result = prepare(flac, "-o", tmp_path / "out")
+    assert result.output.endswith("; run `pianoize setup --cover`\n")
 
 
 def test_prepare_names_audio_it_cannot_decode(fake_install, tmp_path):

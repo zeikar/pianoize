@@ -1,15 +1,20 @@
 # Preparing a song
 
-How pianoize makes a song's arranging inputs from its recording. `pianoize setup` installs tsumugi and tsumugi-piano-cover once, pinned, outside the repository. `pianoize prepare` decodes the recording, transcribes it with tsumugi, fits a steady tempo grid to the transcription, takes its melody, generates its piano cover and measures the recording's separated stems into a table: `transcription.mid`, `source.mid`, `melody.mid`, `cover.mid` and `stems.npz`. [docs/arranging.md](arranging.md) starts from `source.mid`, `melody.mid` and `cover.mid`, and its `check-line` reads the table. An instrumental has no melody, and `melody.mid` is then left out or taken from the track `--melody-track` names. Both models run as separately installed tools, each with its own interpreter; pianoize imports neither. The reasons are in [docs/decisions.md](decisions.md#preparing-a-song).
+How pianoize makes a song's arranging inputs from its recording. `pianoize setup` installs tsumugi once, pinned, outside the repository. `pianoize prepare` decodes the recording, transcribes it with tsumugi, fits a steady tempo grid to the transcription, takes its melody, measures the recording's separated stems into a table and, with `--cover`, generates its piano cover: `transcription.mid`, `source.mid`, `melody.mid`, `stems.npz` and `cover.mid`. [docs/arranging.md](arranging.md) starts from `source.mid`, `melody.mid` and, on the cover's path, `cover.mid`, and its `check-line` reads the table.
+
+By default both commands run only MIT models: tsumugi's code and checkpoints, and no weights with non-commercial terms. Two options, the same on both, add weights under CC BY-NC 4.0, whose output is treated as non-commercial ([Licenses](decisions.md#licenses)):
+
+- `--sheetsage`: SheetSage2-Refined takes the beats and the sung melody, in place of tsumugi's own trackers.
+- `--cover`: tsumugi-piano-cover generates the piano cover, `cover.mid`, for the cover's path. An instrumental has no melody, and `melody.mid` is then left out or taken from the track `--melody-track` names. Both models run as separately installed tools, each with its own interpreter; pianoize imports neither. The reasons are in [docs/decisions.md](decisions.md#preparing-a-song).
 
 ```
-pianoize setup
-pianoize prepare AUDIO -o DIR [--melody-track NAME]
+pianoize setup [--sheetsage] [--cover]
+pianoize prepare AUDIO -o DIR [--melody-track NAME] [--sheetsage] [--cover]
 ```
 
 ## Setup
 
-`pianoize setup` clones tsumugi and tsumugi-piano-cover at their pins, builds an environment for each, and downloads tsumugi's checkpoints, SheetSage2-Refined's weights and the cover's, about 4.3 GB of weights in all. It prints "pianoize home:" and the home's path first, then each step before it runs: `cloning <url> at <short commit> into <directory>`, each uv command with the directory it runs in, and each download, the cover's as `downloading anime-song/tsumugi-piano-cover revision <revision> into <hub cache>`, followed by the snapshot's path once it is there. uv's and huggingface_hub's progress shows on stderr as it goes.
+`pianoize setup` clones tsumugi and tsumugi-piano-cover at their pins, the second for the worker that runs tsumugi, builds tsumugi's environment and downloads its checkpoints, about 850 MB. `--sheetsage` adds SheetSage2-Refined's weights, about 2.7 GB; `--cover` adds the generator's environment and the cover's weights, about 750 MB. It prints "pianoize home:" and the home's path first, then each step before it runs: `cloning <url> at <short commit> into <directory>`, each uv command with the directory it runs in, and each download, the cover's as `downloading anime-song/tsumugi-piano-cover revision <revision> into <hub cache>`, followed by the snapshot's path once it is there. uv's and huggingface_hub's progress shows on stderr as it goes.
 
 ### What goes where
 
@@ -21,13 +26,13 @@ The pianoize home is `$PIANOIZE_HOME`, else `$XDG_CACHE_HOME/pianoize`, else `~/
 | `tsumugi.commit` | the commit the clone is at, its marker |
 | `tsumugi-piano-cover/` | tsumugi-piano-cover's clone: the generator, `piano_cover`, and Cover Studio's worker, `cover_studio/tsumugi_worker.py`, which runs tsumugi with the settings the cover model was trained on |
 | `tsumugi-piano-cover.commit` | its marker |
-| `tsumugi-piano-cover.venv/` | the generator's environment: Python 3.12 with only what `piano_cover.generate` imports, torch 2.13.0, numpy, symusic, safetensors and huggingface_hub |
+| `tsumugi-piano-cover.venv/` | with `--cover`, the generator's environment: Python 3.12 with only what `piano_cover.generate` imports, torch 2.13.0, numpy, symusic, safetensors and huggingface_hub |
 | `stem-splitter/` | the stem splitter's weights, `stem_splitter.pt` (`STEM_SPLITTER_CACHE`) |
 
-- **The cover's weights**, about 750 MB, go in the Hugging Face hub cache: `$HF_HUB_CACHE`, else `$HF_HOME/hub`, else `$XDG_CACHE_HOME/huggingface/hub`, else `~/.cache/huggingface/hub`. They are the snapshot `models--anime-song--tsumugi-piano-cover/snapshots/12c81996ec0c7c5cb77d9d8c0a2a25234a7620fe/` there, and count as installed when it holds five files: `piano_cover/model.safetensors`, `piano_cover/config.json`, `piano_ar/model.safetensors`, `piano_ar/config.json` and `README.md`, the model card. Setup downloads them with huggingface_hub's `snapshot_download`, run by the generator environment's interpreter with that cache as its `cache_dir`, so they land where pianoize looks whatever other Hugging Face variables are set. The generator reads them from the snapshot, so generating needs no network.
+- **The cover's weights**, with `--cover`, about 750 MB, go in the Hugging Face hub cache: `$HF_HUB_CACHE`, else `$HF_HOME/hub`, else `$XDG_CACHE_HOME/huggingface/hub`, else `~/.cache/huggingface/hub`. They are the snapshot `models--anime-song--tsumugi-piano-cover/snapshots/12c81996ec0c7c5cb77d9d8c0a2a25234a7620fe/` there, and count as installed when it holds five files: `piano_cover/model.safetensors`, `piano_cover/config.json`, `piano_ar/model.safetensors`, `piano_ar/config.json` and `README.md`, the model card. Setup downloads them with huggingface_hub's `snapshot_download`, run by the generator environment's interpreter with that cache as its `cache_dir`, so they land where pianoize looks whatever other Hugging Face variables are set. The generator reads them from the snapshot, so generating needs no network.
 - **tsumugi's own checkpoints** (MIT), about 850 MB: nine files in the clone's `checkpoints/` and `beat_chord_checkpoints/`, from `anime-song/instrument_agnostic_amt`, and `stem-splitter/stem_splitter.pt`, from `anime-song/stem-splitter`. Setup fetches them with tsumugi's own fetch functions, run by tsumugi's interpreter in its clone, then checks each file's SHA-256 against the sum [docs/decisions.md](decisions.md#models-weights-and-tools-in-use) records. So `prepare` downloads nothing.
-- **SheetSage2-Refined's weights** (CC BY-NC 4.0), about 2.7 GB, which tsumugi runs for the beats and the vocal melody: `config.json`, `sheetsage2/model.safetensors`, `heads/beat-v7u.safetensors` and `heads/melody-m4.safetensors` of `anime-song/SheetSage2-Refined`, in the hub cache above, in its snapshot at revision `5e9c494`, which the cache's `main` (`models--anime-song--SheetSage2-Refined/refs/main`) must name, since tsumugi's loaders read `main`. Setup fetches them with SheetSage2-Refined's own loader, run by tsumugi's interpreter with that cache as `HF_HUB_CACHE`, then checks each file's SHA-256 as it does tsumugi's. A transcription runs with `HF_HUB_OFFLINE=1`, so tsumugi reads that snapshot rather than asking the hub for a newer `main`. The hub cache is shared: should another program move that `main` to another revision, setup stops and `prepare` names it missing, until the pin is updated.
-- **uv's own places.** uv builds both environments through its cache (`uv cache dir`, `~/.cache/uv` by default), which every uv project on the machine shares. Both environments run Python 3.12; where none is installed, uv downloads its own (`uv python dir`, `~/.local/share/uv/python` by default).
+- **SheetSage2-Refined's weights**, with `--sheetsage` (CC BY-NC 4.0), about 2.7 GB, which tsumugi then runs for the beats and the vocal melody: `config.json`, `sheetsage2/model.safetensors`, `heads/beat-v7u.safetensors` and `heads/melody-m4.safetensors` of `anime-song/SheetSage2-Refined`, in the hub cache above, in its snapshot at revision `5e9c494`, which the cache's `main` (`models--anime-song--SheetSage2-Refined/refs/main`) must name, since tsumugi's loaders read `main`. Setup fetches them with SheetSage2-Refined's own loader, run by tsumugi's interpreter with that cache as `HF_HUB_CACHE`, then checks each file's SHA-256 as it does tsumugi's. A transcription with `--sheetsage` runs with `HF_HUB_OFFLINE=1`, as every transcription does, so tsumugi reads that snapshot rather than asking the hub for a newer `main`. The hub cache is shared: should another program move that `main` to another revision, `setup --sheetsage` stops and `prepare --sheetsage` names it missing, until the pin is updated. The extra's code (MIT and Apache-2.0) is in tsumugi's environment whatever the options, so neither option rebuilds it.
+- **uv's own places.** uv builds the environments through its cache (`uv cache dir`, `~/.cache/uv` by default), which every uv project on the machine shares. They run Python 3.12; where none is installed, uv downloads its own (`uv python dir`, `~/.local/share/uv/python` by default).
 
 ### Pins
 
@@ -44,7 +49,7 @@ They are the tsumugi, SheetSage2-Refined and tsumugi-piano-cover rows of [the li
 
 ### The terms
 
-Before it downloads tsumugi's checkpoints, setup prints SheetSage2-Refined's terms:
+Before `--sheetsage` downloads SheetSage2-Refined's weights, setup prints their terms:
 
 ```
 SheetSage2-Refined weights by anime-song
@@ -54,7 +59,7 @@ Terms: attribution, non-commercial use only. tsumugi runs it for the beats and t
 Code: MIT, https://github.com/anime-song/SheetSage2-Refined
 ```
 
-and before the cover's, the cover's:
+and before `--cover` downloads the cover's, the cover's:
 
 ```
 tsumugi-piano-cover weights (piano_cover, piano_ar) by anime-song
@@ -71,11 +76,14 @@ Each prints only on a run that downloads those weights. A transcription made wit
 What is in place is kept:
 
 - **A clone** whose marker holds its pin and whose directory exists: `tsumugi: already at f97690a`, `tsumugi-piano-cover: already at 36f50c1`.
-- **The generator's environment:** `uv venv` runs only while its interpreter is missing.
-- **tsumugi's checkpoints and SheetSage2-Refined's weights,** when all fourteen files are there: `tsumugi checkpoints: present`; setup still hashes them and downloads nothing.
-- **The cover's weights,** when all five files are there: `weights: present at <snapshot>`.
+- **The generator's environment,** with `--cover`: `uv venv` runs only while its interpreter is missing.
+- **tsumugi's checkpoints,** when all ten files are there: `tsumugi checkpoints: present`; setup still hashes them and downloads nothing.
+- **SheetSage2-Refined's weights,** with `--sheetsage`, when all four files are there: `SheetSage2-Refined: present at <snapshot>`; hashed the same way.
+- **The cover's weights,** with `--cover`, when all five files are there: `weights: present at <snapshot>`.
 
-`uv sync --locked --extra stem --extra sheetsage` and `uv pip install` run on every setup. On an installed environment they audit it in under a second, without the network, and they finish one an earlier setup left half done. So a setup that failed or was stopped is finished by running it again. A clone is made in `<name>.part` and renamed once checked out, so an interrupted clone never passes for one: the next setup clones it again.
+A setup without an option leaves what an earlier one installed with it in place; `prepare` uses it only when given the option.
+
+`uv sync --locked --extra stem --extra sheetsage` runs on every setup, and `uv pip install` on every one with `--cover`. On an installed environment they audit it in under a second, without the network, and they finish one an earlier setup left half done. So a setup that failed or was stopped is finished by running it again. A clone is made in `<name>.part` and renamed once checked out, so an interrupted clone never passes for one: the next setup clones it again.
 
 ### A clone at another commit
 
@@ -108,11 +116,14 @@ Each prints `error: …` and exits 1:
 ### Removing it
 
 ```sh
-rm -rf ~/.cache/pianoize ~/.cache/huggingface/hub/models--anime-song--tsumugi-piano-cover \
-  ~/.cache/huggingface/hub/.locks/models--anime-song--tsumugi-piano-cover
+rm -rf ~/.cache/pianoize \
+  ~/.cache/huggingface/hub/models--anime-song--tsumugi-piano-cover \
+  ~/.cache/huggingface/hub/.locks/models--anime-song--tsumugi-piano-cover \
+  ~/.cache/huggingface/hub/models--anime-song--SheetSage2-Refined \
+  ~/.cache/huggingface/hub/.locks/models--anime-song--SheetSage2-Refined
 ```
 
-Where the variables above are set, remove the home and the hub cache's `models--anime-song--tsumugi-piano-cover` and `.locks/models--anime-song--tsumugi-piano-cover` they name instead. That removes the clones, both environments, tsumugi's checkpoints, the stem splitter's weights and the cover's weights. uv's cache, and any Python uv downloaded, serve other projects too and stay; `uv cache clean` empties the cache for all of them.
+Where the variables above are set, remove the home and the hub cache's `models--anime-song--tsumugi-piano-cover` and `models--anime-song--SheetSage2-Refined`, each with its `.locks/` twin, they name instead. That removes the clones, the environments, tsumugi's checkpoints, the stem splitter's weights, SheetSage2-Refined's and the cover's weights. uv's cache, and any Python uv downloaded, serve other projects too and stay; `uv cache clean` empties the cache for all of them.
 
 ## Preparing a song
 
@@ -121,43 +132,40 @@ Where the variables above are set, remove the home and the hub cache's `models--
 | file | made by | what it is |
 | --- | --- | --- |
 | `song.wav` | decoding `AUDIO` with libsndfile | the recording as a 16-bit PCM WAV at its own rate and channels; tsumugi's stem splitter resamples it to 44.1 kHz itself |
-| `transcription.mid` | tsumugi, through Cover Studio's worker | the band's transcription as tsumugi wrote it: a track per instrument, `drums` among them, the tempo map (`Predicted Tempo Map`), the chord markers (`Predicted Chords`) and the lead vocal, `melody`. It is kept and read only when `source.mid` is made |
+| `transcription.mid` | tsumugi, through Cover Studio's worker, its beats and sung melody from tsumugi's own trackers, or from SheetSage2-Refined with `--sheetsage` | the band's transcription as tsumugi wrote it: a track per instrument, `drums` among them, the tempo map (`Predicted Tempo Map`), the chord markers (`Predicted Chords`) and the lead vocal, `melody`. It is kept and read only when `source.mid` is made |
 | `source.mid` | pianoize, from `transcription.mid` | the transcription on a steady tempo grid ([below](#the-tempo-grid)), or a byte copy of it when the fit is not applied |
 | `melody.mid` | pianoize, from `source.mid` | an unnamed first track with `source.mid`'s tempo changes and time signatures, no chord markers, then its `melody` track, or the track `--melody-track` names. An instrumental has no `melody` track, and then no `melody.mid` |
-| `cover.mid` | tsumugi-piano-cover's generator, `piano_cover.generate`, from `source.mid` | the piano cover, seed 0 |
+| `cover.mid` | with `--cover`, tsumugi-piano-cover's generator, `piano_cover.generate`, from `source.mid` | the piano cover, seed 0 |
 | `stems.npz` | tsumugi's stem splitter, then pianoize's worker, from `song.wav` | the stem table ([below](#the-stem-table)); made last |
-| `transcribe.log` | the transcription | tsumugi's output |
-| `generate.log` | the generation | the generator's output |
+| `transcribe.log` | the transcription | tsumugi's output. It names SheetSage2-Refined exactly when `--sheetsage` ran it, so the video's terms are read from it |
+| `generate.log` | the generation, with `--cover` | the generator's output |
 | `stems.log` | the stem table | the splitter's output, then the worker's |
 
 A made-up run prints:
 
 ```
-transcribing with tsumugi, about twice the song's length on an Apple-silicon Mac; log: /…/work/a-made-up-song/transcribe.log
+transcribing with tsumugi, with its own trackers, about twice the song's length on an Apple-silicon Mac; log: /…/work/a-made-up-song/transcribe.log
 transcribe: 431 s
 tempo grid: 128.00 bpm, first downbeat at 0.512 s, 91% of 5210 attacks within a quarter sixteenth (29 ms)
 tempo grid: tsumugi also ran 24% of its seconds at 64.00 bpm; the grid takes 128.00, the octave it held longer; check the bars by ear
-generating the cover with tsumugi-piano-cover, about a third of the song's length on an Apple-silicon Mac; log: /…/work/a-made-up-song/generate.log
-generate: 68 s
 separating the stems with tsumugi's stem splitter and measuring them, about the song's length on an Apple-silicon Mac; log: /…/work/a-made-up-song/stems.log
 stems: 214 s
 song.wav: 212.4 s
 source.mid: 8 tracks: Predicted Tempo Map 0, Predicted Chords 0, (unnamed) 0, piano 1210, electric_bass 640, strings 455, melody 398, drums 1302
 melody.mid: 398 notes
-cover.mid: 2214 notes, 210.9 s
 stems.npz: 212.4 s, guitar, other, piano, vocals
 ```
 
 - **Each tool step** prints a line as it starts, naming its log, and its wall time in seconds when it ends. The decode and the melody print nothing. Every path printed is absolute.
 - **The grid** prints one `tempo grid:` line when `source.mid` is made: the fit, or why it is not applied ([below](#the-tempo-grid)).
-- **The summary** is the last five lines: `song.wav`'s length in seconds; `source.mid`'s tracks, each with its notes, in the file's order, a track without a name as `(unnamed)`; `melody.mid`'s notes, or on an instrumental `melody.mid: none: no track named 'melody'; --melody-track NAME takes a track as the melody`; `cover.mid`'s notes and its length in seconds; `stems.npz`'s length in seconds and the stems it measures. A note is a note-on with a velocity above 0. Every run that succeeds prints it, from reused files too.
+- **The summary** is the last four lines, five with a cover: `song.wav`'s length in seconds; `source.mid`'s tracks, each with its notes, in the file's order, a track without a name as `(unnamed)`; `melody.mid`'s notes, or on an instrumental `melody.mid: none: no track named 'melody'; --melody-track NAME takes a track as the melody`; `cover.mid`'s notes and its length in seconds, when there is one; `stems.npz`'s length in seconds and the stems it measures. A note is a note-on with a velocity above 0. Every run that succeeds prints it, from reused files too.
 - **The logs** hold each tool's output and errors in order, written a line at a time, so `tail -f` follows a run, and a progress bar's redraws come as lines of their own. The `@@` lines the worker streams to Cover Studio's page are left out. tsumugi's log names the device as it loads each model (`Loading … on mps`). A step that runs again starts its log afresh; a failed step's log stays.
 
 ### The stem table
 
 `stems.npz` is what [`check-line`](arranging.md#checking-a-line-against-the-audio) compares a transcribed line with, what [`read-stem`](arranging.md#reading-a-stem) prints a few bars of, and what [`compare-repeats`](arranging.md#comparing-a-melodys-repeats) weighs a melody's repeats with. The last step runs tsumugi's stem splitter on a two-channel copy of `song.wav` (the recording itself when it has two channels; a mono one doubled, a wider one cut to its first two, as tsumugi's own pipeline does), into the scratch directory, then pianoize's worker (`src/pianoize/workers/stem_worker.py`) reads four of the six stems and writes the table. The stems themselves are never kept: the scratch directory is removed, and only the table is renamed into place.
 
-The stems are separated a second time because Cover Studio's worker deletes the stems of the transcription's run and has no option to keep them, and pianoize runs it as installed. A step of its own also gives the table to a folder prepared before it. It runs last, so a failure or a stop there loses nothing the arranging already had.
+The stems are separated a second time because Cover Studio's worker deletes the stems of the transcription's run and has no option to keep them, and pianoize runs it as installed, wrapped only to choose tsumugi's trackers. A step of its own also gives the table to a folder prepared before it. It runs last, so a failure or a stop there loses nothing the arranging already had.
 
 - **Format.** An npz file written with `numpy.savez_compressed`, read with `allow_pickle=False`, a few megabytes for a five-minute song. `version` is 1; frame i is centred on i × `frame_seconds` (512/44100 s) and every per-frame array has the same frame count.
 - **`guitar`, `other`, `piano`:** uint8, 72 rows by frames, one row per semitone from `low_pitch` (36, C2) to B7. A cell is the loudest of its semitone's three constant-Q bins (36 bins an octave from a third of a semitone under C2, hop 512 at 44.1 kHz, the channels averaged), in half-dB steps under the stem's loudest cell: 255 is 0 dB, 0 is -127.5 dB or less.
@@ -203,7 +211,7 @@ A step whose output is already in `DIR` is skipped, with `reusing <path>`, and t
 
   | to redo | delete |
   | --- | --- |
-  | `song.wav` | all six: `song.wav`, `transcription.mid`, `source.mid`, `melody.mid`, `cover.mid` and `stems.npz` |
+  | `song.wav` | all of them: `song.wav`, `transcription.mid`, `source.mid`, `melody.mid`, `stems.npz` and any `cover.mid` |
   | `transcription.mid` | it and the three made from it: `source.mid`, `melody.mid` and `cover.mid`. A new transcription is a new draw |
   | `source.mid` | it, `melody.mid` and `cover.mid`: it is gridded again from `transcription.mid`, which is transcribed first if there is none |
   | `melody.mid` | `melody.mid` alone |
@@ -212,9 +220,11 @@ A step whose output is already in `DIR` is skipped, with `reusing <path>`, and t
 
 - **A directory from before the table** has no `stems.npz`; running `prepare` again makes it from `song.wav` and reuses the rest, so the two stem calls are all it runs.
 - **A directory from before the grid** has a raw `source.mid` and no `transcription.mid`. Its `source.mid` is reused as it is and nothing is migrated; only the stem table it lacks is measured. To grid its draw, copy `source.mid` to `transcription.mid`, then delete `source.mid`, `melody.mid` and `cover.mid`. This applies to a directory made before 2026-10-14.
+- **The transcription's terms.** A `DIR` whose `transcription.mid` or `source.mid` was made with `--sheetsage`, by its `transcribe.log`, is refused without it, and one made without it is refused with it, so a song never mixes the two; one with no log is from before SheetSage2-Refined, made without it. Prepare into another `DIR` to have the other.
+- **`--cover`** on a `DIR` prepared without it generates the cover from its `source.mid` and reuses the rest.
 - **`--melody-track`.** A known name reuses an existing `melody.mid`, whichever track it was made from; delete `melody.mid` to take another track. An unknown name is refused before `melody.mid` is reused.
 
-The install is checked before any step, so even a run that would reuse all six needs it.
+The install is checked before any step, so even a run that would reuse every output needs it, with the options it was given.
 
 ### Writing
 
@@ -230,6 +240,8 @@ Usage errors exit 2: an `AUDIO` that doesn't exist or is a directory, no `-o`, a
 
 ```
 error: not installed under <home>: <what is missing>; run `pianoize setup`
+error: <DIR> holds a transcription made with SheetSage2-Refined; add --sheetsage to reuse it, or prepare into another --out-dir
+error: tsumugi transcribe: SheetSage2-Refined ran although not asked for; log: <DIR>/transcribe.log
 error: decode: cannot read <AUDIO>: <reason>; the decoder reads wav, flac, ogg and mp3
 error: decode: cannot write <DIR>/song.wav: <reason>
 error: tsumugi transcribe failed (<exit code>): <reason>; log: <DIR>/transcribe.log
@@ -242,7 +254,8 @@ error: stem worker measure failed (<exit code>): <reason>; log: <DIR>/stems.log
 error: <DIR>/stems.npz: <reason>
 ```
 
-- **Not installed** is checked first. Each missing piece is named with its path, tsumugi's checkpoints among them: `tsumugi at f97690a (…)`, `the tsumugi-piano-cover weights (…)`.
+- **Not installed** is checked first. Each missing piece is named with its path, tsumugi's checkpoints among them: `tsumugi at f97690a (…)`; with `--sheetsage`, `SheetSage2-Refined's weights (…)`; with `--cover`, `the tsumugi-piano-cover weights (…)`. The line ends with the setup to run, with the options `prepare` was given: ``run `pianoize setup --cover` ``.
+- **The transcription's terms** are checked next ([Reusing outputs](#reusing-outputs)). After a transcription, its log must name SheetSage2-Refined exactly when `--sheetsage` asked for it, or the run fails, as above, so the terms read from the log are the ones asked for.
 - **decode** refuses a format libsndfile doesn't read, an m4a for one (`Format not recognised`). Converting it locally keeps the audio on the machine: `ffmpeg -i song.m4a song.flac`.
 - **A tool's failure** quotes, as its reason, the output's last line naming a Python exception (`RuntimeError: …`), else its last non-blank line that isn't an `@@` line, cut to 200 characters. Read the log for the rest. A tool that exits 0 without its file fails as `tsumugi transcribe wrote no …; log: …`, `tsumugi-piano-cover generate wrote no …; log: …`, `stem-splitter separate wrote no <stem WAV>; log: …` or `stem worker measure wrote no …; log: …`, and an interpreter that won't start as `cannot run <interpreter>: …`.
 - **melody** fails on a `source.mid` without a tempo map. A missing `melody` track is no error: an instrumental has no `melody.mid`. A missing track named by `--melody-track` is a usage error, above.
@@ -250,7 +263,7 @@ error: <DIR>/stems.npz: <reason>
 - **A `stems.npz` that can't be read** (one reused, or one just made) fails as `<path>: <reason>`: `not an npz file`, `version N`, with the one pianoize reads, `missing array …`, `arrays of unequal frame counts: …` or `no frames`. Delete it to measure again. A `song.wav` that can't be read fails as `<path>: cannot read audio: <reason>`.
 - **A `DIR` that can't be made**, or an output that can't be moved into place, prints the system's error.
 
-A failed step keeps every output made before it, and its log; a failed stem step leaves the five other outputs and no table.
+A failed step keeps every output made before it, and its log; a failed stem step leaves the other outputs and no table.
 
 ### Determinism
 

@@ -1,6 +1,6 @@
 # Front end: the transcription alone
 
-What you arrange from when this is your front end: tsumugi's transcription of the whole band, `source.mid`, with a track per instrument, a tempo map and chord markers, and tsumugi's transcription of the sung melody, where the song has one. pianoize builds a tempo grid from the transcription that stands in for a cover. It reads no cover, so it owes tsumugi-piano-cover's CC BY-NC 4.0 weights nothing; the transcription itself is non-commercial where tsumugi ran SheetSage2-Refined (CC BY-NC 4.0) for its beats and melody, as it does since pianoize 0.7.0.
+What you arrange from when this is your front end: tsumugi's transcription of the whole band, `source.mid`, with a track per instrument, a tempo map and chord markers, and tsumugi's transcription of the sung melody, where the song has one. pianoize builds a tempo grid from the transcription that stands in for a cover. It reads no cover, so it owes tsumugi-piano-cover's CC BY-NC 4.0 weights nothing; the transcription itself is MIT, unless it was made with `prepare --sheetsage`, whose SheetSage2-Refined weights (CC BY-NC 4.0) take its beats and melody.
 
 ## Clean room
 

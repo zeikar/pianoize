@@ -47,8 +47,8 @@ Or open `/plugin` in Claude Code, and on the Marketplaces tab pick pianoize and 
 
 Then ask for each step in your own words:
 
-1. **Prepare the song.** `prepare this song: https://youtu.be/…` The [`prepare-song`](skills/prepare-song/SKILL.md) skill downloads the audio, installs the models once (about 4.3 GB of weights, into `~/.cache`), transcribes the song, takes its melody and generates its piano cover. On an Apple-silicon Mac the transcription takes about twice the song's length.
-2. **Arrange it.** `arrange this song for two hands` For a sung song the [`arrange-vocal`](skills/arrange-vocal/SKILL.md) skill writes from the band's transcription and the melody, a full right hand over a pianist's left hand; for an instrumental, such as game or film music, [`arrange-transcription`](skills/arrange-transcription/SKILL.md) writes from the band's transcription alone; [`arrange-cover`](skills/arrange-cover/SKILL.md) writes from the cover and the melody when you ask for it. Each one renders `arranged.wav` for you to listen to, then revises the bars you name until you approve.
+1. **Prepare the song.** `prepare this song: https://youtu.be/…` The [`prepare-song`](skills/prepare-song/SKILL.md) skill downloads the audio, installs tsumugi once (about 850 MB of weights, into `~/.cache`), transcribes the song and takes its melody. Out of the box it runs no weights with non-commercial terms; ask for the more accurate transcription (SheetSage2-Refined) or for the piano cover (tsumugi-piano-cover) to add their non-commercial weights. On an Apple-silicon Mac the transcription takes about twice the song's length.
+2. **Arrange it.** `arrange this song for two hands` For a sung song the [`arrange-vocal`](skills/arrange-vocal/SKILL.md) skill writes from the band's transcription and the melody, a full right hand over a pianist's left hand; for an instrumental, such as game or film music, [`arrange-transcription`](skills/arrange-transcription/SKILL.md) writes from the band's transcription alone; [`arrange-cover`](skills/arrange-cover/SKILL.md) writes from the cover and the melody when you ask for it, preparing the cover first. Each one renders `arranged.wav` for you to listen to, then revises the bars you name until you approve.
 3. **Watch it.** Drop `arranged.json` and `arranged.wav` from the song's folder on [zeikar.dev/pianoize](https://zeikar.dev/pianoize/), and `sheet.json` for the sheet music, which a playable arrangement has.
 4. **Render the video**, if you want an MP4. From a clone of this repository, with a [cards file](docs/rendering.md#the-cards-file) for the title; the thumbnail lands beside the MP4. The [`make-video`](skills/make-video/SKILL.md) skill does this step for you, with the song's official art, where there is some, behind the notes, and writes the upload's title, description and tags:
 
@@ -94,7 +94,7 @@ pianoize keeps to these, and so must every change to it. The reasons are in [doc
 
 - Audio never leaves the machine.
 - Recordings, and anything made from them (MIDI, arrangement JSON, video), are never committed. Neither are chord charts copied from websites. All of it stays in the gitignored `work/`.
-- Model weights with non-commercial terms are never committed. They are installed once into the user's cache (`~/.cache/pianoize`, with Hugging Face weights in `~/.cache/huggingface`) by `pianoize setup`, with their terms shown.
+- Model weights with non-commercial terms are never committed, and never installed or run by default: `pianoize setup --sheetsage` or `--cover` installs them once into the user's cache (`~/.cache/pianoize`, with Hugging Face weights in `~/.cache/huggingface`), with their terms shown.
 - Videos carry only the piano pianoize renders: never the original audio, nor vocals separated from it.
 
 ## Documentation
@@ -145,4 +145,4 @@ The engine and the viewer meet at a documented arrangement JSON: the notes and t
 
 ## License
 
-[MIT](LICENSE). The models pianoize runs are installed separately and keep their own terms ([docs/decisions.md](docs/decisions.md#licenses)). tsumugi's code and checkpoints are MIT, and it runs SheetSage2-Refined, whose weights are CC BY-NC 4.0, for the beats and the vocal melody. tsumugi-piano-cover's weights are CC BY-NC 4.0 too. So a transcription, a cover, and any arrangement made from either are treated as non-commercial.
+[MIT](LICENSE). The models pianoize runs are installed separately and keep their own terms ([docs/decisions.md](docs/decisions.md#licenses)). By default pianoize runs only tsumugi, whose code and checkpoints are MIT, so an arrangement from its transcription carries no model's terms. Two options add weights under CC BY-NC 4.0: `--sheetsage`, SheetSage2-Refined for the beats and the sung melody, and `--cover`, tsumugi-piano-cover's piano cover. A transcription or a cover made with them, and any arrangement made from either, are treated as non-commercial.

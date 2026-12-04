@@ -20,7 +20,7 @@ In the card, the title, the description and the hashtags, in every language, a p
 - **The credits**, a line each, as the rules in SKILL.md set out:
   - the music: the song, its composer where it is sourced, and the work with its rights holder (`© <holder>`);
   - the background picture, where there is one: "Background: <what it is>", its illustrator where sourced, and `© <holder>` where the holder is sourced;
-  - the arrangement's sources, as the rules in SKILL.md set out: "Transcription: tsumugi (MIT), with SheetSage2-Refined (CC BY-NC 4.0)", or "Transcription: tsumugi (MIT)" for a transcription known to be older; and for an arrangement from the cover, "Arrangement based on tsumugi-piano-cover (CC BY-NC 4.0)" too;
+  - the arrangement's sources, as the rules in SKILL.md set out: "Transcription: tsumugi (MIT)", or "Transcription: tsumugi (MIT), with SheetSage2-Refined (CC BY-NC 4.0)" for a transcription made with it; and for an arrangement from the cover, "Arrangement based on tsumugi-piano-cover (CC BY-NC 4.0)" too;
   - "Arranged with pianoize: github.com/zeikar/pianoize", without `https://`: YouTube refuses a link in the description of a channel it hasn't cleared for links;
   - the SoundFont's credit line.
 - **The hashtags,** after a blank line: three or four. YouTube shows the first three above the title, so the work comes first, then `#Piano` and `#PianoArrangement`.
@@ -31,7 +31,7 @@ One list, comma-separated, at most 500 characters with the commas, YouTube's lim
 
 ## The settings
 
-- **Monetization:** off, unless the arrangement is from the transcription alone and that transcription is known to be older than SheetSage2-Refined (the rules in SKILL.md). Then the arrangement adds no terms, so the song's rights and any fan-work guidelines decide: say so, and leave it to the user.
+- **Monetization:** off for an arrangement from the cover or from a transcription made with SheetSage2-Refined (the rules in SKILL.md). For one from an MIT transcription alone, the arrangement adds no terms, so the song's rights and any fan-work guidelines decide: say so, and leave it to the user.
 - **Category:** Music.
 - **Playlist:** one short name per kind of music, the same for every video of that kind: the game's name for its music, `Vocaloid` for a Vocaloid song. Where you can't tell whether the channel has a fitting one, ask the user; for a song that fits none, propose a new one.
 - **Audience:** not made for kids.
@@ -62,7 +62,7 @@ Description:
 ```text
 Music: A Made-up Song (composed by Someone), A Made-up Game © A Made-up Studio
 Background: A Made-up Game album cover, illustrated by Someone Else © A Made-up Studio
-Transcription: tsumugi (MIT), with SheetSage2-Refined (CC BY-NC 4.0)
+Transcription: tsumugi (MIT)
 Arranged with pianoize: github.com/zeikar/pianoize
 Piano sound: Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0), via FreePats
 
@@ -77,7 +77,7 @@ A Made-up Song, A Made-up Game, A Made-up Game OST, piano, piano arrangement, pi
 
 ## Settings
 
-- Monetization: off; the transcription was made with SheetSage2-Refined (CC BY-NC 4.0).
+- Monetization: the arrangement adds no terms; the song's rights decide.
 - Category: Music
 - Playlist: A Made-up Game
 - Audience: not made for kids

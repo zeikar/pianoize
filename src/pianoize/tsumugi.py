@@ -113,8 +113,7 @@ print(snapshot_download(sys.argv[1], revision=sys.argv[2], cache_dir=sys.argv[3]
 
 # tsumugi's own fetchers, the ones its worker calls, so pianoize names none of its URLs: the six
 # AMT models the worker picks per stem, velocity, instrument refinement, beat/chord and the stem
-# splitter; then SheetSage2-Refined's own, for the files of its beat and melody trackers. tsumugi
-# isn't installed into its env (its pyproject.toml has `package = false`), so
+# splitter. tsumugi isn't installed into its env (its pyproject.toml has `package = false`), so
 # the clone, the cwd the fetchers write relative to, goes on sys.path as the worker puts it. The
 # fetchers announce each download on stdout; on stderr it streams in order with their progress.
 FETCH_CODE = """import os, sys
@@ -131,17 +130,37 @@ for model_type in ("default", "bass_v2", "drums_v1_5", "guitar_v1_5", "other_v1_
 ensure_velocity_checkpoint()
 ensure_refinement_checkpoint()
 ensure_beat_chord_checkpoint()
-ensure_weight_file(SeparationConfig())
+ensure_weight_file(SeparationConfig())"""
+
+# SheetSage2-Refined's own loader, for the files of its beat and melody trackers, as tsumugi
+# calls it.
+SHEETSAGE_FETCH_CODE = """import sys
+sys.stdout = sys.stderr
 from sheetsage2_refined.beats import beat_files
 from sheetsage2_refined.melody import melody_files
 from sheetsage2_refined.pipeline import DEFAULT_MODEL, model_folder
 for files in (beat_files, melody_files):
     model_folder(DEFAULT_MODEL, None, files)"""
 
+# Runs the cover's worker with tsumugi's own beat tracker and vocal melody, which are MIT, in
+# place of SheetSage2-Refined, its default. The worker passes no source, so the function it
+# calls is wrapped before it runs; the clone, the cwd, is where the worker imports it from.
+# argv: the worker, then its arguments.
+MIT_WORKER_CODE = """import functools, runpy, sys
+sys.path.insert(0, "")
+from instrument_agnostic_amt.cli import infer_stem
+infer_stem.run_stem_separated_transcription = functools.partial(
+    infer_stem.run_stem_separated_transcription, beat_source="tsumugi",
+    vocal_melody_source="tsumugi")
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")"""
+
 # A Python exception's line, the reason a failed run quotes.
 _ERROR_LINE = re.compile(r"[\w.]+(Error|Exception)")
 # The stage-failure prints of tsumugi's infer_stem, which go on without the stage.
 _STAGE_FAILURE = re.compile(r"Warning: .+ skipped due to error")
+# The lines tsumugi prints as it runs SheetSage2-Refined.
+_SHEETSAGE_LINE = re.compile(r"(Predicting|Loading) .*SheetSage2-Refined")
 
 _INSTALL_HINTS = {
     "git": "install the system's git",
@@ -239,16 +258,20 @@ class Install:
 
     @property
     def checkpoints(self) -> dict[Path, str]:
-        """tsumugi's checkpoints and SheetSage2-Refined's files by absolute path, each with its
-        recorded SHA-256."""
+        """tsumugi's checkpoints by absolute path, each with its recorded SHA-256."""
         return {
             **{self.tsumugi_dir / name: sha for name, sha in TSUMUGI_CHECKPOINTS.items()},
             **{self.stem_cache / name: sha for name, sha in STEM_SPLITTER_CHECKPOINTS.items()},
-            **{self.sheetsage / name: sha for name, sha in SHEETSAGE_CHECKPOINTS.items()},
         }
 
-    def missing(self) -> list[str]:
-        """One phrase per piece that is absent or not at its pin."""
+    @property
+    def sheetsage_checkpoints(self) -> dict[Path, str]:
+        """SheetSage2-Refined's files by absolute path, each with its recorded SHA-256."""
+        return {self.sheetsage / name: sha for name, sha in SHEETSAGE_CHECKPOINTS.items()}
+
+    def missing(self, sheetsage: bool = False, cover: bool = False) -> list[str]:
+        """One phrase per piece that is absent or not at its pin: SheetSage2-Refined's weights
+        among them when `sheetsage`, and the cover's generator and weights when `cover`."""
         out = []
         for name, marker, pin in (
             ("tsumugi", self.tsumugi_commit, TSUMUGI_COMMIT),
@@ -256,26 +279,25 @@ class Install:
         ):
             if not marker.is_file() or marker.read_text().strip() != pin:
                 out.append(f"{name} at {pin[:7]} ({marker})")
-        for name, python in (
-            ("tsumugi environment", self.tsumugi_python),
-            ("generator environment", self.cover_python),
-        ):
-            if not python.exists():
-                out.append(f"{name} ({python})")
+        if not self.tsumugi_python.exists():
+            out.append(f"tsumugi environment ({self.tsumugi_python})")
+        if cover and not self.cover_python.exists():
+            out.append(f"generator environment ({self.cover_python})")
         if not self.worker.is_file():
             out.append(f"the cover worker ({self.worker})")
-        main = self.sheetsage_main
-        if main is not None and main != SHEETSAGE_REVISION:
-            out.append(
-                f"SheetSage2-Refined at {SHEETSAGE_REVISION[:7]} (the hub cache's `main` names "
-                f"{main[:7]}: it moved, and the pin in docs/decisions.md needs a decision)"
-            )
-        if main is None or not all(path.is_file() for path in self.checkpoints):
-            out.append(
-                f"the tsumugi checkpoints (in {self.tsumugi_dir}, {self.stem_cache} and "
-                f"{self.sheetsage.parents[1]})"
-            )
-        if not all((self.weights / f).is_file() for f in WEIGHTS_FILES):
+        if not all(path.is_file() for path in self.checkpoints):
+            out.append(f"the tsumugi checkpoints (in {self.tsumugi_dir} and {self.stem_cache})")
+        if sheetsage:
+            main = self.sheetsage_main
+            if main is not None and main != SHEETSAGE_REVISION:
+                out.append(
+                    f"SheetSage2-Refined at {SHEETSAGE_REVISION[:7]} (the hub cache's `main` "
+                    f"names {main[:7]}: it moved, and the pin in docs/decisions.md needs a "
+                    "decision)"
+                )
+            elif main is None or not all(p.is_file() for p in self.sheetsage_checkpoints):
+                out.append(f"SheetSage2-Refined's weights ({self.sheetsage.parents[1]})")
+        if cover and not all((self.weights / f).is_file() for f in WEIGHTS_FILES):
             out.append(f"the tsumugi-piano-cover weights ({self.weights})")
         return out
 
@@ -333,20 +355,22 @@ def _clone(git: str, url: str, commit: str, directory: Path, marker: Path, echo:
     part.rename(directory)
 
 
-def _envs(uv: str, install: Install, echo: Echo) -> None:
+def _envs(uv: str, install: Install, echo: Echo, cover: bool) -> None:
     # The sync and the install run every time: on an installed env they finish in under a
     # second without network, and they finish an env an earlier setup left half done.
     commands = [
         ([uv, "sync", "--locked", "--extra", "stem", "--extra", "sheetsage"], install.tsumugi_dir)
     ]
-    # The others run in the home rather than the user's directory, whose pyproject.toml or
+    # The generator's run in the home rather than the user's directory, whose pyproject.toml or
     # uv.toml uv would read.
-    if not install.cover_python.exists():
+    if cover and not install.cover_python.exists():
         # --allow-existing repairs a venv whose python link dangles instead of refusing it.
         venv = str(install.cover_python.parents[1])
         commands.append(([uv, "venv", "--allow-existing", "--python", "3.12", venv], install.home))
-    python = str(install.cover_python)
-    commands.append(([uv, "pip", "install", "--python", python, *GENERATOR_PACKAGES], install.home))
+    if cover:
+        python = str(install.cover_python)
+        packages = [uv, "pip", "install", "--python", python, *GENERATOR_PACKAGES]
+        commands.append((packages, install.home))
     for argv, cwd in commands:
         echo(f"{shlex.join(argv)} (in {cwd})")
         _call(argv, cwd)
@@ -357,35 +381,8 @@ def _sha256(path: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def _checkpoints(install: Install, echo: Echo) -> None:
-    if all(path.is_file() for path in install.checkpoints):
-        echo("tsumugi checkpoints: present")
-    else:
-        if not all((install.sheetsage / name).is_file() for name in SHEETSAGE_CHECKPOINTS):
-            echo(SHEETSAGE_TERMS)
-        echo(
-            "downloading tsumugi's checkpoints (about 850 MB, MIT) from "
-            "anime-song/instrument_agnostic_amt and anime-song/stem-splitter, and "
-            f"SheetSage2-Refined's (about 2.7 GB, CC BY-NC 4.0) from {SHEETSAGE_REPO}"
-        )
-        _call(
-            [str(install.tsumugi_python), "-I", "-c", FETCH_CODE],
-            cwd=install.tsumugi_dir,
-            # The hub cache named, so the fetch writes where `checkpoints` looks.
-            extra={
-                "STEM_SPLITTER_CACHE": str(install.stem_cache),
-                "HF_HUB_CACHE": str(hub_cache()),
-            },
-        )
-    # Checked on every run: what tsumugi fetches is whatever `main` holds.
-    main = install.sheetsage_main
-    if main != SHEETSAGE_REVISION:
-        raise TsumugiError(
-            f"SheetSage2-Refined's `main` in {hub_cache()} names {main or 'nothing'}, not the "
-            f"pinned {SHEETSAGE_REVISION}: it moved on Hugging Face, and the pin recorded in "
-            "docs/decisions.md needs a decision"
-        )
-    for path, recorded in install.checkpoints.items():
+def _check_sums(files: Mapping[Path, str]) -> None:
+    for path, recorded in files.items():
         if not path.is_file():
             raise TsumugiError(f"the checkpoint download left out {path}")
         found = _sha256(path)
@@ -395,6 +392,47 @@ def _checkpoints(install: Install, echo: Echo) -> None:
                 "Face changed, and the pins recorded in docs/decisions.md need a "
                 "decision"
             )
+
+
+def _checkpoints(install: Install, echo: Echo) -> None:
+    if all(path.is_file() for path in install.checkpoints):
+        echo("tsumugi checkpoints: present")
+    else:
+        echo(
+            "downloading tsumugi's checkpoints (about 850 MB, MIT) from "
+            "anime-song/instrument_agnostic_amt and anime-song/stem-splitter"
+        )
+        _call(
+            [str(install.tsumugi_python), "-I", "-c", FETCH_CODE],
+            cwd=install.tsumugi_dir,
+            extra={"STEM_SPLITTER_CACHE": str(install.stem_cache)},
+        )
+    # Checked on every run: what tsumugi fetches is whatever `main` holds.
+    _check_sums(install.checkpoints)
+
+
+def _sheetsage(install: Install, echo: Echo) -> None:
+    if install.sheetsage_main is not None and all(
+        path.is_file() for path in install.sheetsage_checkpoints
+    ):
+        echo(f"SheetSage2-Refined: present at {install.sheetsage}")
+    else:
+        echo(SHEETSAGE_TERMS)
+        echo(f"downloading SheetSage2-Refined's weights (about 2.7 GB) from {SHEETSAGE_REPO}")
+        _call(
+            [str(install.tsumugi_python), "-I", "-c", SHEETSAGE_FETCH_CODE],
+            cwd=install.tsumugi_dir,
+            # The hub cache named, so the fetch writes where `sheetsage` looks.
+            extra={"HF_HUB_CACHE": str(hub_cache())},
+        )
+    main = install.sheetsage_main
+    if main != SHEETSAGE_REVISION:
+        raise TsumugiError(
+            f"SheetSage2-Refined's `main` in {hub_cache()} names {main or 'nothing'}, not the "
+            f"pinned {SHEETSAGE_REVISION}: it moved on Hugging Face, and the pin recorded in "
+            "docs/decisions.md needs a decision"
+        )
+    _check_sums(install.sheetsage_checkpoints)
 
 
 def _weights(install: Install, echo: Echo) -> None:
@@ -414,9 +452,11 @@ def _weights(install: Install, echo: Echo) -> None:
         raise TsumugiError(f"the download left out {', '.join(map(str, missing))}")
 
 
-def setup(install: Install, echo: Echo) -> None:
-    """Clone tsumugi and tsumugi-piano-cover at their pins, build their envs and download both
-    models' weights; what is already in place is kept."""
+def setup(install: Install, echo: Echo, sheetsage: bool = False, cover: bool = False) -> None:
+    """Clone tsumugi and tsumugi-piano-cover at their pins, whose worker runs tsumugi, build
+    tsumugi's env and download its checkpoints, all MIT; with `sheetsage` SheetSage2-Refined's
+    weights, and with `cover` the cover's generator env and weights, both CC BY-NC 4.0. What is
+    already in place is kept."""
     echo(f"pianoize home: {install.home}")
     # Both up front, so a machine without one fails before any clone.
     git, uv = _tool("git"), _tool("uv")
@@ -424,9 +464,12 @@ def setup(install: Install, echo: Echo) -> None:
     install.stem_cache.mkdir(parents=True, exist_ok=True)
     _clone(git, TSUMUGI_URL, TSUMUGI_COMMIT, install.tsumugi_dir, install.tsumugi_commit, echo)
     _clone(git, COVER_URL, COVER_COMMIT, install.cover_dir, install.cover_commit, echo)
-    _envs(uv, install, echo)
+    _envs(uv, install, echo, cover)
     _checkpoints(install, echo)
-    _weights(install, echo)
+    if sheetsage:
+        _sheetsage(install, echo)
+    if cover:
+        _weights(install, echo)
 
 
 def _run(
@@ -503,26 +546,40 @@ def _tsumugi_env(install: Install) -> dict[str, str]:
     return env
 
 
-def transcribe(install: Install, wav: Path, out: Path, log: Path) -> None:
+def transcribe(install: Install, wav: Path, out: Path, log: Path, sheetsage: bool = False) -> None:
     """Transcribe `wav` into the multi-track MIDI `out` with tsumugi, through the cover's worker
-    as Cover Studio runs it, the transcription the cover model was trained on. The worker's stems
-    go to `work` beside `out`, which the worker deletes before and after it runs; both are the
-    caller's scratch paths."""
+    as Cover Studio runs it, the transcription the cover model was trained on: its beats and
+    vocal melody from tsumugi's own trackers, or from SheetSage2-Refined when `sheetsage`. The
+    worker's stems go to `work` beside `out`, which the worker deletes before and after it runs;
+    both are the caller's scratch paths."""
     # Absolute, because the worker runs in the tsumugi clone.
     out = out.resolve()
+    worker = [install.worker] if sheetsage else ["-c", MIT_WORKER_CODE, install.worker]
     argv = [
-        install.tsumugi_python, "-X", "utf8", install.worker,
+        install.tsumugi_python, "-X", "utf8", *worker,
         "--tsumugi-dir", install.tsumugi_dir,
         "--audio", wav.resolve(), "--out", out, "--work", out.parent / "work",
     ]  # fmt: skip
     _run("tsumugi", "transcribe", argv, log, install.tsumugi_dir, _tsumugi_env(install))
     # tsumugi and its worker only warn, and exit 0, when instrument refinement, velocity or
     # beat/chord estimation fails inside; the MIDI then lacks what the cover model was trained on.
-    for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+    lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    for line in lines:
         if line.startswith("警告") or _STAGE_FAILURE.match(line):
             raise TsumugiError(f"tsumugi transcribe: a stage failed: {line}; log: {log}")
+    # The terms of what was made follow the log; the two must agree.
+    if used_sheetsage(lines) != sheetsage:
+        raise TsumugiError(
+            f"tsumugi transcribe: SheetSage2-Refined {'did not run' if sheetsage else 'ran'} "
+            f"although {'asked for' if sheetsage else 'not asked for'}; log: {log}"
+        )
     if not out.is_file():
         raise TsumugiError(f"tsumugi transcribe wrote no {out}; log: {log}")
+
+
+def used_sheetsage(log_lines: list[str]) -> bool:
+    """Whether a transcription's log shows SheetSage2-Refined ran, so its terms apply."""
+    return any(_SHEETSAGE_LINE.search(line) for line in log_lines)
 
 
 def measure(install: Install, wav: Path, out: Path, log: Path) -> None:

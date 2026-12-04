@@ -244,11 +244,15 @@ def fake_python(tmp_path, monkeypatch) -> FakePython:
     """An interpreter script that logs its calls. As `-c CODE REPO REVISION CACHE` it stands in
     for setup's snapshot download: it writes the weights files into CACHE's snapshot of REPO at
     REVISION, leaving out $FAKE_PYTHON_LEAVE_OUT, and prints the snapshot. HF_HUB_CACHE is set to
-    tmp_path/hub. As `-c CODE` alone it stands in for setup's checkpoint fetch: it writes
+    tmp_path/hub. As `-c FETCH_CODE` alone it stands in for setup's checkpoint fetch: it writes
     FAKE_CHECKPOINT to each of tsumugi's checkpoints, relative to its cwd and to
-    $STEM_SPLITTER_CACHE, leaving out the one whose file name is $FAKE_PYTHON_LEAVE_OUT.
+    $STEM_SPLITTER_CACHE, leaving out the one whose file name is $FAKE_PYTHON_LEAVE_OUT; as
+    another `-c CODE` alone, for SheetSage2-Refined's, it writes its files into the snapshot of
+    the pinned revision under $HF_HUB_CACHE, with `refs/main` naming it.
 
-    Given the cover worker, it prints a "Loading" line and two `@@` lines and writes a MIDI
+    Given the cover worker, it prints a "Loading" line, SheetSage2-Refined's line unless run
+    through `-c` (pianoize's wrapper for tsumugi's own trackers) without a file `sheetsage-anyway`
+    beside the calls log, two `@@` lines and writes a MIDI
     shaped like tsumugi's transcription to --out; with a file `fail` beside the calls log it
     prints "RuntimeError: boom" and exits 1 instead, with a file `hang` there it first prints
     "started" and sleeps 10 s, with a file `warns` there it prints tsumugi's
@@ -301,12 +305,18 @@ if len(rest) == 3:
             (snapshot / name).parent.mkdir(parents=True, exist_ok=True)
             (snapshot / name).write_text("weights")
     print(snapshot)
-elif "-c" in args and not rest:
+elif "-c" in args and not rest and args[args.index("-c") + 1] == {tsumugi.FETCH_CODE!r}:
     # As tsumugi's fetchers do: relative to the cwd, the stem splitter's under its cache.
     stem_cache = Path(os.environ["STEM_SPLITTER_CACHE"])
     paths = [Path(name) for name in {list(tsumugi.TSUMUGI_CHECKPOINTS)!r}]
     paths += [stem_cache / name for name in {list(tsumugi.STEM_SPLITTER_CHECKPOINTS)!r}]
+    for path in paths:
+        if path.name != os.environ.get("FAKE_PYTHON_LEAVE_OUT"):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text({FAKE_CHECKPOINT!r})
+elif "-c" in args and not rest:
     # SheetSage2-Refined's into the hub cache, as huggingface_hub lays out a snapshot of `main`.
+    paths = []
     repo = {"models--" + tsumugi.SHEETSAGE_REPO.replace("/", "--")!r}
     repo = Path(os.environ["HF_HUB_CACHE"]) / repo
     (repo / "refs").mkdir(parents=True, exist_ok=True)
@@ -324,6 +334,9 @@ elif any(Path(arg).name == "tsumugi_worker.py" for arg in args):
         print("started", flush=True)
         time.sleep(10)
     print("Loading AMT model on cpu")
+    # As tsumugi prints it, unless run through pianoize's wrapper for its own trackers.
+    if "-c" not in args or (here / "sheetsage-anyway").exists():
+        print("Predicting vocal melody and beats with SheetSage2-Refined...")
     print("@@progress {{}}")
     print("@@notes {{}}")
     if (here / "fail").exists():
@@ -501,7 +514,7 @@ def fake_install(tmp_path, monkeypatch, fake_python) -> FakeInstall:
         shutil.copy(fake_python.path, python)
     install.worker.parent.mkdir(parents=True)
     install.worker.write_text("")
-    for path in install.checkpoints:
+    for path in [*install.checkpoints, *install.sheetsage_checkpoints]:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(FAKE_CHECKPOINT)
     (install.sheetsage.parents[1] / "refs").mkdir()
@@ -509,5 +522,5 @@ def fake_install(tmp_path, monkeypatch, fake_python) -> FakeInstall:
     for name in tsumugi.WEIGHTS_FILES:
         (install.weights / name).parent.mkdir(parents=True, exist_ok=True)
         (install.weights / name).write_text("weights")
-    assert install.missing() == []
+    assert install.missing(sheetsage=True, cover=True) == []
     return FakeInstall(fake_python, install)
