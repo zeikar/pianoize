@@ -1,12 +1,12 @@
 # Rendering
 
-How pianoize turns a two-hand arrangement into a falling-notes video: the notes as JSON, the title card, a preview in a browser, and the MP4 with its thumbnail. The `make-video` skill runs them and writes the upload's text ([Running the skill](#running-the-skill)). The commands read the MIDI `build-arrangement` writes ([docs/arranging.md](arranging.md)) and render it with the SoundFont as [`pianoize render`](#rendering-a-midi-file) does. The CLI never calls an LLM, and the same inputs give the same JSON, audio and frames. The reasons are in [docs/decisions.md](decisions.md).
+How pianoize turns a two-hand arrangement into a falling-notes video: the notes as JSON, the title card, the sheet music above the notes, a preview in a browser, and the MP4 with its thumbnail. The `make-video` skill runs them and writes the upload's text ([Running the skill](#running-the-skill)). The commands read the MIDI `build-arrangement` writes ([docs/arranging.md](arranging.md)) and render it with the SoundFont as [`pianoize render`](#rendering-a-midi-file) does. The CLI never calls an LLM, and the same inputs give the same JSON, sheet music, audio and frames. The reasons are in [docs/decisions.md](decisions.md).
 
 ```
 pianoize render MIDI -o OUT.wav
 pianoize export-arrangement ARRANGED.mid -o ARRANGED.json
-pianoize preview-video ARRANGED.mid --cards CARDS.txt [--background PICTURE]
-pianoize render-video ARRANGED.mid --cards CARDS.txt -o OUT.mp4 [--background PICTURE]
+pianoize preview-video ARRANGED.mid --cards CARDS.txt [--background PICTURE] [--sheet SCORE.txt --keys KEYS]
+pianoize render-video ARRANGED.mid --cards CARDS.txt -o OUT.mp4 [--background PICTURE] [--sheet SCORE.txt --keys KEYS]
 ```
 
 ## Rendering a MIDI file
@@ -69,15 +69,43 @@ Piano sound: a made-up credit line
 
 `--background PICTURE`, on `preview-video` and `render-video`, draws a picture behind the falling notes: a JPEG, PNG or WebP (`.jpg`, `.jpeg`, `.png`, `.webp`). Without it the roll is its dark gradient, as before.
 
-- **Fit.** A picture no wider than 4:3, a square cover say, is shown whole in the middle of the roll, the frame above the keys, over a copy of itself that fills the roll, blurred (`roll.whole`). The blur is a canvas filter, which Chrome, the video's browser, has; a preview in a browser without it shows that copy sharp. A wider one fills the roll without stretching: scaled to cover it, and its middle kept, so a 16:9 one loses its top and bottom and its subject should sit in its middle band.
+- **Fit.** A picture no wider than 4:3, a square cover say, is shown whole in the middle of the roll, the frame above the keys, over a copy of itself that fills the roll, blurred (`roll.whole`). The blur is a canvas filter, which Chrome, the video's browser, has; a preview in a browser without it shows that copy sharp. A wider one fills the roll without stretching: scaled to cover it, and its middle kept, so a 16:9 one loses its top and bottom and its subject should sit in its middle band. Under [the sheet music](#the-sheet-music) the picture fits the lower roll below it, and is whole up to 16:9 (`upToUnderSheet`).
 - **Dimmed.** The roll's light goes over it, see-through: `style.js`'s `roll.over`, darker at the top. The octave lines, the notes and their light are drawn over both.
 - **On the thumbnail** the picture is the cover beside the title ([The thumbnail](#the-thumbnail)).
 - **Where it lives.** Like the cards file, the picture stays in `work/` and is copied into the run's directory, never into the repository. Its credit goes in the upload's description.
 - **Errors.** A file with another suffix is refused with `error: …` and exit 1, before anything renders. A picture Chrome can't decode stops the page, so `render-video` ends with `node failed`. A `--background` that does not exist, or an `-o` that is the picture, is a usage error.
 
+## The sheet music
+
+`--sheet SCORE.txt --keys KEYS`, on `preview-video` and `render-video`, draws the arrangement as sheet music in a white band across the top of the frame, 300 pixels high, with the notes falling below it. Without it the frame is the roll alone. `SCORE.txt` is the score `build-arrangement` made `ARRANGED.mid` from ([docs/arranging.md](arranging.md)).
+
+- **`--keys`** is the key from bar 1, then each change of key with its bar, ascending: `'Db 42:D 60:Db'`. A key is a letter with an optional `#` or `b`, and an `m` for minor, whose signature is its relative major's: at most seven sharps or flats. The keys only choose the signatures and the accidentals; the notes are the score's, spelled as it spells them.
+- **On screen.** A page is 4 bars, and turns at their end. A shaded bar marks the latest notes, and a notehead is in its hand's colour while its key is down, green or blue and darker than the roll's; then it is ink again. The staves stay at one height from page to page. Colours and sizes are `style.js`'s `sheet`.
+- **The voices.** `M` and `R` share the treble staff: one voice where they move together in a bar or only one sounds, otherwise `M` with its stems up over `R` with its stems down. `L` is the bass staff. A role is one voice, so a note held past the role's next one is printed up to it, and a gap of a sixteenth or less between two is closed. The falling notes still show the lengths played.
+- **The values.** Everything is placed on thirty-seconds, the nearest one, and split with ties where a value would hide a beat. A note that runs past the last written bar is printed in the bars it reaches.
+- **The accidentals** hold to the bar's end on their line, for both voices of a staff, as a reader expects.
+- **The octave lines.** Bars whose top note reaches G6, and whose lowest is C5 or higher, are printed an octave lower under an 8va; bars whose lowest note is F1 or lower, and whose highest is C3 or lower, an octave higher over an 8vb.
+- **The size.** The whole song is engraved at one scale, the largest at which its tallest page fits the band and its densest page is not squeezed.
+- **What it needs:**
+  - a playable score: one `check-arrangement` finds clean without `--full`;
+  - the score the MIDI was built from: every note in the same hand at the same tick;
+  - 4/4, or a meter whose bar is as long, 2/2 or 8/8, which is printed as 4/4;
+  - no more than a tenth of its tokens off the sixteenth grid, in position or duration (one with a `.5` is off it);
+  - no key struck twice within a thirty-second, in one hand or both;
+  - every change of key within the printed bars;
+  - no page too tall or too dense to read in the band even at the smallest scale.
+- **Output.** A line before the peak: the pages, and how many tokens are off the sixteenth grid and so printed in thirty-seconds:
+
+  ```
+  sheet: 44 pages, 12 of 2150 tokens off the sixteenth grid
+  ```
+- **Errors.** `--sheet` without `--keys`, `--keys` without `--sheet`, and a `--keys` that doesn't parse are usage errors. A score that lacks any of the above prints `error: …` and exits 1 before the audio is rendered. One that isn't playable prints its first findings with the `check-arrangement` command that lists them all.
+- **On the thumbnail** there is no sheet: it would be too small to read.
+- **Repeatable.** The same score, MIDI and keys give byte-identical pages, with the Verovio version `pyproject.toml` pins. `tests/test_sheet.py` reads the printed notes back from the notation and compares them with the MIDI's.
+
 ## Previewing
 
-`pianoize preview-video ARRANGED.mid --cards CARDS.txt [--background PICTURE] [--soundfont SF2] [--gain G]` serves the video as a page to watch in a browser. `--soundfont` defaults to `$PIANOIZE_SOUNDFONT`, and `--gain` to 0.5, as in `render`.
+`pianoize preview-video ARRANGED.mid --cards CARDS.txt [--background PICTURE] [--sheet SCORE.txt --keys KEYS] [--soundfont SF2] [--gain G]` serves the video as a page to watch in a browser. `--soundfont` defaults to `$PIANOIZE_SOUNDFONT`, and `--gain` to 0.5, as in `render`.
 
 ```
 peak 0.412
@@ -96,16 +124,17 @@ It exports the notes, renders the audio with FluidSynth, pads or cuts it to the 
 
 ## Rendering the video
 
-`pianoize render-video ARRANGED.mid --cards CARDS.txt -o OUT.mp4 [--background PICTURE] [--soundfont SF2] [--gain G]` writes the MP4, and beside it `OUT.jpg`, its [thumbnail](#the-thumbnail). One run does this, in order:
+`pianoize render-video ARRANGED.mid --cards CARDS.txt -o OUT.mp4 [--background PICTURE] [--sheet SCORE.txt --keys KEYS] [--soundfont SF2] [--gain G]` writes the MP4, and beside it `OUT.jpg`, its [thumbnail](#the-thumbnail). One run does this, in order:
 
-1. Exports the notes, checks the cards, copies the background if there is one and picks the thumbnail's moment.
-2. Renders the audio with FluidSynth and pads or cuts it to the timeline.
-3. Matches its loudness ([below](#the-loudness)).
-4. Starts the local server on 127.0.0.1.
-5. Captures the page in Chrome, a PNG per frame.
-6. Pipes the frames and the audio into ffmpeg.
-7. Captures the thumbnail once, and has ffmpeg encode it as a JPEG.
-8. Replaces `OUT.jpg` and `OUT.mp4` with the results.
+1. With `--sheet`, checks the score and notates it.
+2. Checks the cards, copies the background if there is one, engraves the sheet if there is one and exports the notes.
+3. Renders the audio with FluidSynth, pads or cuts it to the timeline and picks the thumbnail's moment.
+4. Matches its loudness ([below](#the-loudness)).
+5. Starts the local server on 127.0.0.1.
+6. Captures the page in Chrome, a PNG per frame.
+7. Pipes the frames and the audio into ffmpeg.
+8. Captures the thumbnail once, and has ffmpeg encode it as a JPEG.
+9. Replaces `OUT.jpg` and `OUT.mp4` with the results.
 
 Its scratch directory, `.video-*`, sits beside `OUT.mp4` and is removed when the run ends. The files are replaced only at the end, so a failed or interrupted run leaves any existing ones as they were. It prints the peak, the same warning, the loudness match, then the frame count, the video's length and the thumbnail:
 
@@ -136,7 +165,7 @@ It is drawn at the frame's size and scaled down by ffmpeg.
 
 | part | seconds |
 | --- | --- |
-| Title card | 0 to 2, over the roll as the first notes fall in, fading out over its last `cards.fadeSeconds` (0.5, in `viewer/style.js`) |
+| Title card | 0 to 2, in the middle of the roll as the first notes fall in, fading out over its last `cards.fadeSeconds` (0.5, in `viewer/style.js`) |
 | Music | its first note sounds at 2 (`INTRO_SECONDS`), to the nearest frame. A rest before it longer than that is cut. The music runs to the later of the audio's end and the MIDI's end, rounded up to a whole frame; the video ends there |
 
 The audio's end is FluidSynth's release tail; the MIDI's end is its last tick. The frame rate is `FPS` = 60. These constants are in `src/pianoize/video.py`.
@@ -153,14 +182,14 @@ The audio's end is FluidSynth's release tail; the MIDI's end is its last tick. T
 
 ### Errors
 
-Usage errors exit 2: an `-o` that is the MIDI, the cards file, the SoundFont or the background (`would overwrite an input`), a MIDI, cards file or background that does not exist, and no `--soundfont` with `$PIANOIZE_SOUNDFONT` unset. Everything else prints `error: …` and exits 1:
+Usage errors exit 2: an `-o` that is the MIDI, the cards file, the SoundFont, the background or the score (`would overwrite an input`), a MIDI, cards file, background or score that does not exist, the [sheet's](#the-sheet-music) two options without each other, and no `--soundfont` with `$PIANOIZE_SOUNDFONT` unset. Everything else prints `error: …` and exits 1:
 
 - an `-o` that is a directory, before anything renders;
 - `node not found on PATH; install Node.js`;
 - `ffmpeg not found on PATH; install ffmpeg`;
 - `playwright-core is not installed; run npm ci in …/viewer`;
 - `ffmpeg failed to measure the loudness (N): …`;
-- the arrangement, cards and background errors above, a SoundFont FluidSynth can't load, a missing FluidSynth, and a failed ffmpeg, whose last lines are printed;
+- the arrangement, cards, background and sheet errors above, a SoundFont FluidSynth can't load, a missing FluidSynth, and a failed ffmpeg, whose last lines are printed;
 - `node failed (N); its error is above`, when Chrome did not start or the page did not load.
 
 Ctrl-C and `kill` stop the capture and ffmpeg, close Chrome, and leave no scratch directory.
@@ -178,26 +207,27 @@ Two renders of the same inputs with the same Chrome and ffmpeg gave identical fr
 | `index.html`, `style.css`, `controls.css` | The page: the canvas, the player under it, and on the home page the project's introduction and the file picker. `controls.css` styles the picker and the player, `style.css` the rest. The CSS takes its colours, font and corner radius from `style.js` through custom properties that `main.js` sets; only the page's own layout sizes are in it. |
 | `style.js` | Every colour, the frame's sizes, and the fall time (`fall.seconds`). No other module holds one. Timing that is not the fall time lives in Python. |
 | `keyboard.js` | The 88 keys: their layout, the positions and sizes of the white and black keys, and drawing them, each lit by the hand pressing it, with the felt's shadow and the black keys' bevels. |
+| `sheet.js` | The sheet music: loads the engraved pages, finds the noteheads on them, and draws the band with the page at a time, its cursor and its sounding notes. |
 | `falling.js` | Draws the falling notes and their glow. |
 | `sparks.js` | The light where a note meets its key: the flare, the beam and the sparks, each a function of the time alone. |
 | `effects.js` | The effects panel under the player, and `tune()`, which scales the glow, the flare, the beam and the sparks by its levels. |
 | `roll.js` | The data: `FORMAT_VERSION`, loading the notes, the title card's opacity at a time, which keys are pressed, and the falling notes' rectangles. |
-| `draw.js` | Draws one frame at a time `t` on the canvas: the roll's background, over the run's picture if it has one, the falling notes under the keyboard and the light over both, or a card. |
+| `draw.js` | Draws one frame at a time `t` on the canvas: the roll's background, over the run's picture if it has one, the falling notes under the keyboard and the light over both, the sheet's band, or a card. |
 | `picker.js` | The file picker: takes the chosen or dropped files, checks the JSON and the audio, and shows what is missing and what went wrong. It draws nothing. |
 | `transport.js` | The player: play and pause, the time, the seek bar, and the click and keys for them, over the `<audio>` element. |
-| `main.js` | Loads the manifest and the notes, and runs the page in one of its three modes. |
+| `main.js` | Loads the manifest, the notes, the picture and the sheet, and runs the page in one of its three modes. |
 | `capture.mjs` | Loads the page in Chrome and writes a PNG per frame to stdout, with Chrome's fast PNG encoder. |
 | `social.png` | The page's link preview (`og:image`), which is also the README's hero and the repository's social preview: a 1920×960 frame the viewer drew from made-up notes, beside the name and the tagline. |
 | `social.html`, `social.mjs` | Draw `social.png`. The page holds the notes, the text and its layout, with the colours and the font from `style.js`; `node social.mjs` captures it in Chrome, without the GPU so that a run with nothing changed writes the same bytes. Run it again when the look changes. |
-| `test/` | Node tests of the layout, the data, the sparks, the effects' tuning, the background's fit, and the thumbnail's title and colour. |
+| `test/` | Node tests of the layout, the data, the sparks, the effects' tuning, the background's fit, the sheet's page, cursor and place, and the thumbnail's title and colour. |
 
-- **The manifest.** The run's directory is served at `/run/`. `/run/manifest.json` names the run's `arrangement.json` and `audio.wav`, and its background picture or `null`, and holds the cards' lines and the timeline's `music_start`, `title_end`, `music_end` and `end`.
+- **The manifest.** The run's directory is served at `/run/`. `/run/manifest.json` names the run's `arrangement.json` and `audio.wav`, its background picture or `null` and its `sheet.json` or `null`, and holds the cards' lines and the timeline's `music_start`, `title_end`, `music_end` and `end`. `sheet.json` holds the `pages`, each with its `svg` file and its `start` and `end` in music seconds, and the `notes`: the `id` a printed note has in its page, its `hand`, the `on` and `off` of the note it prints, as the arrangement JSON has them, and `at`, the seconds of the place it is printed, later than `on` for a piece tied to the one before.
 - **Three modes.** With a run and no query, the page is the preview: the canvas fills the window above the player, and a frame is drawn at the audio's time on every animation frame. With `?capture` only the canvas shows, at its own size, and the page draws nothing by itself; `capture.mjs` calls `window.pianoize.drawAt(t)` for frame `i` at `t = i / FPS` and screenshots it. Where `run/manifest.json` is a 404, as on GitHub Pages, it is the home page. It fetches the run's files by relative paths, so it works below a path too.
 - **The sync rule.** A key lights while `on <= tMusic < off`, where `tMusic` is the video's time minus `music_start`. A note's key lights on the first frame at or after its onset, so within one frame (1/60 s) of the sound's start. The sync test measured the key lighting on the onset's frame, while the Salamander piano's attack passes −40 dBFS (0.01) about 20 ms later. The flare, the beam and the sparks start at the note-on too, and none reaches the keys' bottom 40 pixels, which the test reads.
 - **Tests.** `cd viewer && npm ci && npm test` runs the Node tests. They need no browser.
 - **The npm cache** is npm's default, `~/.npm`.
 
-The Python tests are `tests/test_roll.py`, `tests/test_video.py` and `tests/test_serve.py`. `uv run --frozen pytest -m "not video and not tsumugi"` skips the slow ones that capture in Chrome and encode; an `-m` of your own replaces the default's `not tsumugi`, so it is named again. The sync test also needs `PIANOIZE_SOUNDFONT` and FluidSynth.
+The Python tests are `tests/test_roll.py`, `tests/test_sheet.py`, `tests/test_video.py` and `tests/test_serve.py`. `uv run --frozen pytest -m "not video and not tsumugi"` skips the slow ones that capture in Chrome and encode; an `-m` of your own replaces the default's `not tsumugi`, so it is named again. The sync test also needs `PIANOIZE_SOUNDFONT` and FluidSynth.
 
 ### On GitHub Pages
 

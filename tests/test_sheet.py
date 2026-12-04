@@ -378,6 +378,15 @@ def test_another_meter_is_refused(made):
         sheet.notate(*made(*one("L 0:C3:8"), meta=meta), [(1, 0)])
 
 
+def test_a_meter_of_a_bar_as_long_is_printed_as_four_four(made):
+    meta = [(0, mido.MetaMessage("time_signature", numerator=2, denominator=2))]
+    lines = one("M 0:C5:16", "L 0:C3:8 8:E3:8")
+
+    cut = sheet.notate(*made(*lines, meta=meta), [(1, 0)])
+
+    assert cut == sheet.notate(*made(*lines), [(1, 0)])
+
+
 # --- the document
 
 

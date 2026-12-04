@@ -23,7 +23,7 @@ pianoize is a [Claude Code](https://claude.com/claude-code) plugin and a Python 
 - **Arranged by Claude, bar by bar.** An arranger agent reads the melody and the band's parts, or the cover when you ask for it, and writes a two-hand score that keeps the tune, the groove and the song's signature hits. You listen, name the bars to change in plain words, and approve.
 - **Checked to be playable.** The accompaniment is checked against the score's chords, and each hand against what an advanced pianist can play: the notes it holds, its span, its jumps and the hands never crossing. A full arrangement, for listening rather than playing, drops the limits on the hands; a sung song's default keeps them on the left hand alone.
 - **Deterministic.** The CLI never calls an LLM. Claude writes a plain-text score; pianoize builds it into MIDI, and the same inputs always give the same bytes. There is no API key: the writing happens in your Claude Code session.
-- **Falling notes in the browser or as an MP4.** Drop the arrangement on [the viewer](https://zeikar.dev/pianoize/) to watch it fall, or render a 1920×1080, 60 fps video with glowing notes, flares and sparks. The right hand is green and the left blue, as in Synthesia.
+- **Falling notes in the browser or as an MP4.** Drop the arrangement on [the viewer](https://zeikar.dev/pianoize/) to watch it fall, or render a 1920×1080, 60 fps video with glowing notes, flares and sparks. The right hand is green and the left blue, as in Synthesia. A playable arrangement can have its sheet music above the notes.
 - **Local and private.** The models run on your machine, and the audio and everything made from it stay in the song's folder. The viewer reads your files in the browser and uploads nothing.
 
 ## Quick start
@@ -73,7 +73,7 @@ pianoize is developed on an Apple-silicon Mac.
 - **An agent writes the arrangement, code builds and checks it.** The arranger dumps the song bar by bar and writes a per-bar score for two hands into `work/`. pianoize turns the score into MIDI on the song's tempo grid, every note at one velocity, and checks that it is playable, unless it is a full arrangement written for listening, and that it fits the harmony ([decision](docs/decisions.md#an-agent-writes-the-arrangement)).
 - **The audio check.** The arranger can't hear, so `check-line` compares a transcribed line with the stem table and lists the notes the recording doesn't support and the stretches it sounds with no note; `read-stem` prints what a stem sounds in a bar the list can't cover. `compare-repeats` lists the sung notes one repeat of a phrase has and another lacks, and `check-piano` the band piano's notes a section it leads leaves out. tsumugi still transcribes everything: the list is evidence to weigh, never flagged ([decision](docs/decisions.md#the-audio-check)).
 - **Three paths.** A trial compared the audio-to-piano models that run on a Mac; tsumugi-piano-cover kept the most harmony and sounded best, and its cover was the first starting point ([decision](docs/decisions.md#the-arrangement-starts-from-tsumugi-piano-cover)); it is now the path taken when you ask for it. An instrumental is arranged from tsumugi's transcription of the band alone ([decision](docs/decisions.md#the-transcription-only-arrangement)), and a sung song from the transcription and its melody, the band's parts over a pianist's left hand ([decision](docs/decisions.md#the-vocal-arrangement)). Neither reads the cover, so neither carries its non-commercial terms.
-- **Falling notes.** A piano roll drawn over time needs no bar lines or time signature. One web page draws every frame, so the browser preview and the MP4 can't disagree ([docs/rendering.md](docs/rendering.md)).
+- **Falling notes.** A piano roll drawn over time needs no bar lines or time signature; the optional sheet music above it takes them from the score. One web page draws every frame, so the browser preview and the MP4 can't disagree ([docs/rendering.md](docs/rendering.md)).
 
 ## Status
 
@@ -102,7 +102,7 @@ pianoize keeps to these, and so must every change to it. The reasons are in [doc
 | --- | --- |
 | [docs/preparing.md](docs/preparing.md) | `pianoize setup` and `prepare`: what they install, where, and what they write |
 | [docs/arranging.md](docs/arranging.md) | the score format, the arranging commands and what the check covers |
-| [docs/rendering.md](docs/rendering.md) | rendering a MIDI file, the arrangement JSON, the cards file, the viewer and the video commands |
+| [docs/rendering.md](docs/rendering.md) | rendering a MIDI file, the arrangement JSON, the cards file, the sheet music, the viewer and the video commands |
 | [docs/decisions.md](docs/decisions.md) | every design decision in force, with its reason, and the license records |
 
 ## Development

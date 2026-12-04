@@ -468,6 +468,7 @@ def _keysig(fifths: int) -> str:
 def notate(score: Score, midi: mido.MidiFile, keys: list[tuple[int, int]]) -> Notation:
     """The score, which must be what `midi` plays, as an MEI document."""
     meter = bars.meter(midi)
+    # 2/2 and 8/8, which tsumugi writes for some songs in 4/4, fill the same bar.
     if meter.sixteenths_per_bar != 16:
         raise SheetError(
             f"the sheet is 4/4 only; the MIDI is {meter.numerator}/{meter.denominator}"
