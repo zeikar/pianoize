@@ -20,6 +20,7 @@ class _Handler(SimpleHTTPRequestHandler):
         ".jpg": "image/jpeg",
         ".jpeg": "image/jpeg",
         ".png": "image/png",
+        ".svg": "image/svg+xml",
         ".webp": "image/webp",
     }
 

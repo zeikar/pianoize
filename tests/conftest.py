@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 import soundfile
 
-from pianoize import tsumugi
+from pianoize import arrange, arrangement, bars, tsumugi
 from pianoize.arrange import TRACKS
 
 # Typer colours its errors under GITHUB_ACTIONS or FORCE_COLOR, and wraps them in a box, at a point
@@ -92,6 +92,19 @@ def write_score(tmp_path: Path) -> Callable[..., Path]:
         return path
 
     return write
+
+
+@pytest.fixture
+def made(tick_midi):
+    """A score of these lines, and the MIDI build-arrangement makes of it."""
+
+    def make(*lines, tempos=None, meta=None, ticks_per_beat=480):
+        cover = tick_midi([], tempos, meta, ticks_per_beat)
+        meter = bars.meter(cover)
+        score = arrangement.parse("\n".join(["format 1", *lines]), meter.sixteenths_per_bar)
+        return score, arrange.build(score, cover)
+
+    return make
 
 
 @pytest.fixture

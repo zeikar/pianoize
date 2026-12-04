@@ -6,7 +6,7 @@ from collections import Counter
 import mido
 import pytest
 
-from pianoize import arrange, arrangement, bars, notes, roll, sheet
+from pianoize import arrangement, bars, notes, roll, sheet
 
 NS = "{http://www.music-encoding.org/ns/mei}"
 ID = "{http://www.w3.org/XML/1998/namespace}id"
@@ -37,19 +37,6 @@ EVERYTHING = [
     "L 0:Ab2:16",
 ]
 EVERYTHING_KEYS = "D 6:Ab"
-
-
-@pytest.fixture
-def made(tick_midi):
-    """A score of these lines, and the MIDI build-arrangement makes of it."""
-
-    def make(*lines, tempos=None, meta=None, ticks_per_beat=480):
-        cover = tick_midi([], tempos, meta, ticks_per_beat)
-        meter = bars.meter(cover)
-        score = arrangement.parse("\n".join(["format 1", *lines]), meter.sixteenths_per_bar)
-        return score, arrange.build(score, cover)
-
-    return make
 
 
 @pytest.fixture

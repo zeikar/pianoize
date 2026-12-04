@@ -10,13 +10,14 @@ import time
 import zlib
 from pathlib import Path
 
+import mido
 import numpy as np
 import pytest
 import soundfile
 from conftest import SAMPLE_RATE
 from typer.testing import CliRunner
 
-from pianoize import serve, video
+from pianoize import serve, sheet, video
 from pianoize.cli import app
 
 # Looked up at import, before fake_fluidsynth makes shutil.which answer every name.
@@ -176,6 +177,37 @@ def test_prepare_fills_the_run_directory(tmp_path, fake_fluidsynth, hands_midi):
     assert soundfile.info(run / "audio.wav").frames == round(moments.end * SAMPLE_RATE)
     manifest = json.loads((run / "manifest.json").read_text())
     assert manifest["background"] is None
+    assert manifest["sheet"] is None
+
+
+def test_prepare_writes_the_sheet_and_names_it(tmp_path, fake_fluidsynth, made):
+    score, midi = made("bar 1 | N.C.", "M 0:C5:16", "L 0:C3:16")
+    manifests = []
+    for name, notation in (("without", None), ("with", sheet.notate(score, midi, [(1, 0)]))):
+        run = tmp_path / name
+        run.mkdir()
+        video.prepare(midi, "Title\n", tmp_path / "font.sf2", run, 0.5, None, notation)
+        manifests.append(json.loads((run / "manifest.json").read_text()))
+
+    without, written = (
+        sorted(p.name for p in (tmp_path / d).iterdir()) for d in ("without", "with")
+    )
+    assert set(written) - set(without) == {"sheet.json", "sheet-1.svg"}
+    assert [m.pop("sheet") for m in manifests] == [None, "sheet.json"]
+    assert manifests[0] == manifests[1]
+
+
+def test_prepare_engraves_before_it_renders(tmp_path, fake_fluidsynth, made, monkeypatch):
+    score, midi = made("bar 1 | N.C.", "M 0:C5:16", "L 0:C3:16")
+    notation = sheet.notate(score, midi, [(1, 0)])
+
+    def engrave(notation):
+        raise sheet.SheetError("too tall")
+
+    monkeypatch.setattr(sheet, "engrave", engrave)
+    with pytest.raises(sheet.SheetError, match="too tall"):
+        video.prepare(midi, "Title\n", tmp_path / "font.sf2", tmp_path, 0.5, None, notation)
+    assert fake_fluidsynth.calls == []
 
 
 def test_prepare_copies_the_background_and_names_it(tmp_path, fake_fluidsynth, hands_midi):
@@ -413,7 +445,7 @@ def test_render_video_passes_the_background_on(inputs, fake_fluidsynth, fake_too
     seen = []
 
     def prepare(*args):
-        seen.append(args[-1])
+        seen.append(args[5])
         raise video.VideoError("stop here")
 
     monkeypatch.setattr(video, "prepare", prepare)
@@ -424,6 +456,186 @@ def test_render_video_passes_the_background_on(inputs, fake_fluidsynth, fake_too
         assert CliRunner().invoke(app, [*args, *background]).exit_code == 1
 
     assert seen == [None, picture]
+
+
+@pytest.fixture
+def scored(inputs, made, write_score, fake_fluidsynth, fake_tools):
+    """Runs render-video on the MIDI of `lines`, with the score of `edited` (`lines` without it)
+    as the sheet, and asserts that nothing of a failed run is left."""
+
+    def run(*lines, keys="C", edited=None, midi=None):
+        (midi or made(*lines)[1]).save(inputs["midi"])
+        score = write_score(*(edited or lines))
+        folder = inputs["midi"].parent
+        args = ["render-video", str(inputs["midi"]), "--cards", str(inputs["cards"])]
+        args += ["--soundfont", str(inputs["soundfont"]), "-o", str(folder / "out.mp4")]
+        args += ["--sheet", str(score), "--keys", keys]
+        result = CliRunner().invoke(app, args)
+        assert fake_fluidsynth.calls == []
+        assert not list(folder.glob(".video-*"))
+        return result
+
+    return run
+
+
+PLAYABLE = ["bar 1 | C", "M 0:C5:16", "L 0:C3:16"]
+
+
+def test_render_video_hands_the_sheet_on(scored, monkeypatch):
+    seen = []
+
+    def prepare(*args):
+        seen.append(args)
+        raise video.VideoError("stop here")
+
+    monkeypatch.setattr(video, "prepare", prepare)
+    opened, notated = [], []
+    read, notate = mido.MidiFile, sheet.notate
+
+    def counted(*args, **kwargs):
+        opened.append(args)
+        return read(*args, **kwargs)
+
+    monkeypatch.setattr(sheet, "notate", lambda *a: notated.append(a[1]) or notate(*a))
+    monkeypatch.setattr(mido, "MidiFile", counted)
+
+    result = scored("bar 1 | C", "M 0:C5:16", "L " + " ".join(f"{p}:C3:1" for p in range(15)))
+    assert result.output == (
+        "sheet: 1 pages, 0 of 16 tokens off the sixteenth grid\nerror: stop here\n"
+    )
+    assert isinstance(seen[0][6], sheet.Notation)
+    assert seen[0][0] is notated[0]
+    # The fixture's own build opens no file; the command opens the MIDI once.
+    assert sum(str(args[0]).endswith("arranged.mid") for args in opened if args) == 1
+
+
+def test_render_video_without_a_sheet_notates_nothing(inputs, fake_tools, monkeypatch):
+    seen = []
+
+    def prepare(*args):
+        seen.append(args[6])
+        raise video.VideoError("stop here")
+
+    monkeypatch.setattr(video, "prepare", prepare)
+
+    _render(inputs, inputs["midi"].parent / "out.mp4")
+
+    assert seen == [None]
+
+
+@pytest.mark.parametrize(
+    "extra, said",
+    [
+        (["--keys", "C"], "needs --sheet"),
+        (["--sheet", "SCORE"], "needs --keys"),
+        (["--sheet", "SCORE", "--keys", "C 9:Hb"], "'9:Hb'"),
+    ],
+)
+def test_render_video_wants_a_sheet_and_its_keys(
+    inputs, write_score, fake_fluidsynth, fake_tools, extra, said
+):
+    score = str(write_score(*PLAYABLE))
+    args = ["render-video", str(inputs["midi"]), "--cards", str(inputs["cards"])]
+    args += ["--soundfont", str(inputs["soundfont"])]
+    args += ["-o", str(inputs["midi"].parent / "out.mp4")]
+    args += [score if argument == "SCORE" else argument for argument in extra]
+
+    result = CliRunner().invoke(app, args)
+
+    assert result.exit_code == 2
+    assert said in result.output
+    assert fake_fluidsynth.calls == []
+
+
+def test_render_video_refuses_to_overwrite_the_score(inputs, write_score, fake_tools):
+    score = write_score(*PLAYABLE)
+    before = score.read_bytes()
+    args = ["render-video", str(inputs["midi"]), "--cards", str(inputs["cards"])]
+    args += ["--soundfont", str(inputs["soundfont"]), "-o", str(score)]
+
+    result = CliRunner().invoke(app, [*args, "--sheet", str(score), "--keys", "C"])
+
+    assert result.exit_code == 2
+    assert "would overwrite an input" in " ".join(result.output.split())
+    assert score.read_bytes() == before
+
+
+def test_render_video_refuses_a_score_that_is_not_playable(scored, inputs):
+    wide = "L " + " ".join(f"{place}:C2+C4:2" for place in range(0, 14, 2))
+
+    result = scored("bar 1 | C", "M 0:C5:16", wide)
+
+    assert result.exit_code == 1
+    [error, *shown] = result.output.splitlines()
+    score = inputs["midi"].parent / "score.txt"
+    assert error == (
+        f"error: {score}: the sheet needs a playable score, and the check finds 7 problems; "
+        f"see pianoize check-arrangement {score} --cover {inputs['midi']}"
+    )
+    assert len(shown) == 5
+    # As the check prints it.
+    check = CliRunner().invoke(
+        app, ["check-arrangement", str(score), "--cover", str(inputs["midi"])]
+    )
+    assert shown[0] in check.output.splitlines()
+
+
+def test_render_video_names_a_score_without_notes(scored, inputs, hands_midi):
+    result = scored(midi=hands_midi([(0, 480, 72, 80)], []), edited=["bar 1 | C"])
+
+    assert result.exit_code == 1
+    assert "score.txt: the score has no notes" in result.output
+
+
+FILL = "R " + " ".join(f"{place}:C5:1" for place in range(16))
+
+
+@pytest.mark.parametrize(
+    "lines, keys, said",
+    [
+        ([*PLAYABLE[:2], "L 0:C3:8.5"], "C", "1 of 2 tokens are off the sixteenth grid"),
+        (PLAYABLE, "C 2:D", "--keys changes key at bar 2; the sheet has 1 bars"),
+        (
+            ["bar 1 | C", FILL, "bar 2 | C", "R 0:C5:1 0.2:C5:1"],
+            "C",
+            "bar 2: C5 is struck twice within a thirty-second",
+        ),
+    ],
+)
+def test_render_video_refuses_what_the_sheet_cannot_show(scored, lines, keys, said):
+    result = scored(*lines, keys=keys)
+
+    assert result.exit_code == 1
+    assert said in result.output
+
+
+def test_render_video_refuses_a_score_edited_after_the_build(scored):
+    result = scored(*PLAYABLE, edited=[*PLAYABLE[:2], "L 0:E3:16"])
+
+    assert result.exit_code == 1
+    assert "run build-arrangement again" in result.output
+
+
+def test_render_video_refuses_a_sheet_in_three_four(scored, made):
+    lines = ["bar 1 | C", "M 0:C5:12", "L 0:C3:12"]
+    meta = [(0, mido.MetaMessage("time_signature", numerator=3, denominator=4))]
+
+    result = scored(midi=made(*lines, meta=meta)[1], edited=lines)
+
+    assert result.exit_code == 1
+    assert "4/4 only" in result.output
+
+
+def test_render_video_reports_a_sheet_that_cannot_be_engraved(scored, monkeypatch):
+    def write(*args):
+        raise sheet.SheetError("too tall")
+
+    monkeypatch.setattr(sheet, "write", write)
+
+    result = scored(*PLAYABLE)
+
+    assert result.exit_code == 1
+    assert "error: too tall" in result.output
 
 
 def test_render_video_refuses_to_overwrite_the_background(inputs, fake_fluidsynth, fake_tools):

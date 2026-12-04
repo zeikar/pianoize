@@ -139,6 +139,12 @@ def check(
     return findings
 
 
+def line(finding: Finding, meter: Meter) -> str:
+    listed = "" if finding.flagged else " (listed, not flagged)"
+    place = where(meter, finding.tick)
+    return f"{place}  {finding.hand}  {finding.rule}  {finding.detail}{listed}"
+
+
 def report(findings: list[Finding], meter: Meter) -> str:
     """One line per finding, grouped by rule with each rule's count and flagged count, then
     `problems: K` counting the flagged findings, or `clean` when none is flagged."""
@@ -148,10 +154,7 @@ def report(findings: list[Finding], meter: Meter) -> str:
         if found:
             flagged = sum(finding.flagged for finding in found)
             lines.append(f"{rule}: {len(found)} ({flagged} flagged)")
-        for finding in found:
-            listed = "" if finding.flagged else " (listed, not flagged)"
-            place = where(meter, finding.tick)
-            lines.append(f"  {place}  {finding.hand}  {rule}  {finding.detail}{listed}")
+        lines += [f"  {line(finding, meter)}" for finding in found]
     problems = sum(finding.flagged for finding in findings)
     lines.append(f"problems: {problems}" if problems else "clean")
     return "\n".join(lines)

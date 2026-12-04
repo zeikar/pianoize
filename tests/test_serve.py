@@ -1,11 +1,12 @@
 import urllib.error
 import urllib.request
 
+import mido
 import numpy as np
 import pytest
 from typer.testing import CliRunner
 
-from pianoize import serve, video
+from pianoize import serve, sheet, video
 from pianoize.cli import app
 
 
@@ -18,6 +19,7 @@ def server(tmp_path):
     (viewer / "index.html").write_text("<p>hi</p>")
     (viewer / "main.js").write_text("export {};")
     (run / "manifest.json").write_text("{}")
+    (run / "sheet-1.svg").write_text("<svg/>")
     (tmp_path / "secret").write_text("no")
     (viewer / "secret").write_text("no")
     started = serve.start(viewer, run)
@@ -34,6 +36,7 @@ def test_serves_the_viewer_and_the_run_directory(server):
     assert get(server, "/")[:2] == (200, "text/html")
     assert get(server, "/main.js")[:2] == (200, "text/javascript")
     assert get(server, "/run/manifest.json")[:2] == (200, "application/json")
+    assert get(server, "/run/sheet-1.svg")[:2] == (200, "image/svg+xml")
 
 
 def test_the_queue_takes_every_file_the_page_asks_for_at_once(server):
@@ -140,3 +143,62 @@ def test_preview_video_refuses_an_empty_title_card(preview, fake_fluidsynth):
     assert "error:" in result.output
     assert fake_fluidsynth.calls == []
     assert not list(preview.tmp.glob(".preview-*"))
+
+
+@pytest.fixture
+def scored(preview, made, write_score):
+    """The preview's MIDI made from a playable score, and that score's --sheet and --keys."""
+    lines = ["bar 1 | N.C.", "M 0:C5:16", "L 0:C3:16"]
+    made(*lines)[1].save(preview.tmp / "arranged.mid")
+    return ["--sheet", str(write_score(*lines)), "--keys", "C"]
+
+
+def test_preview_video_serves_a_sheet(preview, scored):
+    result = preview(*scored)
+
+    assert result.exit_code == 0, result.output
+    assert "sheet: 1 pages, 0 of 2 tokens off the sixteenth grid\n" in result.output
+    assert not list(preview.tmp.glob(".preview-*"))
+
+
+def test_preview_video_reports_a_sheet_that_cannot_be_engraved(
+    preview, scored, fake_fluidsynth, monkeypatch
+):
+    def write(*args):
+        raise sheet.SheetError("too tall")
+
+    monkeypatch.setattr(sheet, "write", write)
+
+    result = preview(*scored)
+
+    assert result.exit_code == 1
+    assert "error: too tall" in result.output
+    assert fake_fluidsynth.calls == []
+    assert not list(preview.tmp.glob(".preview-*"))
+
+
+def test_preview_video_renders_the_midi_it_notated(preview, scored, monkeypatch):
+    opened, notated, prepared = [], [], []
+    read, notate, prepare = mido.MidiFile, sheet.notate, video.prepare
+
+    def counted(*args, **kwargs):
+        opened.append(args)
+        return read(*args, **kwargs)
+
+    monkeypatch.setattr(mido, "MidiFile", counted)
+    monkeypatch.setattr(sheet, "notate", lambda *a: notated.append(a[1]) or notate(*a))
+    monkeypatch.setattr(video, "prepare", lambda *a: prepared.append(a[0]) or prepare(*a))
+
+    result = preview(*scored)
+
+    assert result.exit_code == 0, result.output
+    assert sum(str(args[0]).endswith("arranged.mid") for args in opened if args) == 1
+    assert notated[0] is prepared[0]
+
+
+def test_preview_video_needs_a_sheet_for_its_keys(preview, fake_fluidsynth):
+    result = preview("--keys", "C")
+
+    assert result.exit_code == 2
+    assert "needs --sheet" in result.output
+    assert fake_fluidsynth.calls == []
