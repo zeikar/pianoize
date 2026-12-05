@@ -121,6 +121,7 @@ def halves(meter: Meter, tick: int) -> int:
 
 def nearest(meter: Meter, tick: int) -> tuple[int, float]:
     """As position, for a tick rounded to the nearest half-sixteenth first, as the dump places a
-    note: an onset just ahead of a bar line reads on the downbeat it anticipates."""
+    note on the half grid (a `C` or `I` triplet it prints at 9.333 reads 9.5 here): an onset just
+    ahead of a bar line reads on the downbeat it anticipates."""
     bar, half = divmod(halves(meter, tick), 2 * meter.sixteenths_per_bar)
     return bar + 1, half / 2

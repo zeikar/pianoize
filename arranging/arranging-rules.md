@@ -42,7 +42,7 @@ In a section without vocal, an intro, an interlude, a bridge or an ending, an in
 
 With a source, the dump shows the band under `C` in every bar. `C` leaves parts of the band out, as your front end says; take back the ones the song is known by. Record what each section takes under "The band" in `notes.md`.
 
-- **The backing vocal under the melody.** Where `vocal_harmony` sings with the lead, `R` takes its line under `M`, a third or a sixth below, in the octave your right-hand file says. Its notes are chord tones, or passing tones marked `~`.
+- **The backing vocal under the melody.** Where `vocal_harmony` sings with the lead, `R` takes its line under `M`, a third or a sixth below, in the octave your right-hand file says. Its notes are chord tones, or passing tones marked `~`. Where it sings above the lead, and the recording carries it there, it goes on `M` with the lead under it on `R`, as "The vocals stem reads one voice" in `audio-check.md` says.
 - **Riffs and fills in the voice's gaps** go on top of the right hand where `V` rests, as "Where no one sings" says of a section.
 - **Stops and breakdowns follow the band, not `C`.** Where the drums and the band stop after a hit, end every accompaniment note there, even where `C` lets a chord ring. Where the drums thin to a kick on the downbeat and the band holds its chords, drop the section's running figure: hold the chords, or keep only the figure the band keeps going there.
 - **A repeat copies only what repeats.** A copied section takes its source's texture with it: check each copied bar's `D` and `I` lines against its source bar's, and override where the band drops out, holds or changes figure.

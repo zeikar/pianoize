@@ -1,7 +1,8 @@
 """The left hand against the band, for the arranger to fix or justify and never flagged: a note
 may stand off the band on purpose, and the transcription can be wrong. The band is tsumugi's
-transcription, placed as the dump places it: by its seconds on the cover's tempo map, each end
-rounded to the nearest half-sixteenth. At each left-hand attack:
+transcription, placed by its seconds on the cover's tempo map, each end rounded to the nearest
+half-sixteenth, as the dump places it everywhere but a triplet on its `I` lines. At each
+left-hand attack:
 
 - a band-piano or bass note is held when its rounded onset is at or before the attack's rounded
   tick, its rounded end after it, and it lasts HELD_MIN_HALVES or more; the bass counts only at

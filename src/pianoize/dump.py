@@ -1,7 +1,9 @@
 """The cover and the melody bar by bar as text: an arranging agent's only view of the song. Every
 tick is rounded to the nearest half-sixteenth before its bar is taken, so an onset played just
-ahead of a bar line reads on the downbeat it anticipates."""
+ahead of a bar line reads on the downbeat it anticipates. A triplet's onsets on the `C` and `I`
+lines print on thirds of a sixteenth instead (_sixths)."""
 
+import math
 from collections import defaultdict
 from collections.abc import Iterator
 
@@ -21,6 +23,80 @@ DRUM_GROUPS = {
     "cymbal": {49, 51, 57},
 }
 _OTHER = "other"
+# A `C` or `I` onset prints on a third of a sixteenth where its quarter-note beat holds a
+# triplet: two onsets of its line within _THIRD_WINDOW of a third, one a third past a sixteenth
+# and one two thirds past. The window is half the distance from a third to the nearest
+# half-sixteenth, so an onset this near a third is always nearer it than the half grid; a
+# transcribed triplet note can sit about a fifteenth of a sixteenth off its third, which a
+# tighter window would miss. Both kinds are required: sixteenths played a steady third late put
+# every onset a third past a sixteenth and none two thirds past, so they keep the half grid.
+# Within such a beat, an onset within _SNAP of a third the beat strikes goes onto it too, so a
+# chord one of whose notes was transcribed a little further off still prints as one attack; a
+# third the beat doesn't strike takes none, so a straight note played late keeps the half grid.
+# An onset halfway between two sixteenths is _SNAP from a third and keeps the half grid.
+_THIRD_WINDOW = 1 / 12
+_SNAP = 1 / 6
+
+
+def _later(value: float) -> int:
+    """The nearest integer, a tie going later, as `halves` rounds."""
+    return math.floor(value + 0.5)
+
+
+def _sixths(meter: bars.Meter, ticks: list[int]) -> list[int]:
+    """Each of a line's onset ticks in sixths of a sixteenth from tick 0: its half-sixteenth
+    (`halves`) times 3, or, in a quarter-note beat that holds a triplet (_THIRD_WINDOW), the
+    third of a sixteenth the beat strikes that it is within _SNAP of, times 2. Eighth-note
+    triplets, three onsets a beat, so print at 0, 1.333 and 2.667 rather than the 0, 1.5 and 2.5
+    the half grid bends them to."""
+    sixteenth = meter.sixteenth_ticks
+    beat_ticks = 4 * sixteenth
+
+    def beat(tick: int) -> tuple[int, int]:
+        bar, into = divmod(tick, meter.bar_ticks)
+        return bar, into // beat_ticks
+
+    def third_of(tick: int, window: float) -> int | None:
+        third = _later(3 * tick / sixteenth)
+        if third % 3 and abs(tick / sixteenth - third / 3) <= window:
+            return third
+        return None
+
+    struck: defaultdict[tuple[int, int], set[int]] = defaultdict(set)
+    for tick in ticks:
+        third = third_of(tick, _THIRD_WINDOW)
+        if third is not None:
+            struck[beat(tick)].add(third)
+    found = []
+    for tick in ticks:
+        here = struck[beat(tick)]
+        third = third_of(tick, _SNAP - 1e-9) if {t % 3 for t in here} == {1, 2} else None
+        found.append(2 * third if third in here else 3 * halves(meter, tick))
+    return found
+
+
+def _length(meter: bars.Meter, on: int, off_tick: int, struck: set[int]) -> int:
+    """A note's length in sixths of a sixteenth, from its onset in sixths, `on`, to its end. The
+    end is the third of a sixteenth it is within _THIRD_WINDOW of where its line strikes that
+    third, `struck` (sixths), and the length then comes to whole thirds, so each note of a
+    triplet reads `1.333`; for a note starting on a third, also where the third is nearer than
+    the half grid. Otherwise the end is its rounded half-sixteenth, as everywhere else, and a note
+    from a third to the half grid reads in sixths, `1.167`. Never negative."""
+    at = off_tick / meter.sixteenth_ticks
+    third = _later(3 * at)
+    half = 3 * halves(meter, off_tick)
+    struck_there = third % 3 and abs(at - third / 3) <= _THIRD_WINDOW and 2 * third in struck
+    if struck_there and (2 * third - on) % 2 == 0:
+        return max(0, 2 * third - on)
+    if on % 3 and third % 3 and abs(at - third / 3) < abs(at - half / 6):
+        return max(0, 2 * third - on)
+    return max(0, half - on)
+
+
+def _number(sixths: int) -> str:
+    """Sixths of a sixteenth as the dump prints a position or a duration: `9.5` on the half grid,
+    `9.333` on a third."""
+    return f"{sixths / 6:g}" if sixths % 3 == 0 else f"{sixths / 6:.3f}"
 
 
 def _drum_hits(source: mido.MidiFile) -> Iterator[tuple[float, str]]:
@@ -63,7 +139,7 @@ def lines(
     that exist. Without a `melody`, as on an instrumental, every `V` line is empty and, with a
     `source`, every bar gets its `I` lines."""
     meter = bars.meter(cover)
-    per_bar = 2 * meter.sixteenths_per_bar
+    per_bar = 6 * meter.sixteenths_per_bar  # sixths of a sixteenth, the `C` and `I` lines' unit
 
     def place(tick: int) -> tuple[int, str]:
         """The 1-based bar of a rounded tick and its position, `pos:`."""
@@ -71,7 +147,7 @@ def lines(
         return bar, f"{sixteenths:g}:"
 
     heads: defaultdict[int, list[str]] = defaultdict(list)
-    # bar -> half-sixteenths into it -> (pitch, duration, velocity) of each note struck there
+    # bar -> sixths of a sixteenth into it -> (pitch, duration, velocity) of each note struck there
     struck: defaultdict[int, defaultdict[int, list]] = defaultdict(lambda: defaultdict(list))
     sung: defaultdict[int, list[str]] = defaultdict(list)
     for seconds, text in markers(cover):
@@ -79,9 +155,12 @@ def lines(
         # A line break in a marker would start a line the agent cannot place, and a run of
         # spaces would read as the gap between two header fields.
         heads[bar].append(pos + " ".join(text.split()))
-    for note in notes.read(cover):
-        on, off = halves(meter, note.on_tick), halves(meter, note.off_tick)
-        struck[on // per_bar + 1][on % per_bar].append((note.pitch, (off - on) / 2, note.velocity))
+    played = notes.read(cover)
+    onsets = _sixths(meter, [note.on_tick for note in played])
+    struck_at = set(onsets)
+    for note, on in zip(played, onsets, strict=True):
+        length = _length(meter, on, note.off_tick, struck_at)
+        struck[on // per_bar + 1][on % per_bar].append((note.pitch, length, note.velocity))
     for note in notes.read(melody) if melody is not None else []:
         on, off = notes.tick_at(cover, note.onset), notes.tick_at(cover, note.offset)
         bar, pos = place(on)
@@ -95,23 +174,30 @@ def lines(
         name = " ".join(track.name.split())  # as a marker's text, so a name reads as one field
         if not name:
             continue
-        # bar -> half-sixteenths into it -> (pitch, duration) of each note struck there
+        # bar -> sixths of a sixteenth into it -> (pitch, duration) of each note struck there
         attacks: defaultdict[int, defaultdict[int, list]] = defaultdict(lambda: defaultdict(list))
-        for note in notes.read(source, [index]):
-            # tick_in on the one map: tick_at would rebuild it for each of a band's many notes.
-            on, off = (
-                halves(meter, notes.tick_in(segments, meter.ticks_per_beat, seconds))
-                for seconds in (note.onset, note.offset)
+        # tick_in on the one map: tick_at would rebuild it for each of a band's many notes.
+        line_notes = [
+            (
+                note.pitch,
+                notes.tick_in(segments, meter.ticks_per_beat, note.onset),
+                notes.tick_in(segments, meter.ticks_per_beat, note.offset),
             )
-            attacks[on // per_bar + 1][on % per_bar].append((note.pitch, (off - on) / 2))
+            for note in notes.read(source, [index])
+        ]
+        onsets = _sixths(meter, [on_tick for _, on_tick, _ in line_notes])
+        line_at = set(onsets)
+        for (pitch, _, off_tick), on in zip(line_notes, onsets, strict=True):
+            length = _length(meter, on, off_tick, line_at)
+            attacks[on // per_bar + 1][on % per_bar].append((pitch, length))
         for bar, chords in attacks.items():
             line = [
-                f"{half / 2:g}:"
+                f"{_number(at)}:"
                 + ",".join(
-                    f"{pitch_name(p)}({d:g})"
+                    f"{pitch_name(p)}({_number(d)})"
                     for p, d in (sorted(chord) if every_note else [max(chord)])
                 )
-                for half, chord in sorted(chords.items())
+                for at, chord in sorted(chords.items())
             ]
             instruments[bar].append("  ".join([name, *line]))
 
@@ -119,7 +205,9 @@ def lines(
     hits: defaultdict[int, defaultdict[str, set[int]]] = defaultdict(lambda: defaultdict(set))
     for seconds, group in _drum_hits(source) if drums and source else []:
         half = halves(meter, notes.tick_in(segments, meter.ticks_per_beat, seconds))
-        hits[half // per_bar + 1][group].add(half % per_bar)
+        hits[half // (2 * meter.sixteenths_per_bar) + 1][group].add(
+            half % (2 * meter.sixteenths_per_bar)
+        )
 
     last = max([bars.bar_count(cover, meter), *heads, *struck, *sung, *instruments, *hits])
     first, final = bar_range or (1, last)
@@ -127,11 +215,12 @@ def lines(
     for bar in range(max(first, 1), min(final, last) + 1):
         start = notes.seconds_at(segments, meter.ticks_per_beat, (bar - 1) * meter.bar_ticks)
         found.append("  ".join([f"=== bar {bar}", clock(start), *heads[bar]]))
-        played = [
-            f"{half / 2:g}:" + ",".join(f"{pitch_name(p)}({d:g},{v})" for p, d, v in sorted(chord))
-            for half, chord in sorted(struck[bar].items())
+        attacked = [
+            f"{_number(at)}:"
+            + ",".join(f"{pitch_name(p)}({_number(d)},{v})" for p, d, v in sorted(chord))
+            for at, chord in sorted(struck[bar].items())
         ]
-        found.append("C " + "  ".join(played))
+        found.append("C " + "  ".join(attacked))
         found.append("V " + "  ".join(sung[bar]))
         if drums:
             groups = [

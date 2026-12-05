@@ -532,3 +532,102 @@ def test_cli_refuses_a_type_2_cover(dumped, tick_midi):
     assert result.exit_code == 1
     assert f"error: {cover}: a type 2 MIDI file's tracks share no timeline" in result.output
     assert "Traceback" not in result.output
+
+
+# A sixteenth is 120 ticks, so a third of one is exactly 40.
+def test_eighth_note_triplets_print_on_thirds(tick_midi, silent):
+    # Three onsets a beat from 8: at 8, 9.333 and 10.667, the middle one 5 ticks late, each a
+    # triplet eighth long.
+    triplet = [(960, 1120, 76, 80), (1125, 1280, 75, 80), (1280, 1440, 71, 80)]
+    cover = tick_midi(triplet)
+    assert lines(cover, silent)[1] == "C 8:E5(1.333,80)  9.333:D#5(1.333,80)  10.667:B4(1.333,80)"
+    source = source_midi(tick_midi, named(tick_midi, "piano", triplet))
+    assert lines(cover, None, source=source)[-1] == (
+        "I piano  8:E5(1.333)  9.333:D#5(1.333)  10.667:B4(1.333)"
+    )
+
+
+def test_a_lone_onset_near_a_third_keeps_the_half_grid(tick_midi, silent):
+    # 1120 ticks is 9.333 sixteenths, but no other onset of the beat sits on a third: a loose
+    # onset, rounded as ever, to 9.5.
+    cover = tick_midi([(960, 1120, 76, 80), (1120, 1280, 75, 80), (1320, 1440, 71, 80)])
+    assert lines(cover, silent)[1] == "C 8:E5(1.5,80)  9.5:D#5(1,80)  11:B4(1,80)"
+
+
+def test_an_onset_outside_the_window_keeps_the_half_grid(tick_midi, silent):
+    # 11 ticks off each third, past the window's 10: both round to the half grid.
+    cover = tick_midi([(960, 1120, 76, 80), (1131, 1280, 75, 80), (1269, 1440, 71, 80)])
+    assert lines(cover, silent)[1] == "C 8:E5(1.5,80)  9.5:D#5(1,80)  10.5:B4(1.5,80)"
+
+
+def test_sixteenths_print_as_they_always_did(tick_midi, silent):
+    cover = tick_midi([(i * 120, i * 120 + 100, 60 + i, 80) for i in range(8)])
+    assert lines(cover, silent)[1] == "C " + "  ".join(
+        f"{i}:{name}(1,80)"
+        for i, name in enumerate(["C4", "C#4", "D4", "D#4", "E4", "F4", "F#4", "G4"])
+    )
+
+
+def test_sixteenths_a_steady_third_late_keep_the_half_grid(tick_midi, silent):
+    # Every onset 36 ticks late sits near a third past its sixteenth, and none two thirds past:
+    # no triplet, so each rounds to the half grid as ever.
+    cover = tick_midi([(i * 120 + 36, i * 120 + 156, 60, 80) for i in range(8)])
+    assert lines(cover, silent)[1] == "C " + "  ".join(f"{i + 0.5:g}:C4(1,80)" for i in range(8))
+
+
+def test_a_triplet_in_a_later_bar_prints_on_its_bars_thirds(tick_midi, silent):
+    # Beat 2 of bar 3: 3840 ticks into the file, 1.333 and 2.667 sixteenths past the beat.
+    start = 2 * 1920 + 480
+    cover = tick_midi([(start, start + 160, 72, 80), (start + 160, start + 320, 74, 80),
+                       (start + 320, start + 480, 76, 80)])  # fmt: skip
+    assert bar(lines(cover, silent), 3)[1] == (
+        "C 4:C5(1.333,80)  5.333:D5(1.333,80)  6.667:E5(1.333,80)"
+    )
+
+
+def test_every_note_prints_a_chord_on_a_third(tick_midi):
+    cover = tick_midi([(0, 1920, 48, 60)])
+    piano = named(tick_midi, "piano", [(960, 1120, 76, 80), (1120, 1280, 75, 80),
+                                       (1120, 1280, 71, 80), (1280, 1440, 72, 80)])  # fmt: skip
+    found = lines(cover, None, source=source_midi(tick_midi, piano), every_note=True)
+    assert found[-1] == "I piano  8:E5(1.333)  9.333:B4(1.333),D#5(1.333)  10.667:C5(1.333)"
+
+
+def test_a_chord_note_just_outside_the_window_joins_its_triplet_attack(tick_midi, silent):
+    # D#5 is 5 ticks off 9.333; B4, 14 ticks off, is past the window but within the snap, so
+    # the chord prints as one attack, not as 9.333 and 9.5.
+    cover = tick_midi([(960, 1120, 76, 80), (1125, 1280, 75, 80), (1134, 1280, 71, 80),
+                       (1280, 1440, 72, 80)])  # fmt: skip
+    assert lines(cover, silent)[1] == (
+        "C 8:E5(1.333,80)  9.333:B4(1.333,80),D#5(1.333,80)  10.667:C5(1.333,80)"
+    )
+
+
+def test_lengths_to_and_from_a_third_round_to_the_half_grid_where_nearer(tick_midi, silent):
+    # G4 from 8.5 to the struck third at 9.333 would read 0.833: it keeps the half grid, 1. E4
+    # from the third at 10.667 to 12 ends on the half grid, struck there, and reads 1.333;
+    # F4 from 9.333 ends at 10.5, nearer the half grid than any third: 1.167.
+    cover = tick_midi([(960, 1120, 76, 80), (1020, 1120, 67, 80), (1120, 1260, 65, 80),
+                       (1280, 1440, 64, 80), (1440, 1560, 62, 80)])  # fmt: skip
+    assert lines(cover, silent)[1] == (
+        "C 8:E5(1.333,80)  8.5:G4(1,80)  9.333:F4(1.167,80)  10.667:E4(1.333,80)  12:D4(1,80)"
+    )
+
+
+def test_a_triplet_in_three_four_prints_on_thirds(tick_midi, silent):
+    three_four = meta("time_signature", numerator=3, denominator=4)
+    cover = tick_midi([(1440 + 480, 1440 + 640, 72, 80), (1440 + 640, 1440 + 800, 74, 80),
+                       (1440 + 800, 1440 + 960, 76, 80)], meta=[(0, three_four)])  # fmt: skip
+    assert bar(lines(cover, silent), 2)[1] == (
+        "C 4:C5(1.333,80)  5.333:D5(1.333,80)  6.667:E5(1.333,80)"
+    )
+
+
+def test_a_late_note_in_a_triplet_beat_keeps_the_half_grid(tick_midi, silent):
+    # G4, 24 ticks after the downbeat, is within a sixth of 8.333, which no note strikes: it
+    # stays with the downbeat's attack. B4 on 10, 24 late, likewise prints 10, not 10.333.
+    cover = tick_midi([(960, 1120, 76, 80), (984, 1120, 67, 80), (1120, 1280, 75, 80),
+                       (1224, 1440, 71, 80), (1280, 1440, 72, 80)])  # fmt: skip
+    assert lines(cover, silent)[1] == (
+        "C 8:G4(1.333,80),E5(1.333,80)  9.333:D#5(1.333,80)  10:B4(2,80)  10.667:C5(1.333,80)"
+    )

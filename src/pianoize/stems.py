@@ -422,11 +422,11 @@ def report(
     found: list[Item], read: int, stem: str, meter: Meter, tempo_map: list[tuple[int, float, int]]
 ) -> str:
     """A line per item, `bar N pos P  m:ss.ss  KIND  PITCH (LENGTH)  DETAIL`, placed by its
-    seconds on the cover's tempo map as the dump places a note, the length in sixteenths; then
-    `audio check: STEM, K of N notes unsupported, J untranscribed`. A note's detail is `audio
-    READING SHARE`, the share of its frames that give the reading, or that sound for `silent`,
-    whose reading is `-`; a stretch's is its mean level against the median of the notes around
-    it, `+N dB`."""
+    seconds on the cover's tempo map on the half grid, as `nearest` places it, the length in
+    sixteenths; then `audio check: STEM, K of N notes unsupported, J untranscribed`. A note's
+    detail is `audio READING SHARE`, the share of its frames that give the reading, or that sound
+    for `silent`, whose reading is `-`; a stretch's is its mean level against the median of the
+    notes around it, `+N dB`."""
     lines = []
     for item in found:
         on, off = (tick_in(tempo_map, meter.ticks_per_beat, s) for s in (item.onset, item.offset))

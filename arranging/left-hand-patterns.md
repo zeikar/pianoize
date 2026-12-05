@@ -84,6 +84,6 @@ bar 17 | C
 | 16 | quarters | octaves on every beat | hits on the beats, a few bars |
 | 17 | walk | the bass line in quarters, its passing step marked `~` | a turnaround or a step into the next section, where the bass walks |
 
-In 3/4, the bass on `0` and the chord on `4` and `8`, or the broken and rolling shapes over three beats; in 6/8, root, fifth, octave or tenth in eighths, or the bass on the two strong beats with a chord between. In a shuffle or a triplet feel each off-beat eighth moves to two-thirds of its beat, as the hi-hat and the strum print it: `2.667`, `6.667`, `10.667`, `14.667`.
+In 3/4, the bass on `0` and the chord on `4` and `8`, or the broken and rolling shapes over three beats; in 6/8, root, fifth, octave or tenth in eighths, or the bass on the two strong beats with a chord between. In a shuffle or a triplet feel each off-beat eighth moves to two-thirds of its beat: `2.667`, `6.667`, `10.667`, `14.667`. The dump prints a shuffle's off-beats on the half grid, `2.5`, `6.5` and so on, on the hi-hat's `D` line and the strum's `I` line alike ("Positions and decimals" in `reading-the-dump.md`); write them at two-thirds.
 
 The tempo decides which can be played. A drop from a chord to a low single an eighth later can be flagged `jump` from about 150 bpm: raise the single an octave, or the bass where it is followed by the chord, or take a pattern with fewer leaps. With a low bass, 10 can fail across the bar line at 180.
