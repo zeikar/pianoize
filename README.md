@@ -28,6 +28,12 @@ pianoize is a [Claude Code](https://claude.com/claude-code) plugin and a Python 
 - **Sheet music above the notes.** A playable arrangement is engraved as sheet music, four bars a page, with its key signatures and key changes, in a paper band above the falling notes. The page turns with the music, a cursor follows the notes being played, and those sounding light up in their hand's colour. The arranging skills export it for the viewer, and the video can draw it too.
 - **Local and private.** The models run on your machine, and the audio and everything made from it stay in the song's folder. The viewer reads your files in the browser and uploads nothing.
 
+<p align="center">
+  <img src="viewer/sheet.png" width="100%" alt="A frame of a pianoize video: a made-up phrase in G major engraved as two staves in a paper band at the top, a shaded cursor on the notes being played, coloured as they sound, over green and blue notes falling onto a lit 88-key keyboard.">
+  <br>
+  <sub>The sheet music above the falling notes, drawn from a made-up phrase</sub>
+</p>
+
 ## Quick start
 
 Add the plugin to Claude Code:
