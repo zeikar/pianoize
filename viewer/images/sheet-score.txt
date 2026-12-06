@@ -2,7 +2,7 @@ format 1
 # The made-up phrase sheet.png shows, so the README's picture of the sheet
 # music holds no song's notes. To draw it again: build it on any 4/4 MIDI at
 # 100 bpm (build-arrangement --cover), run preview-video with
-# --sheet viewer/sheet-score.txt --keys G and cards of your own, open its
+# --sheet viewer/images/sheet-score.txt --keys G and cards of your own, open its
 # page with ?capture, call window.pianoize.drawAt(15.3), and save the
 # 1920x1080 canvas.
 == theme | pedal=chord

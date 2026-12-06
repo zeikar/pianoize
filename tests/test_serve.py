@@ -40,7 +40,7 @@ def test_serves_the_viewer_and_the_run_directory(server):
 def test_the_queue_takes_every_file_the_page_asks_for_at_once(server):
     # A queue shorter than the page's files reset some of their connections, and the page never
     # started; twice the files leaves room for the page to grow.
-    page = [*video.VIEWER.glob("*.js"), *video.VIEWER.glob("*.css"), video.VIEWER / "index.html"]
+    page = [*video.VIEWER.glob("js/*.js"), *video.VIEWER.glob("css/*.css"), video.VIEWER / "index.html"]
     assert server.request_queue_size >= 2 * len(page)
 
 

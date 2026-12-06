@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sparks, flareScale } from "../sparks.js";
-import { keyLayout } from "../keyboard.js";
-import { style } from "../style.js";
+import { sparks, flareScale } from "../js/sparks.js";
+import { keyLayout } from "../js/keyboard.js";
+import { style } from "../js/style.js";
 
 const TOP = 880;
 const layout = keyLayout(1920, TOP, 200, style.keyboard);

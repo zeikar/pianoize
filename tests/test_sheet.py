@@ -796,7 +796,7 @@ def test_the_dump_holds_the_pages_and_the_notes(notated):
 
 
 def test_the_viewer_gives_the_pages_the_room_they_are_engraved_for():
-    look = (ROOT / "viewer" / "style.js").read_text(encoding="utf-8")
+    look = (ROOT / "viewer" / "js" / "style.js").read_text(encoding="utf-8")
     band = re.search(r"^  sheet: \{\n(.*?)^  \},", look, re.M | re.S)[1]
 
     def number(name, text):
@@ -805,7 +805,7 @@ def test_the_viewer_gives_the_pages_the_room_they_are_engraved_for():
     assert number("width", look) == sheet.WIDTH
     assert number("height", band) == sheet.HEIGHT
     assert number("margin", band) == sheet.MARGIN
-    script = (ROOT / "viewer" / "sheet.js").read_text(encoding="utf-8")
+    script = (ROOT / "viewer" / "js" / "sheet.js").read_text(encoding="utf-8")
     declared = re.search(r"^export const FORMAT_VERSION = (\d+);", script, re.M)
     assert int(declared[1]) == sheet.FORMAT_VERSION
 

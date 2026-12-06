@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { keyLayout } from "../keyboard.js";
-import { style } from "../style.js";
+import { keyLayout } from "../js/keyboard.js";
+import { style } from "../js/style.js";
 
 const W = 1040;
 const keys = keyLayout(W, 800, 200, style.keyboard);

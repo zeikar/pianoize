@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accent, coverCrop, showsWhole, titleLines, wholeFit } from "../draw.js";
-import { style } from "../style.js";
+import { accent, coverCrop, showsWhole, titleLines, wholeFit } from "../js/draw.js";
+import { style } from "../js/style.js";
 
 test("a picture wider than the area loses its sides equally", () => {
   const crop = coverCrop(3000, 1000, 2000, 1000);

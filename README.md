@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="viewer/social.png" width="100%" alt="pianoize: green and blue notes falling onto a lit 88-key piano keyboard, the right hand in green and the left in blue, beside the tagline: Turn any song into a two-hand piano arrangement, played as falling notes.">
+  <img src="viewer/images/social.png" width="100%" alt="pianoize: green and blue notes falling onto a lit 88-key piano keyboard, the right hand in green and the left in blue, beside the tagline: Turn any song into a two-hand piano arrangement, played as falling notes.">
 </p>
 
 # pianoize
@@ -29,7 +29,7 @@ pianoize is a [Claude Code](https://claude.com/claude-code) plugin and a Python 
 - **Local and private.** The models run on your machine, and the audio and everything made from it stay in the song's folder. The viewer reads your files in the browser and uploads nothing.
 
 <p align="center">
-  <img src="viewer/sheet.png" width="100%" alt="A frame of a pianoize video: a made-up phrase in G major engraved as two staves in a paper band at the top, a shaded cursor on the notes being played, coloured as they sound, over green and blue notes falling onto a lit 88-key keyboard.">
+  <img src="viewer/images/sheet.png" width="100%" alt="A frame of a pianoize video: a made-up phrase in G major engraved as two staves in a paper band at the top, a shaded cursor on the notes being played, coloured as they sound, over green and blue notes falling onto a lit 88-key keyboard.">
   <br>
   <sub>The sheet music above the falling notes, drawn from a made-up phrase</sub>
 </p>
@@ -139,7 +139,7 @@ uv run pianoize render-video arranged.mid --cards cards.txt -o video.mp4
 ### Layout
 
 - `src/pianoize/`: the arrangement engine, in Python
-- `viewer/`: the falling-notes page, its capture script and the script that draws its link preview, plain HTML, CSS and ES modules, with playwright-core installed by `npm ci` in `viewer/`; the page is also on [GitHub Pages](https://zeikar.dev/pianoize/), where it plays an arrangement JSON with its audio, both read in the browser ([docs/rendering.md](docs/rendering.md#on-github-pages))
+- `viewer/`: the falling-notes page, `index.html` with its stylesheets in `css/` and its ES modules in `js/`; the capture script and the script that draws its link preview in `tools/`; the README's pictures in `images/`; plain HTML, CSS and ES modules, with playwright-core installed by `npm ci` in `viewer/`; the page is also on [GitHub Pages](https://zeikar.dev/pianoize/), where it plays an arrangement JSON with its audio, both read in the browser ([docs/rendering.md](docs/rendering.md#on-github-pages))
 - `docs/`: the pages listed under [Documentation](#documentation)
 - `skills/`: the Claude Code skills; [`prepare-song`](skills/prepare-song/SKILL.md) makes a song's inputs, [`arrange-vocal`](skills/arrange-vocal/SKILL.md) drives the arranging commands from the transcription and the melody, the default for a sung song, [`arrange-transcription`](skills/arrange-transcription/SKILL.md) the same from the transcription alone, the default for an instrumental, [`arrange-cover`](skills/arrange-cover/SKILL.md) the same from the cover, and [`make-video`](skills/make-video/SKILL.md) renders the video and writes its upload
 - `arranging/`: the rule files the arranging skills share: reading the dump, the common rules, a file per right and left hand, a front end per input, the audio check, exceptions for improvised solos and sections the piano leads, the arranger's workflow and the main session's steps

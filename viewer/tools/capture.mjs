@@ -1,10 +1,10 @@
-// node capture.mjs --url URL --frames N --fps FPS [--thumbnail]: loads the page in capture mode in
+// node tools/capture.mjs --url URL --frames N --fps FPS [--thumbnail]: loads the page in capture mode in
 // the installed Chrome and writes N PNG frames to stdout, frame i drawn at i / FPS seconds, or with
 // --thumbnail the run's thumbnail. render-video pipes them into ffmpeg.
 import { once } from "node:events";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright-core";
-import { style } from "./style.js";
+import { style } from "../js/style.js";
 
 const PROGRESS_EVERY = 300;
 

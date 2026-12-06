@@ -164,6 +164,6 @@ def test_the_docs_example_and_the_viewer_match_the_format(hands_midi):
     assert example["notes"]
     for note in example["notes"]:
         assert note.keys() == exported["notes"][0].keys()
-    script = (ROOT / "viewer" / "roll.js").read_text(encoding="utf-8")
+    script = (ROOT / "viewer" / "js" / "roll.js").read_text(encoding="utf-8")
     declared = re.search(r"^export const FORMAT_VERSION = (\d+);", script, re.M)
     assert int(declared.group(1)) == roll.FORMAT_VERSION

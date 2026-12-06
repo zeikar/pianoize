@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FORMAT_VERSION, load, noteRects, pressed, titleOpacity } from "../roll.js";
-import { keyLayout } from "../keyboard.js";
-import { style } from "../style.js";
+import { FORMAT_VERSION, load, noteRects, pressed, titleOpacity } from "../js/roll.js";
+import { keyLayout } from "../js/keyboard.js";
+import { style } from "../js/style.js";
 
 const FALL = 3;
 const TOP = 0;

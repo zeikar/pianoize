@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EFFECTS, tune } from "../effects.js";
-import { style } from "../style.js";
+import { EFFECTS, tune } from "../js/effects.js";
+import { style } from "../js/style.js";
 
 const at = (level) => Object.fromEntries(EFFECTS.map((name) => [name, level]));
 

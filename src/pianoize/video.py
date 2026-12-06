@@ -248,7 +248,7 @@ def encode(tools: Tools, url: str, moments: Timeline, audio: Path, out: Path) ->
     """Capture the page at `url` frame by frame in Chrome and encode the frames, with the padded
     `audio`, into the MP4 `out`."""
     capture = [
-        tools.node, str(VIEWER / "capture.mjs"),
+        tools.node, str(VIEWER / "tools" / "capture.mjs"),
         "--url", url, "--frames", str(moments.frames), "--fps", str(FPS),
     ]  # fmt: skip
     encoder = [
@@ -273,7 +273,7 @@ def snapshot(tools: Tools, url: str, out: Path) -> None:
     """Capture the page's thumbnail once in Chrome, and encode it as the JPEG `out` at
     THUMBNAIL_SIZE."""
     capture = [
-        tools.node, str(VIEWER / "capture.mjs"),
+        tools.node, str(VIEWER / "tools" / "capture.mjs"),
         "--url", url, "--frames", "1", "--fps", "1", "--thumbnail",
     ]  # fmt: skip
     width, height = THUMBNAIL_SIZE

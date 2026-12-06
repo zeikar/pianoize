@@ -47,7 +47,7 @@ length: 2.0 s
 
 - **Errors.** An `-o` that is the MIDI, under any spelling the disk takes for it, is refused with `would overwrite an input` and exits 2. A MIDI without a `Right Hand` or a `Left Hand` track, with two tracks of one name, or with a pitch off the keyboard prints `error: …` and exits 1, writing nothing.
 - **Repeatable.** The same MIDI gives byte-identical JSON.
-- **Breaking changes.** A change to this format is breaking and bumps `format_version`. `viewer/roll.js` refuses a file with another version, and `tests/test_roll.py` checks that this page's example, the export and the viewer agree on the number.
+- **Breaking changes.** A change to this format is breaking and bumps `format_version`. `viewer/js/roll.js` refuses a file with another version, and `tests/test_roll.py` checks that this page's example, the export and the viewer agree on the number.
 
 ## The cards file
 
@@ -111,7 +111,7 @@ Piano sound: a made-up credit line
 
 | field | meaning |
 | --- | --- |
-| `format_version` | The format's version, `1`. `viewer/sheet.js` refuses another, and `tests/test_sheet.py` checks the two agree. |
+| `format_version` | The format's version, `1`. `viewer/js/sheet.js` refuses another, and `tests/test_sheet.py` checks the two agree. |
 | `pages` | A page per 4 bars: `svg`, its SVG as Verovio engraved it, and `start` and `end`, its time in music seconds. |
 | `notes` | Every printed note: `id`, its id in its page's SVG; `hand`; `pitch`, the MIDI key; `on` and `off`, those of the note it prints, as the arrangement JSON has them; and `at`, the seconds of the place it is printed, later than `on` for a piece tied to the one before. |
 
@@ -179,7 +179,7 @@ It is drawn at the frame's size and scaled down by ffmpeg.
 
 | part | seconds |
 | --- | --- |
-| Title card | 0 to 2, in the middle of the roll as the first notes fall in, fading out over its last `cards.fadeSeconds` (0.5, in `viewer/style.js`) |
+| Title card | 0 to 2, in the middle of the roll as the first notes fall in, fading out over its last `cards.fadeSeconds` (0.5, in `viewer/js/style.js`) |
 | Music | its first note sounds at 2 (`INTRO_SECONDS`), to the nearest frame. A rest before it longer than that is cut. The music runs to the later of the audio's end and the MIDI's end, rounded up to a whole frame; the video ends there |
 
 The audio's end is FluidSynth's release tail; the MIDI's end is its last tick. The frame rate is `FPS` = 60. These constants are in `src/pianoize/video.py`.
@@ -192,7 +192,7 @@ The audio's end is FluidSynth's release tail; the MIDI's end is its last tick. T
 
 - **Chrome** is the installed Google Chrome, driven through `playwright-core` from `viewer/`. No browser is downloaded.
 - **ffmpeg** and **FluidSynth** run as subprocesses. They are separately installed tools.
-- **Node.js** runs `viewer/capture.mjs`. Install its one dependency once, in `viewer/`, with `npm ci`.
+- **Node.js** runs `viewer/tools/capture.mjs`. Install its one dependency once, in `viewer/`, with `npm ci`.
 
 ### Errors
 
@@ -218,22 +218,22 @@ Two renders of the same inputs with the same Chrome and ffmpeg gave identical fr
 
 | file | what it is for |
 | --- | --- |
-| `index.html`, `style.css`, `controls.css` | The page: the canvas, the player under it, and on the home page the project's introduction and the file picker. `controls.css` styles the picker and the player, `style.css` the rest. The CSS takes its colours, font and corner radius from `style.js` through custom properties that `main.js` sets; only the page's own layout sizes are in it. |
-| `style.js` | Every colour, the frame's sizes, and the fall time (`fall.seconds`). No other module holds one. Timing that is not the fall time lives in Python. |
-| `keyboard.js` | The 88 keys: their layout, the positions and sizes of the white and black keys, and drawing them, each lit by the hand pressing it, with the felt's shadow and the black keys' bevels. |
-| `sheet.js` | The sheet music: checks the sheet JSON against the arrangement, loads its pages so that nothing in them runs, fetches or restyles the page, finds the noteheads on them, and draws the band with the page at a time, its cursor and its sounding notes. |
-| `falling.js` | Draws the falling notes and their glow. |
-| `sparks.js` | The light where a note meets its key: the flare, the beam and the sparks, each a function of the time alone. |
-| `effects.js` | The effects panel under the player, and `tune()`, which scales the glow, the flare, the beam and the sparks by its levels. |
-| `roll.js` | The data: `FORMAT_VERSION`, loading the notes, the title card's opacity at a time, which keys are pressed, and the falling notes' rectangles. |
-| `draw.js` | Draws one frame at a time `t` on the canvas: the roll's background, over the run's picture if it has one, the falling notes under the keyboard and the light over both, the sheet's band, or a card. |
-| `picker.js` | The file picker: takes the chosen or dropped files, checks the JSONs and the audio, and shows what is missing and what went wrong. It draws nothing. |
-| `transport.js` | The player: play and pause, the time, the seek bar, and the click and keys for them, over the `<audio>` element. |
-| `main.js` | Loads the manifest, the notes, the picture and the sheet, and runs the page in one of its three modes. |
-| `capture.mjs` | Loads the page in Chrome and writes a PNG per frame to stdout, with Chrome's fast PNG encoder. |
-| `social.png` | The page's link preview (`og:image`), which is also the README's hero and the repository's social preview: a 1920×960 frame the viewer drew from made-up notes, beside the name and the tagline. |
-| `social.html`, `social.mjs` | Draw `social.png`. The page holds the notes, the text and its layout, with the colours and the font from `style.js`; `node social.mjs` captures it in Chrome, without the GPU so that a run with nothing changed writes the same bytes. Run it again when the look changes. |
-| `sheet.png`, `sheet-score.txt` | The README's picture of the sheet music: a 1920×1080 preview frame of the made-up phrase in `sheet-score.txt`, whose comments say how to draw it again. |
+| `index.html`, `css/style.css`, `css/controls.css` | The page: the canvas, the player under it, and on the home page the project's introduction and the file picker. `controls.css` styles the picker and the player, `style.css` the rest. The CSS takes its colours, font and corner radius from `style.js` through custom properties that `main.js` sets; only the page's own layout sizes are in it. |
+| `js/style.js` | Every colour, the frame's sizes, and the fall time (`fall.seconds`). No other module holds one. Timing that is not the fall time lives in Python. |
+| `js/keyboard.js` | The 88 keys: their layout, the positions and sizes of the white and black keys, and drawing them, each lit by the hand pressing it, with the felt's shadow and the black keys' bevels. |
+| `js/sheet.js` | The sheet music: checks the sheet JSON against the arrangement, loads its pages so that nothing in them runs, fetches or restyles the page, finds the noteheads on them, and draws the band with the page at a time, its cursor and its sounding notes. |
+| `js/falling.js` | Draws the falling notes and their glow. |
+| `js/sparks.js` | The light where a note meets its key: the flare, the beam and the sparks, each a function of the time alone. |
+| `js/effects.js` | The effects panel under the player, and `tune()`, which scales the glow, the flare, the beam and the sparks by its levels. |
+| `js/roll.js` | The data: `FORMAT_VERSION`, loading the notes, the title card's opacity at a time, which keys are pressed, and the falling notes' rectangles. |
+| `js/draw.js` | Draws one frame at a time `t` on the canvas: the roll's background, over the run's picture if it has one, the falling notes under the keyboard and the light over both, the sheet's band, or a card. |
+| `js/picker.js` | The file picker: takes the chosen or dropped files, checks the JSONs and the audio, and shows what is missing and what went wrong. It draws nothing. |
+| `js/transport.js` | The player: play and pause, the time, the seek bar, and the click and keys for them, over the `<audio>` element. |
+| `js/main.js` | Loads the manifest, the notes, the picture and the sheet, and runs the page in one of its three modes. |
+| `tools/capture.mjs` | Loads the page in Chrome and writes a PNG per frame to stdout, with Chrome's fast PNG encoder. |
+| `images/social.png` | The page's link preview (`og:image`), which is also the README's hero and the repository's social preview: a 1920×960 frame the viewer drew from made-up notes, beside the name and the tagline. |
+| `tools/social.html`, `tools/social.mjs` | Draw `images/social.png`. The page holds the notes, the text and its layout, with the colours and the font from `style.js`; `node tools/social.mjs` captures it in Chrome, without the GPU so that a run with nothing changed writes the same bytes. Run it again when the look changes. |
+| `images/sheet.png`, `images/sheet-score.txt` | The README's picture of the sheet music: a 1920×1080 preview frame of the made-up phrase in `sheet-score.txt`, whose comments say how to draw it again. |
 | `test/` | Node tests of the layout, the data, the sparks, the effects' tuning, the background's fit, the sheet's page, cursor and place, and the thumbnail's title and colour. |
 
 - **The manifest.** The run's directory is served at `/run/`. `/run/manifest.json` names the run's `arrangement.json` and `audio.wav`, its background picture or `null` and its `sheet.json` ([the sheet JSON](#exporting-the-sheet)) or `null`, and holds the cards' lines and the timeline's `music_start`, `title_end`, `music_end` and `end`.
@@ -256,7 +256,7 @@ A refused file replaces nothing, so what plays keeps playing. The error shows in
 
 The files are read in the browser and sent nowhere. The picker lists which of the files it has, so they can come one at a time. A pick replaces the files of the kinds it holds: new audio keeps the arrangement, and a new arrangement on the same audio keeps its place. Once both are there, the picker gives way to the stage, with "Choose other files" under the player, and the page scrolls the stage and the player into view with the focus on Play. On a short window the stage narrows so that both fit one screen. The audio's 0 s is the music's 0 s, so there are no cards and no lead-in: notes that start in the first 3 s (`fall.seconds`) are already falling at 0 s. On a phone the picker sits under the stage, since the roll is too short to hold it.
 
-`.github/workflows/pages.yml` publishes it on a push to `main` that touches `viewer/` or the workflow, and on a manual run. The repository's Pages source is set to GitHub Actions; without that, the deploy fails. It uploads only `index.html`, the stylesheets, the `*.js` modules and `social.png`, not `capture.mjs`, `social.html`, `social.mjs`, the README's `sheet.png` and `sheet-score.txt`, the tests or the npm files.
+`.github/workflows/pages.yml` publishes it on a push to `main` that touches `viewer/` or the workflow, and on a manual run. The repository's Pages source is set to GitHub Actions; without that, the deploy fails. It uploads only `index.html`, `css/`, `js/` and `images/social.png`, not `tools/`, the README's `images/sheet.png` and `images/sheet-score.txt`, the tests or the npm files.
 
 ## Running the skill
 

@@ -50,7 +50,7 @@ _TREBLE_HIGH, _TREBLE_LOWEST = _step("G", 6), _step("C", 5)
 _BASS_LOW, _BASS_HIGHEST = _step("F", 1), _step("C", 3)
 
 
-# The version of the JSON dump writes; viewer/sheet.js refuses another.
+# The version of the JSON dump writes; viewer/js/sheet.js refuses another.
 FORMAT_VERSION = 1
 
 
