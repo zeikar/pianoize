@@ -87,11 +87,11 @@ def _transcribe(
     typer.echo(f"transcribe: {time.monotonic() - start:.0f} s")
 
 
-def _grid(transcription: Path, source: Path) -> None:
+def _grid(transcription: Path, source: Path, double: bool) -> None:
     """The transcription on its steady tempo grid, or as it is when the fit finds none."""
     midi = _read_midi(transcription)
     try:
-        found = steady.fit(midi)
+        found = steady.fit(midi, double)
     except steady.SteadyError as exc:
         typer.echo(f"tempo grid: keeping tsumugi's tempo map: {exc}")
         # A byte copy, not a save through mido, so source.mid is tsumugi's file as it wrote it.
@@ -102,7 +102,12 @@ def _grid(transcription: Path, source: Path) -> None:
         f"{found.coverage:.0%} of {found.attacks} attacks within a quarter sixteenth "
         f"({found.window * 1000:.0f} ms)"
     )
-    if found.other_octave_share:
+    if found.doubled:
+        typer.echo(
+            "tempo grid: twice tsumugi's tempo, as --double-tempo asks; check the downbeats and "
+            "the meter by ear"
+        )
+    elif found.other_octave_share:
         typer.echo(
             f"tempo grid: tsumugi also ran {found.other_octave_share:.0%} of its seconds at "
             f"{found.other_octave:.2f} bpm; the grid takes {found.bpm:.2f}, the octave it held "
@@ -263,6 +268,14 @@ def prepare(
     ] = None,
     sheetsage: Annotated[bool, typer.Option("--sheetsage", help=_SHEETSAGE_HELP)] = False,
     cover_too: Annotated[bool, typer.Option("--cover", help=_COVER_HELP)] = False,
+    double_tempo: Annotated[
+        bool,
+        typer.Option(
+            "--double-tempo",
+            help="Grid the song at twice the tempo tsumugi tracked, for a song whose beat it "
+            "followed at half speed. A source.mid already made is reused as it is, with a warning.",
+        ),
+    ] = False,
 ) -> None:
     """Decode a song, transcribe it with tsumugi, fit its steady tempo grid, take its melody,
     measure its separated stems into a table and, with --cover, generate its cover.
@@ -310,7 +323,13 @@ def prepare(
             if not _reusing(source):
                 if not _reusing(transcription):
                     _transcribe(install, wav, transcription, scratch, sheetsage)
-                _grid(transcription, source)
+                _grid(transcription, source, double_tempo)
+            elif double_tempo and transcription.exists():
+                # A warning, not a refusal, so a stopped doubled run still resumes.
+                typer.echo(
+                    "tempo grid: --double-tempo changes nothing on a source.mid already made; "
+                    "delete source.mid, melody.mid and cover.mid to grid it again"
+                )
             if melody_track is not None:
                 _check_melody_track(source, melody_track)
             if not _reusing(melody):

@@ -84,6 +84,7 @@ class Fit:
     # the one tsumugi held longest (_held_meter), through the song
     meter_change: tuple[int, str, str] | None = None
     meter: str = ""  # the grid's, n/d
+    doubled: bool = False  # the grid at twice tsumugi's tempo, as the user asked
 
     @property
     def window(self) -> float:
@@ -354,14 +355,16 @@ def _downbeat(
     last: int,
     bpm: float,
     phase: float,
+    tracked: float,
 ) -> float:
     """Seconds of the first downbeat on the grid at `bpm` and `phase`: the sixteenth of the bar
     most of tsumugi's bar lines fall on, counting only those in `meter`'s bar length and whose
-    tempo is within _AGREE of the fit. Where tsumugi's tempo is right its bars are right; a tempo
-    a little off passes that test but drifts through every sixteenth of the bar, so the winner
-    must hold more than half the votes. A downbeat within the window of the next bar line is the
-    one a bar earlier, so the result is in [-window, bar - window). Bar lines run from each
-    signature of that length up to the next signature, or up to tick `last`."""
+    tempo is within _AGREE of `tracked`, the fit at the octave tsumugi tracked it. Where tsumugi's
+    tempo is right its bars are right; a tempo a little off passes that test but drifts through
+    every sixteenth of the bar, so the winner must hold more than half the votes. A downbeat
+    within the window of the next bar line is the one a bar earlier, so the result is in
+    [-window, bar - window). Bar lines run from each signature of that length up to the next
+    signature, or up to tick `last`."""
     sixteenth = _sixteenth(bpm)
     starts = [tick for tick, _, _ in segments]
     votes = [0] * meter.sixteenths_per_bar
@@ -373,7 +376,7 @@ def _downbeat(
     )
     for tick in lines:
         _, _, tempo = segments[bisect.bisect_right(starts, tick) - 1]
-        if abs(mido.tempo2bpm(tempo) / bpm - 1) > _AGREE:
+        if abs(mido.tempo2bpm(tempo) / tracked - 1) > _AGREE:
             continue
         seconds = notes.seconds_at(segments, meter.ticks_per_beat, tick)
         # The grid's sixteenths sit at phase + n * sixteenth, not at multiples of it from zero.
@@ -381,8 +384,8 @@ def _downbeat(
     agreeing = sum(votes)
     if not agreeing:
         raise SteadyError(
-            f"none of tsumugi's bars run within {_AGREE:.0%} of {bpm:.2f} bpm, so the downbeats "
-            "are unknown"
+            f"none of tsumugi's bars run within {_AGREE:.0%} of {tracked:.2f} bpm, so the "
+            "downbeats are unknown"
         )
     index = votes.index(max(votes))  # the lowest on a tie
     if 2 * votes[index] <= agreeing:
@@ -395,13 +398,16 @@ def _downbeat(
     return downbeat - bar if bar - downbeat <= ON_GRID * sixteenth else downbeat
 
 
-def fit(midi: mido.MidiFile) -> Fit:
+def fit(midi: mido.MidiFile, double: bool = False) -> Fit:
     """The steady tempo and the first downbeat of a transcription, on the meter it holds longest
     (_held_meter), and the change of meter that the grid flattens, if any. Raises SteadyError
     when it has fewer than MIN_ATTACKS distinct attacks, or bars.checked refuses that meter, or
     it puts under GOOD of its attacks on the best grid, or the grid misses a sustained stretch, or
-    its bars don't say where the downbeats are. The octave is the dominant tempo's. tsumugi's n/16
-    bars are read as n/4 (_quartered)."""
+    its bars don't say where the downbeats are. The octave is the dominant tempo's, or with
+    `double` twice it, for a song the user hears tsumugi tracked at half speed: the attacks can't
+    tell the octave. A bar of tsumugi's is then taken to span two of the grid's, its bar lines on
+    downbeats, which holds only where tsumugi's bar lines at half speed fell on the song's
+    downbeats and not on its third beats. tsumugi's n/16 bars are read as n/4 (_quartered)."""
     midi = _quartered(midi)
     segments = notes.tempo_map(midi)
     onsets = _attacks(midi, segments)
@@ -413,7 +419,8 @@ def fit(midi: mido.MidiFile) -> Fit:
     except bars.MeterError as exc:
         raise SteadyError(str(exc)) from exc
     end = notes.seconds_at(segments, midi.ticks_per_beat, last)
-    bpm, phase, on_grid = _search(onsets, _dominant(segments, end))
+    octave = 2 if double else 1
+    bpm, phase, on_grid = _search(onsets, octave * _dominant(segments, end))
     coverage = on_grid / len(onsets)
     if coverage < GOOD:
         # Floored, so a share just under the gate never reads as the gate, and in integers:
@@ -423,7 +430,7 @@ def fit(midi: mido.MidiFile) -> Fit:
             f"within a quarter sixteenth, under {GOOD:.0%}"
         )
     _check_spans(onsets, bpm, phase)
-    downbeat = _downbeat(midi, meter, segments, last, bpm, phase)
+    downbeat = _downbeat(midi, meter, segments, last, bpm, phase, bpm / octave)
     other, share = _other_octave(segments, end, bpm)
     return Fit(
         bpm,
@@ -434,6 +441,7 @@ def fit(midi: mido.MidiFile) -> Fit:
         share,
         bars.meter_change(midi),
         f"{meter.numerator}/{meter.denominator}",
+        double,
     )
 
 

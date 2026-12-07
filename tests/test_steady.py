@@ -353,6 +353,44 @@ def test_a_song_tracked_at_the_wrong_octave_for_most_of_its_length_grids_there()
     assert after == pytest.approx(before, abs=half_tick)
 
 
+def test_double_grids_a_song_tracked_at_half_speed_at_twice_its_tempo():
+    # The whole map at 60 bpm under a song at 120: the fit keeps tsumugi's octave unless asked.
+    # Doubled, each of tsumugi's 4 s bars spans two of the grid's, and its bar lines, tracked at
+    # 60, still vote for the downbeats.
+    midi = bent_transcription(0.0, map_bpm=60)
+    assert steady.fit(midi).bpm == pytest.approx(60, abs=0.01)
+    found = steady.fit(midi, double=True)
+    assert found.doubled
+    assert found.bpm == pytest.approx(120, abs=0.005)
+    assert found.downbeat == pytest.approx(0, abs=0.003)
+    assert found.coverage > 0.95
+
+
+def _half_speed(downbeat: float, late: float) -> mido.MidiFile:
+    """A 2/2 song at 120 bpm from `downbeat`, its piano on every eighth, under a map that fits a
+    pickup into the seconds before downbeat + `late`, then runs at 60 bpm."""
+    lines = downbeat + late
+    tempos = [(0, round(lines * 1e6 / 4)), (BAR, round(60e6 / 60))]
+    piano = [
+        (downbeat + b * 2 + e * 0.25, downbeat + b * 2 + (e + 0.8) * 0.25, 62)
+        for b in range(48)
+        for e in range(8)
+    ]
+    return _transcription(tempos, [], [("piano", 0, piano)])
+
+
+def test_double_takes_the_downbeat_from_tsumugis_half_speed_bar_lines():
+    found = steady.fit(_half_speed(0.5, 0.0), double=True)
+    assert found.bpm == pytest.approx(120, abs=0.005)
+    assert found.downbeat == pytest.approx(0.5, abs=0.003)
+
+
+def test_double_puts_the_downbeat_half_a_bar_off_where_tsumugis_bars_fell_on_beat_three():
+    # The limit: every bar line votes for the same wrong sixteenth, so the majority can't tell.
+    found = steady.fit(_half_speed(0.5, 1.0), double=True)
+    assert found.downbeat == pytest.approx(1.5, abs=0.003)
+
+
 def _signed(numerator: int, denominator: int) -> tuple[mido.MidiFile, int]:
     """The bent transcription with a second signature at the end of its tempo track, and its
     tick."""

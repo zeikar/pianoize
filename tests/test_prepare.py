@@ -269,6 +269,31 @@ def test_a_steady_transcription_is_gridded(fake_install, flac, tmp_path):
     assert option(generator, "--source") == str(out / "source.mid")
 
 
+def test_double_tempo_grids_at_twice_tsumugis_tempo_with_a_line(fake_install, flac, tmp_path):
+    bent_transcription(0.0, map_bpm=60).save(fake_install.log.with_name("transcription.mid"))
+    out = tmp_path / "out"
+
+    result = prepare(flac, "-o", out, "--double-tempo")
+
+    assert result.exit_code == 0, result.output
+    assert "tempo grid: 120.00 bpm, first downbeat at 0.000 s, " in result.output
+    assert (
+        "tempo grid: twice tsumugi's tempo, as --double-tempo asks; check the downbeats and the "
+        "meter by ear"
+    ) in result.output
+    assert "the octave it held longer" not in result.output
+    segments = notes.tempo_map(mido.MidiFile(out / "source.mid"))
+    assert [round(mido.tempo2bpm(tempo), 2) for _, _, tempo in segments] == [120.0]
+
+    again = prepare(flac, "-o", out, "--double-tempo")
+
+    assert again.exit_code == 0, again.output
+    assert (
+        "tempo grid: --double-tempo changes nothing on a source.mid already made; delete "
+        "source.mid, melody.mid and cover.mid to grid it again"
+    ) in again.output
+
+
 def test_a_change_of_meter_is_gridded_on_the_longest_held_with_a_line(fake_install, flac, tmp_path):
     midi = bent_transcription()
     midi.tracks[0].insert(-1, mido.MetaMessage("time_signature", numerator=1, denominator=2))
