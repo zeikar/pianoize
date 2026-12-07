@@ -82,7 +82,7 @@ The guesses go wrong in known ways. A minor seventh is read as the major chord o
 - **Syncopation** is a run of the bass and the chords on off-beats (`2`, `6`, `10`, `14`, or odd sixteenths), or a chord at `14` that changes the harmony before the next bar.
 - **Density** shows the texture: compare how many attacks each bar has. A bar suddenly thinner or busier than its neighbours is a break, a fill or a hit.
 
-Velocity only helps you find these moments. The arrangement has a single velocity, so a hit is written with its notes and its timing ("One velocity" in `arranging-rules.md`).
+Velocity only helps you find these moments. The arrangement has no dynamics beyond the melody's lift, so a hit is written with its notes and its timing ("Velocity" in `arranging-rules.md`).
 
 ## The drums
 

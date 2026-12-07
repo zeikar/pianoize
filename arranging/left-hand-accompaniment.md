@@ -16,7 +16,7 @@ The left hand written as a pianist's accompaniment, from the chords and the band
 
 ## Density and register
 
-- **Density rises through the song.** The first verse takes about four or five attacks a bar, as its pattern has them, never a whole-bar pad; a later verse as many or more, its own pattern where its drums are fuller, so override the bars of a copy (step 5 of the workflow). A pre-chorus has about as many attacks as the chorus; the chorus is heavier, through low octaves ("One velocity" in `arranging-rules.md`), which a verse strikes at `0` alone, if at all. No bar takes more than about ten.
+- **Density rises through the song.** The first verse takes about four or five attacks a bar, as its pattern has them, never a whole-bar pad; a later verse as many or more, its own pattern where its drums are fuller, so override the bars of a copy (step 5 of the workflow). A pre-chorus has about as many attacks as the chorus; the chorus is heavier, through low octaves ("Velocity" in `arranging-rules.md`), which a verse strikes at `0` alone, if at all. No bar takes more than about ten.
 - **Drops, builds and hits.** A drop or breakdown holds one bass note or a fifth for the bar; a build strikes it again once, late, at `12`, unless the whole band hits every beat there. On a hit, octaves or a power chord, struck together with the right hand, then silence; a walk-up on `12` to `14` only where the band plays one. A solo-piano intro or ending may hold its fifths.
 - **Register.** The bass about C#1 to C#3, mostly Eb2 to C#3, its low octaves down to about Eb1 in a chorus; the two-note chords about F3 to C4; nothing above about E4, and always below the right hand's lowest note.
 

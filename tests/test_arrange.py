@@ -2,7 +2,7 @@ import mido
 import pytest
 from typer.testing import CliRunner
 
-from pianoize.arrange import VELOCITY, build
+from pianoize.arrange import MELODY_VELOCITY, VELOCITY, build
 from pianoize.arrangement import ArrangementError, parse
 from pianoize.bars import meter
 from pianoize.cli import app
@@ -76,11 +76,15 @@ def test_the_hands_go_to_two_named_tracks_on_two_channels(built):
         assert [m.program for m in track if m.type == "program_change"] == [0]
 
 
-def test_every_note_has_one_velocity(built):
-    midi = built("bar 1 | C", "  M 0:C5:4 4:D5:4", "  R 0:E4+G4:8", "  L 0:C3:16")
-    sent = [m for track in midi.tracks for m in track if m.type in ("note_on", "note_off")]
-    assert {m.velocity for m in sent if m.type == "note_on"} == {VELOCITY} == {88}
-    assert {m.velocity for m in sent if m.type == "note_off"} == {0}
+def test_the_melody_is_struck_louder_than_every_other_note(built):
+    midi = built("bar 1 | C", "  M 0:C5:4 4:D5:12", "  R 0:E4+G4:8 4:C5:4", "  L 0:C3:16")
+    struck = {(m.note, m.velocity) for track in midi.tracks for m in track if m.type == "note_on"}
+    # C5 on R is no melody note: the role decides, not the pitch. D5 ends last with C3, so it
+    # rings into the tail and keeps its role there.
+    assert struck == {(72, 94), (74, 94), (64, 86), (67, 86), (72, 86), (48, 86)}
+    assert (MELODY_VELOCITY, VELOCITY) == (94, 86)
+    offs = {m.velocity for track in midi.tracks for m in track if m.type == "note_off"}
+    assert offs == {0}
 
 
 def test_a_token_lands_on_its_ticks(built):

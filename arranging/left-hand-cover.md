@@ -11,7 +11,7 @@ The left hand of `arrange-cover`'s playable arrangement: the cover's accompanime
 
 ## How much it plays
 
-- **A chorus is fuller than a verse** ("One velocity" in `arranging-rules.md`): a chorus can take octaves in the left hand; a verse is thinner, a single bass line and two-note chords.
+- **A chorus is fuller than a verse** ("Velocity" in `arranging-rules.md`): a chorus can take octaves in the left hand; a verse is thinner, a single bass line and two-note chords.
 - **Fewer, better notes.** Every note falls as its own bar: in the left hand, a doubled inner note adds nothing, and a fast repeated figure the eye can't follow is better as one held note.
 
 ## The limits

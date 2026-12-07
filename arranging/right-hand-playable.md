@@ -15,7 +15,7 @@ The dump runs without `--every-note`. The check runs without `--full`, and the a
 
 - **The band's parts, as long as the hand stays readable.** Take back on `R` the parts the song is known by ("Take from the band" in `arranging-rules.md`).
 - **Fewer, better notes.** Every note falls as its own bar, and clutter reads as noise. In the right hand, three-note voicings beat five, a doubled inner note adds nothing, and a fast repeated figure the eye can't follow is better as one held note.
-- **A chorus is fuller than a verse** ("One velocity" in `arranging-rules.md`): a chorus can take a fuller right hand and, under the melody on `R`, the backing vocal's line or the melody's octave; a verse is thinner.
+- **A chorus is fuller than a verse** ("Velocity" in `arranging-rules.md`): a chorus can take a fuller right hand and, under the melody on `R`, the backing vocal's line or the melody's octave; a verse is thinner.
 
 ## The limits
 

@@ -58,9 +58,9 @@ The transcriptions differ from the song in places: a chord dropped or wrong, a p
 - a note off the chord against the other parts;
 - a note held on past the band's next chord.
 
-## One velocity
+## Velocity
 
-pianoize plays every note at one velocity, with no dynamics, so weight comes from register, doubling and note count. A hit is loud by being many notes at once, low and high. A quiet passage is few notes in the middle register.
+pianoize strikes the melody, `M`, a little louder than every other note, and writes no other dynamics. So whatever you put on `M` is heard as the tune, and a wrong note there stands out; and weight comes from register, doubling and note count. A hit is loud by being many notes at once, low and high. A quiet passage is few notes in the middle register.
 
 ## Readable when falling
 

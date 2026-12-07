@@ -22,9 +22,9 @@ Write a passage for the piano, on `M`, that moves as the solo moves and is made 
 
 ## Its limits
 
-- **Nothing finer than sextuplets or sixteenths.** At one velocity a finer run sounds mechanical. A sextuplet is written in positions of two-thirds of a sixteenth, as the score's fractional positions allow.
+- **Nothing finer than sextuplets or sixteenths.** Every note of the run, on `M`, has one velocity ("Velocity" in `arranging-rules.md`), so a finer run sounds mechanical. A sextuplet is written in positions of two-thirds of a sixteenth, as the score's fractional positions allow.
 - **The top stays near the arrangement's own:** the highest `M` note of its fullest sections, or a step above it.
-- **Weight comes from register and from chords on `R`** ("One velocity" in `arranging-rules.md`): a chord under each arrival, and little on `R` between them, so the arpeggios have room.
+- **Weight comes from register and from chords on `R`** ("Velocity" in `arranging-rules.md`): a chord under each arrival, and little on `R` between them, so the arpeggios have room.
 - **The left hand keeps your left-hand file's limits.** In these bars it may change figure between phrases, growing heavier toward the end, in low octaves on the kick's rhythm.
 - **A right hand written to be played** keeps its limits too: nothing finer than sixteenths, and cut a run or a chord down until the check passes.
 

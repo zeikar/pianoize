@@ -10,7 +10,10 @@ from .arrangement import ArrangementError, Bar, Score, ScoreNote, notes_of
 from .bars import Meter
 from .notes import tempo_map
 
-VELOCITY = 88  # every note: no dynamics, by request; the prototype's loudness-matched value
+# No dynamics, by request, but the melody a little above the rest so it carries over a full right
+# hand: the user preferred it by ear to one velocity for every note.
+VELOCITY = 86  # every note but the melody's
+MELODY_VELOCITY = 94  # the notes on M
 TRACKS = {"RH": ("Right Hand", 0), "LH": ("Left Hand", 1)}  # hand -> track name, channel
 
 # In beats, so they scale with the cover's resolution: at 960 ticks a beat the restrike gap, the
@@ -139,7 +142,8 @@ def _track(
     for down, up in pedal:
         events += [(down, _PRESS, 0, _sustain(channel, 127)), (up, _LIFT, 0, _sustain(channel, 0))]
     for note in notes:
-        on = mido.Message("note_on", channel=channel, note=note.pitch, velocity=VELOCITY)
+        velocity = MELODY_VELOCITY if note.role == "M" else VELOCITY
+        on = mido.Message("note_on", channel=channel, note=note.pitch, velocity=velocity)
         off = mido.Message("note_off", channel=channel, note=note.pitch, velocity=0)
         events += [(note.on_tick, _ON, note.pitch, on), (note.off_tick, _OFF, note.pitch, off)]
     events.sort(key=lambda event: event[:3])
