@@ -410,7 +410,7 @@ The rest is in rule files the skills share, in `arranging/`: `SKILL.md` points t
 - `left-hand-cover.md`: the left hand from the cover's accompaniment, with the band's parts taken back, within the check's limits.
 - `left-hand-band-layers.md`: the left hand for listening, the band's bass and the parts below middle C.
 - `left-hand-accompaniment.md`: the left hand as a pianist's accompaniment, a low bass and a short chord, within the check's limits whatever the right hand is.
-- `left-hand-patterns.md`: the rhythms `left-hand-accompaniment.md` chooses from, a pattern for each section, by what its drums, strum and bass play, within the density the song has reached.
+- `left-hand-patterns.md`: the rhythms `left-hand-accompaniment.md` chooses from, a pattern for each section, by what its drums, strum and bass play, within the density the song has reached, changed where the band adds parts inside a section.
 
 The prompt combines one front end with one right hand and one left hand, as the skill's combination says, chosen by its mode where it has modes ([decision](decisions.md#playable-arrangements)):
 

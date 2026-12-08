@@ -17,7 +17,7 @@ It is dumped with `--every-note` and checked with `--full`. It needs a source: d
   - the top voice, one note held or two struck;
   - each inner part's rhythm.
 
-  Write each figure the same in every bar of the section and its repeats. Vary it only where the band clearly changes: a new chord rhythm, a stop, a fill, the section's last bar. Record each section's figures under "Figures" in `notes.md`.
+  Write each figure the same in every bar of the section and its repeats. Vary it only where the band clearly changes: a new chord rhythm, a stop, a fill, the section's last bar. A fill varies its own bar; a band that adds parts inside the section ("The drums" in `reading-the-dump.md`) changes the figure from that bar. Record each section's figures under "Figures" in `notes.md`.
 
 ## The right hand
 
