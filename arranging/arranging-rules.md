@@ -65,7 +65,7 @@ pianoize strikes the melody, `M`, a little louder than every other note, and wri
 ## Readable when falling
 
 - **No slivers.** Write nothing much shorter than a sixteenth unless it is a deliberate grace note.
-- **One pattern per section.** A left-hand figure kept through a section reads better than a new one every bar; it changes only where the band adds parts for the rest of it.
+- **One pattern per section.** A left-hand figure kept through a section reads better than a new one every bar.
 - **Never one key struck again on every eighth,** even where the band's synth does that: on a piano it sounds like a stuck note, and as it falls it reads as one.
 
 ## Pedal

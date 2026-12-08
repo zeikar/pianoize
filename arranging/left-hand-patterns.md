@@ -4,7 +4,7 @@ Rhythms for the left hand to choose from, section by section. It is a list, not 
 
 ## Choosing one
 
-1. **Read the section's rhythm first**, from "Rhythm section" in `notes.md`: the kick's and the snare's places on the `D` line, the places the strum's and the keys' `I` lines strike, and whether `electric_bass` holds, walks or plays straight eighths. A strum that strikes every eighth says nothing about accents: go by the drums and the bass. Note too each bar where the band adds parts inside the section ("The drums" in `reading-the-dump.md`).
+1. **Read the section's rhythm first**, from "Rhythm section" in `notes.md`: the kick's and the snare's places on the `D` line, the places the strum's and the keys' `I` lines strike, and whether `electric_bass` holds, walks or plays straight eighths. A strum that strikes every eighth says nothing about accents: go by the drums and the bass.
 2. **Choose the pattern that agrees with most of it:** its low notes with the kick, its chords with the snare or the strum's own places. No pattern agrees with all of it.
    - Snare on `4` and `12`: 6 in a verse, 7, 8 or 9 in a chorus or a pre-chorus.
    - A kick or a bass at `10`, or a bass that moves there: 9, or 11.
@@ -16,9 +16,9 @@ Rhythms for the left hand to choose from, section by section. It is a list, not 
    - No drums: 2, 3 or 4; 5 for a light texture.
 
    **Density outranks this list and step 3.** Where the pattern you'd choose, from the drums or the band's own figure, strikes less often than "Density rises through the song" in `left-hand-accompaniment.md` asks, take a denser one that also fits, 8 before 15 or 6, even if the song has used it; except where the band itself thins the section ("Drops, builds and hits" there).
-3. **A chorus is not its verse's pattern**, and a section keeps one pattern to its end, unless the band adds parts inside it (step 1): from that bar take a pattern that fits the band there and strikes as often or more, or first add low octaves to the one it has, where step 4 allows them. A fill or a hit is its own bar's, and where the band drops out, "Drops, builds and hits" in `left-hand-accompaniment.md` holds. A chorus is compared with its verse's last pattern. A pre-chorus may be a third, and a bridge a fourth. Where two fit as well, take the one the song hasn't used. Low octaves added to the verse's pattern are still the verse's pattern.
-4. **In a verse the bass is a single root,** or an octave at `0` alone; a chorus takes its pattern's octaves. A first verse opens on a pattern of four or five strikes, or three where the band's own accents are that few (12).
-5. **Record it** under "Left-hand figures" in `notes.md`: the section, the pattern's name, and what in the band it follows, and for a second pattern inside it, "from bar N:" the pattern and what the band added. Name each in the report, so the user can ask for another by name.
+3. **A chorus is not its verse's pattern**, and a verse keeps one pattern to its end, unless its drums or strum change inside it. A pre-chorus may be a third, and a bridge a fourth. Where two fit as well, take the one the song hasn't used. Low octaves added to the verse's pattern are still the verse's pattern.
+4. **In a verse the bass is a single root,** or an octave at `0` alone; a chorus takes its pattern's octaves. A first verse takes a pattern of four or five strikes, or three where the band's own accents are that few (12).
+5. **Record it** under "Left-hand figures" in `notes.md`: the section, the pattern's name, and what in the band it follows. Name each in the report, so the user can ask for another by name.
 
 **A chord change inside the bar:** every note held from before ends at the change, and the new root is struck there, as the pattern's low note is written, an octave only where it has one. A chord due there moves to the pattern's next strike, and the pattern goes on from that place, its singles taken from the new chord. Without the root the half-bar would stand on an inversion that no check flags. A change on the last beat or after it may be the chord alone. Walks, turnarounds, hits and stops leave the pattern ("Drops, builds and hits" and "Take the chord's root" in `left-hand-accompaniment.md`).
 

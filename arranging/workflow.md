@@ -38,7 +38,7 @@ pianoize's commands are deterministic and never call an LLM. You write two text 
    - the melody's entries and pickups, and its octave in each section, as your front end gives it;
    - with a melody, what its repeats disagree on ("Compare the repeats" in `reading-the-dump.md`);
    - in each section without vocal, the instrument line that carries the tune; without a melody, in every section ("The melody" in `reading-the-dump.md`);
-   - with a source, each section's rhythm section under "Rhythm section": its drums, its strums and the bass line, and each bar inside the section where the band adds parts ("The drums" in `reading-the-dump.md`);
+   - with a source, each section's rhythm section under "Rhythm section": its drums, its strums and the bass line ("The drums" in `reading-the-dump.md`);
    - with a source, each section's band under "The band" ("The instrument lines" in `reading-the-dump.md`): a backing vocal, a pulse, a riff or a fill under the voice, and what the score takes from each;
    - each section's figures, as your hand files say;
    - the hits, stop-times, breakdowns and syncopations, by bar and position;
@@ -83,7 +83,7 @@ pianoize's commands are deterministic and never call an LLM. You write two text 
     - each section's figures, where `notes.md` records them, named from "Figures" and "Left-hand figures", for the user to call too thin, too busy or right;
     - each hand as its file says: written for listening, or within the check's limits;
     - any question for the user, first.
-11. **Revise**, when your task is `revise: <the user's words>`: first bring "Dispatch" in `notes.md` in line with the lines your prompt or the message gives, but its `pianoize:` line stays, the version the score was written with; an older run's without one gets none. A revision made with another version or commit names it in its entry under "Revisions". Then change the bars they name. A change to a section's figure or density, recorded under "Figures" or "Left-hand figures" in `notes.md`, changes it as a whole, or as a whole from the bar a figure changes at, not bar by bar: its entry first, then every bar of the section and of its copies to match, overrides included. For one bar a copy defined, write an override, so the rest of the copy stays as it is. Editing a copied-from bar changes its copies too (step 5). Record each change and the user's reason under "Revisions" in `notes.md`, then run steps 6 and 7 again, step 8 for the bars you changed without undoing what the user asked for, and steps 9 and 10. When your task is `approved: <the user's words>`, record the approval under "Revisions" in `notes.md` and report that you did.
+11. **Revise**, when your task is `revise: <the user's words>`: first bring "Dispatch" in `notes.md` in line with the lines your prompt or the message gives, but its `pianoize:` line stays, the version the score was written with; an older run's without one gets none. A revision made with another version or commit names it in its entry under "Revisions". Then change the bars they name. A change to a section's figure or density, recorded under "Figures" or "Left-hand figures" in `notes.md`, changes it as a whole, not bar by bar: its entry first, then every bar of the section and of its copies to match, overrides included. For one bar a copy defined, write an override, so the rest of the copy stays as it is. Editing a copied-from bar changes its copies too (step 5). Record each change and the user's reason under "Revisions" in `notes.md`, then run steps 6 and 7 again, step 8 for the bars you changed without undoing what the user asked for, and steps 9 and 10. When your task is `approved: <the user's words>`, record the approval under "Revisions" in `notes.md` and report that you did.
 
 `notes.md` is yours to shape; this outline covers what the steps above and your files need, each section where a step or a file asks for it:
 
@@ -120,11 +120,11 @@ pianoize's commands are deterministic and never call an LLM. You write two text 
 - verse: a synth pulses eighths; a guitar fill in the voice's gap at bar 8
 - chorus: a backing vocal a third under the lead, taken on `R`
 ## Rhythm section
-- verse: kick 0 and 10, snare 4 and 12, hi-hat in eighths; the guitar strums eighths; the bass walks into each bar; from bar 13 toms in eighths and the strings enter
+- verse: kick 0 and 10, snare 4 and 12, hi-hat in eighths; the guitar strums eighths; the bass walks into each bar
 ## Figures
 - verse: the bass held through the bar, the top voice one note held, the guitar's sixteenths in `L`
 ## Left-hand figures
-- verse 1: broken, after the sparse kit, root octave at 0, fifth at 6, upper root at 10, tenth at 12; from bar 13: boom-chick, after the toms and the strings
+- verse 1: broken, after the sparse kit, root octave at 0, fifth at 6, upper root at 10, tenth at 12
 ## Hits and stops
 - bar 12: a hit at 7 with a crash, then a stop to the end of the bar
 - bars 60-63: a breakdown, the drums on the downbeat only, the band holding its chords
