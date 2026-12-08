@@ -11,9 +11,11 @@ Rhythms for the left hand to choose from, section by section. It is a list, not 
    - A strum or keys off the beat, at `6` and `12`: 10. At `4` and `10`: 11.
    - Accents in threes: 12 in a verse, 13 in a chorus.
    - The bass in straight eighths under a full band: 14.
-   - Snare on `8` alone: 2 in a verse, 15 in a chorus or a bridge.
+   - Snare on `8` alone: 2 in a verse, 8 in a pre-chorus or a chorus, 15 in a bridge.
    - The whole band hitting the beats: 16.
    - No drums: 2, 3 or 4; 5 for a light texture.
+
+   **Density outranks this list and step 3.** Where the pattern you'd choose, from the drums or the band's own figure, strikes less often than "Density rises through the song" in `left-hand-accompaniment.md` asks, take a denser one that also fits, 8 before 15 or 6, even if the song has used it; except where the band itself thins the section ("Drops, builds and hits" there).
 3. **A chorus is not its verse's pattern**, and a verse keeps one pattern to its end, unless its drums or strum change inside it. A pre-chorus may be a third, and a bridge a fourth. Where two fit as well, take the one the song hasn't used. Low octaves added to the verse's pattern are still the verse's pattern.
 4. **In a verse the bass is a single root,** or an octave at `0` alone; a chorus takes its pattern's octaves. A first verse takes a pattern of four or five strikes, or three where the band's own accents are that few (12).
 5. **Record it** under "Left-hand figures" in `notes.md`: the section, the pattern's name, and what in the band it follows. Name each in the report, so the user can ask for another by name.
@@ -80,7 +82,7 @@ bar 17 | C
 | 12 | dotted | long, long, short, `0 6 12`; three strikes | a slow groove, a Latin feel |
 | 13 | 3-3-2 | accents in threes, in sixteenths | a riff or a post-chorus the band accents so |
 | 14 | octave drive | root and octave in eighths | a fast chorus with a driving bass; heavy for long |
-| 15 | half-time | octave on `0`, chord on `8`; three strikes | half-time drums, a bridge |
+| 15 | half-time | octave on `0`, chord on `8`, single on `14`; three strikes | half-time drums in a bridge, or a section the band thins |
 | 16 | quarters | octaves on every beat | hits on the beats, a few bars |
 | 17 | walk | the bass line in quarters, its passing step marked `~` | a turnaround or a step into the next section, where the bass walks |
 
