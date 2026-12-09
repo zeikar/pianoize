@@ -25,7 +25,8 @@ SCALE_MAX, SCALE_MIN = 74, 40
 COMPRESSION_MIN = 0.85
 OFF_GRID_MAX = 0.1  # the share of the tokens that may sit off the sixteenth grid
 
-_UNITS = 32  # a bar's thirty-seconds, the grid everything is notated on
+# A 4/4 bar's thirty-seconds, the grid everything is notated on; a 3/4 bar has 24.
+_UNITS = 32
 _LETTERS = "CDEFGAB"
 _FIFTHS = {"F": -1, "C": 0, "G": 1, "D": 2, "A": 3, "E": 4, "B": 5}
 _SHARPS = "FCGDAEB"  # the order a signature adds sharps in; flats come in the reverse
@@ -214,7 +215,7 @@ def _events(strikes: list[_Strike]) -> list[_Event]:
     return events
 
 
-def _refuse_stacked(roles: dict[str, list[_Event]]) -> None:
+def _refuse_stacked(roles: dict[str, list[_Event]], units: int = _UNITS) -> None:
     """Three spellings of one staff position that sound together print their heads on one spot,
     where Verovio draws them over each other. The treble's M and R count as one chord where they
     start together, though two voices print apart: the simplest rule that covers a merged chord."""
@@ -229,47 +230,63 @@ def _refuse_stacked(roles: dict[str, list[_Event]]) -> None:
         for (letter, octave), alters in spellings.items():
             if len(alters) >= 3:
                 raise SheetError(
-                    f"bar {on // _UNITS + 1}: {letter}{octave} is written three ways in one "
+                    f"bar {on // units + 1}: {letter}{octave} is written three ways in one "
                     "chord, which the sheet can't print apart"
                 )
 
 
-def _weight(place: int) -> int:
-    """How strong a beat a place in the bar is: the bar's start, its middle, a beat, an eighth, a
-    sixteenth, a thirty-second."""
-    return next(5 - i for i, unit in enumerate((32, 16, 8, 4, 2, 1)) if place % unit == 0)
+def _weight(place: int, units: int = _UNITS) -> int:
+    """How strong a beat a place in the bar is: the bar's start, a 4/4 bar's middle, a beat, an
+    eighth, a sixteenth, a thirty-second."""
+    if place % units == 0:
+        return 5
+    if units == 32 and place % 16 == 0:
+        return 4
+    return next(3 - i for i, unit in enumerate((8, 4, 2, 1)) if place % unit == 0)
 
 
-def _split(place: int, length: int, rest: bool = False) -> list[tuple[int, int]]:
+def _split(
+    place: int, length: int, rest: bool = False, units: int = _UNITS
+) -> list[tuple[int, int]]:
     """A span inside a bar as (place, length) values that exist, broken where it would hide a
-    stronger beat than its own. Notes keep the two usual syncopations, rests none, and no dots."""
-    hidden = [p for p in range(place + 1, place + length) if _weight(p) > _weight(place)]
+    stronger beat than its own. Notes keep the usual syncopations, rests none, and no dots.
+    In 3/4, whose beats are all as strong, a rest from beat 2 stops at beat 3, as a reader counts
+    it."""
+    own = _weight(place, units)
+    hidden = [
+        p
+        for p in range(place + 1, place + length)
+        if _weight(p, units) > own
+        or (rest and units != 32 and place and _weight(p, units) == own == 3)
+    ]
     syncopated = (place % 16 == 4 and length in (8, 12)) or (place == 8 and length in (16, 24))
+    # In 3/4 a quarter across beat 3 is as plain as one across beat 2.
+    syncopated |= units == 24 and place == 12 and length == 8
     plain = not rest or (length in _VALUES and not _VALUES[length][1])
     if length in _VALUES and plain and (not hidden or (syncopated and not rest)):
         return [(place, length)]
     if hidden:
-        at = max(hidden, key=lambda p: (_weight(p), -p))
+        at = max(hidden, key=lambda p: (_weight(p, units), -p))
     else:
         at = place + max(value for value in (1, 2, 4, 8, 16) if value < length)
-    return _split(place, at - place, rest) + _split(at, place + length - at, rest)
+    return _split(place, at - place, rest, units) + _split(at, place + length - at, rest, units)
 
 
-def _pieces(events: list[_Event], bar: int) -> list[_Piece]:
+def _pieces(events: list[_Event], bar: int, units: int = _UNITS) -> list[_Piece]:
     """A voice's bar, counted from 0, as pieces that fill it."""
-    start = bar * _UNITS
+    start = bar * units
     found: list[_Piece] = []
     at = 0
     for event in events:
-        on, off = max(event.on - start, 0), min(event.off - start, _UNITS)
+        on, off = max(event.on - start, 0), min(event.off - start, units)
         if on >= off:
             continue
         if on > at:
-            found += [(*piece, None) for piece in _split(at, on - at, rest=True)]
-        found += [(*piece, event) for piece in _split(on, off - on)]
+            found += [(*piece, None) for piece in _split(at, on - at, True, units)]
+        found += [(*piece, event) for piece in _split(on, off - on, False, units)]
         at = off
-    if at < _UNITS:
-        found += [(*piece, None) for piece in _split(at, _UNITS - at, rest=True)]
+    if at < units:
+        found += [(*piece, None) for piece in _split(at, units - at, True, units)]
     return found
 
 
@@ -286,14 +303,14 @@ def _key_at(keys: list[tuple[int, int]], bar: int) -> int:
 
 
 def _accidentals(
-    voices: list[list[_Event]], bar: int, fifths: int
+    voices: list[list[_Event]], bar: int, fifths: int, units: int = _UNITS
 ) -> set[tuple[int, str, int, int]]:
     """The (place, letter, octave, alter) of a staff's bar, counted from 0, that print their sign,
     read in time order across its voices. A note tied in prints none."""
-    start = bar * _UNITS
+    start = bar * units
     struck: dict[tuple[int, str, int], set[int]] = defaultdict(set)
     for event in (event for events in voices for event in events):
-        if start <= event.on < start + _UNITS:
+        if start <= event.on < start + units:
             for strike in event.strikes:
                 struck[event.on, strike.letter, strike.octave].add(strike.alter)
     signature = _signature(fifths)
@@ -309,16 +326,18 @@ def _accidentals(
     return printed
 
 
-def _octave_runs(events: list[_Event], hand: str, count: int) -> list[tuple[int, int]]:
+def _octave_runs(
+    events: list[_Event], hand: str, count: int, units: int = _UNITS
+) -> list[tuple[int, int]]:
     """The (first, last) bars, counted from 0, of each run a staff prints under an octave line.
     Whole bars, so a bar's accidentals are as they would be without it."""
 
     def far(bar: int) -> bool:
-        start = bar * _UNITS
+        start = bar * units
         steps = [
             _step(strike.letter, strike.octave)
             for event in events
-            if event.on < start + _UNITS and event.off > start
+            if event.on < start + units and event.off > start
             for strike in event.strikes
         ]
         if not steps:
@@ -329,7 +348,7 @@ def _octave_runs(events: list[_Event], hand: str, count: int) -> list[tuple[int,
 
     def tied(bar: int) -> bool:
         """Whether a note is tied over the bar's start."""
-        return any(event.on < bar * _UNITS < event.off for event in events)
+        return any(event.on < bar * units < event.off for event in events)
 
     runs = []
     bar = 0
@@ -354,8 +373,9 @@ def _octave_runs(events: list[_Event], hand: str, count: int) -> list[tuple[int,
 class _Document:
     """The measures as they are written, with the ids and ties that join them."""
 
-    def __init__(self, played: dict, at) -> None:
+    def __init__(self, played: dict, at, units: int) -> None:
         self.played = played
+        self.units = units
         self.at = at  # a place's seconds
         self.notes: list[dict] = []
         self.ties: dict[int, list[str]] = defaultdict(list)  # by the bar of the start note
@@ -414,7 +434,7 @@ class _Document:
                 silence = "rest" if number == 1 else "space"
                 items.append((place, length, False, f"<{silence}{value}/>"))
                 continue
-            absolute = bar * _UNITS + place
+            absolute = bar * self.units + place
             starts = absolute == event.on
             chord = sorted(event.strikes, key=lambda s: (_step(s.letter, s.octave), s.alter))
             single = len(chord) == 1
@@ -433,12 +453,12 @@ class _Document:
             if not single:
                 written = f"<chord{value}{stem}>{written}</chord>"
             items.append((place, length, length < 8, written))
-        return f'<layer n="{number}">{_beamed(items)}</layer>'
+        return f'<layer n="{number}">{_beamed(items, self.units)}</layer>'
 
 
-def _beamed(items: list[tuple[int, int, bool, str]]) -> str:
-    """The items with their short notes beamed: by half bar where they are all eighths, else by
-    beat."""
+def _beamed(items: list[tuple[int, int, bool, str]], units: int = _UNITS) -> str:
+    """The items with their short notes beamed: by half bar in 4/4 and by bar in 3/4 where they
+    are all eighths, else by beat."""
     written: list[str] = []
     run: list[tuple[int, int, bool, str]] = []
 
@@ -447,9 +467,10 @@ def _beamed(items: list[tuple[int, int, bool, str]]) -> str:
         written.append(f"<beam>{text}</beam>" if len(run) > 1 else text)
         run.clear()
 
-    for half in (0, 16):
-        part = [item for item in items if half <= item[0] < half + 16]
-        size = 16 if all(length == 4 for _, length, short, _ in part if short) else 8
+    span = 16 if units == 32 else units
+    for half in range(0, units, span):
+        part = [item for item in items if half <= item[0] < half + span]
+        size = span if all(length == 4 for _, length, short, _ in part if short) else 8
         for item in part:
             if run and (not item[2] or item[0] // size != run[0][0] // size):
                 flush()
@@ -464,7 +485,8 @@ def _beamed(items: list[tuple[int, int, bool, str]]) -> str:
 def _treble(document: _Document, melody, rest, bar: int, printed: set, shift: int) -> str:
     """The right hand's bar: the melody's voice over the rest's where they move apart, and one
     voice where they move together or only one sounds."""
-    upper, lower = _pieces(melody, bar), _pieces(rest, bar)
+    units = document.units
+    upper, lower = _pieces(melody, bar, units), _pieces(rest, bar, units)
     sounds = [any(event for *_, event in pieces) for pieces in (upper, lower)]
 
     def shape(pieces: list[_Piece]) -> list[tuple]:
@@ -498,17 +520,20 @@ def _keysig(fifths: int) -> str:
 def notate(score: Score, midi: mido.MidiFile, keys: list[tuple[int, int]]) -> Notation:
     """The score, which must be what `midi` plays, as an MEI document."""
     meter = bars.meter(midi)
-    # 2/2 and 8/8, which tsumugi writes for some songs in 4/4, fill the same bar.
-    if meter.sixteenths_per_bar != 16:
+    # 2/2 and 8/8, which tsumugi writes for some songs in 4/4, fill the same bar. 6/8 is as long as
+    # 3/4 but beats in dotted quarters, which the grid's beats don't know.
+    three = (meter.numerator, meter.denominator) == (3, 4)
+    if meter.sixteenths_per_bar != 16 and not three:
         raise SheetError(
-            f"the sheet is 4/4 only; the MIDI is {meter.numerator}/{meter.denominator}"
+            f"the sheet is 4/4 or 3/4 only; the MIDI is {meter.numerator}/{meter.denominator}"
         )
+    units = 2 * meter.sixteenths_per_bar
     strikes, off_grid, tokens = _strikes(score, meter)
     played = _match(score, meter, midi)
     roles = {role: _events(strikes.get(role, [])) for role in HANDS}
-    _refuse_stacked(roles)
+    _refuse_stacked(roles, units)
     last = max((event.off for events in roles.values() for event in events), default=0)
-    count = max(len(score.bars), -(-last // _UNITS))
+    count = max(len(score.bars), -(-last // units))
     for bar, _ in keys:
         if bar > count:
             raise SheetError(f"--keys changes key at bar {bar}; the sheet has {count} bars")
@@ -522,7 +547,7 @@ def notate(score: Score, midi: mido.MidiFile, keys: list[tuple[int, int]]) -> No
     runs = {}
     for hand, names in _ROLES.items():
         staff = [event for role in names for event in roles[role]]
-        runs[hand] = _octave_runs(staff, hand, count)
+        runs[hand] = _octave_runs(staff, hand, count, units)
     # Written an octave lower under an 8va, higher over an 8vb.
     shifts = {
         (hand, bar): -1 if hand == "right" else 1
@@ -531,17 +556,18 @@ def notate(score: Score, midi: mido.MidiFile, keys: list[tuple[int, int]]) -> No
         for bar in range(first, end + 1)
     }
 
-    document = _Document(played, at)
+    document = _Document(played, at, units)
     staves = []
     for bar in range(count):
         fifths = _key_at(keys, bar + 1)
         treble = _treble(
             document, roles["M"], roles["R"], bar,
-            _accidentals([roles["M"], roles["R"]], bar, fifths), shifts.get(("right", bar), 0),
+            _accidentals([roles["M"], roles["R"]], bar, fifths, units),
+            shifts.get(("right", bar), 0),
         )  # fmt: skip
         bass = _voice(
-            document, _pieces(roles["L"], bar), bar,
-            _accidentals([roles["L"]], bar, fifths), shifts.get(("left", bar), 0),
+            document, _pieces(roles["L"], bar, units), bar,
+            _accidentals([roles["L"]], bar, fifths, units), shifts.get(("left", bar), 0),
         )  # fmt: skip
         staves.append(f'<staff n="1">{treble}</staff><staff n="2">{bass}</staff>')
     lines: dict[int, list[str]] = defaultdict(list)
@@ -569,15 +595,16 @@ def notate(score: Score, midi: mido.MidiFile, keys: list[tuple[int, int]]) -> No
         '<mei xmlns="http://www.music-encoding.org/ns/mei" meiversion="5.0">'
         "<meiHead><fileDesc><titleStmt><title/></titleStmt><pubStmt/></fileDesc></meiHead>"
         "<music><body><mdiv><score>"
-        f'<scoreDef mnum.visible="false" keysig="{_keysig(keys[0][1])}" meter.count="4" '
-        'meter.unit="4"><staffGrp bar.thru="true" symbol="brace">'
+        f'<scoreDef mnum.visible="false" keysig="{_keysig(keys[0][1])}" '
+        f'meter.count="{3 if three else 4}" meter.unit="4">'
+        '<staffGrp bar.thru="true" symbol="brace">'
         '<staffDef n="1" lines="5" clef.shape="G" clef.line="2"/>'
         '<staffDef n="2" lines="5" clef.shape="F" clef.line="4"/>'
         f"</staffGrp></scoreDef><section>{''.join(written)}</section>"
         "</score></mdiv></body></music></mei>\n"
     )
     pages = [
-        (at(bar * _UNITS), at(min(bar + PAGE_BARS, count) * _UNITS))
+        (at(bar * units), at(min(bar + PAGE_BARS, count) * units))
         for bar in range(0, count, PAGE_BARS)
     ]
     return Notation(mei, document.notes, pages, off_grid, tokens)

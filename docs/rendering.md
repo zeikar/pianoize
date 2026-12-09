@@ -90,7 +90,7 @@ Piano sound: a made-up credit line
 - **What it needs:**
   - a playable score: one `check-arrangement` finds clean without `--full`;
   - the score the MIDI was built from: every note in the same hand, from the same tick to the same tick, as `build-arrangement` writes it;
-  - 4/4, or a meter whose bar is as long, 2/2 or 8/8, which is printed as 4/4;
+  - 4/4, or a meter whose bar is as long, 2/2 or 8/8, which is printed as 4/4; or 3/4, whose eighths are beamed by the bar where every short note is an eighth, and whose rests show each beat after the first, but not 6/8, as long a bar in dotted beats;
   - no more than a tenth of its tokens off the sixteenth grid, in position or duration (one with a `.5` is off it);
   - no key struck twice within a thirty-second, in one hand or both;
   - no chord with three spellings of one staff position (`Cb5+C5+C#5`), in one role or in `M` and `R` starting together;

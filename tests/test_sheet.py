@@ -237,11 +237,43 @@ def test_a_rest_is_never_dotted_or_syncopated(span, printed):
     assert sheet._split(*span, rest=True) == printed
 
 
-def test_every_span_is_covered_by_values_that_exist():
+@pytest.mark.parametrize(
+    "span, printed",
+    [
+        ((0, 24), [(0, 24)]),  # the whole bar
+        ((8, 16), [(8, 16)]),  # a half from beat 2
+        ((0, 16), [(0, 16)]),
+        ((16, 8), [(16, 8)]),
+        ((4, 8), [(4, 8)]),  # a quarter from the second eighth
+        ((4, 16), [(4, 4), (8, 12)]),
+        ((12, 8), [(12, 8)]),  # a quarter across beat 3, as across beat 2
+        ((12, 12), [(12, 4), (16, 8)]),
+        ((1, 23), [(1, 1), (2, 2), (4, 4), (8, 16)]),
+    ],
+)
+def test_a_three_four_note_splits_at_its_beats(span, printed):
+    assert sheet._split(*span, units=24) == printed
+
+
+@pytest.mark.parametrize(
+    "span, printed",
+    [
+        ((0, 24), [(0, 16), (16, 8)]),
+        ((0, 16), [(0, 16)]),  # beats 1 and 2
+        ((8, 16), [(8, 8), (16, 8)]),  # beats 2 and 3 are counted apart
+        ((12, 12), [(12, 4), (16, 8)]),
+    ],
+)
+def test_a_three_four_rest_shows_its_beats(span, printed):
+    assert sheet._split(*span, rest=True, units=24) == printed
+
+
+@pytest.mark.parametrize("units", [32, 24])
+def test_every_span_is_covered_by_values_that_exist(units):
     for rest in (False, True):
-        for place in range(32):
-            for length in range(1, 33 - place):
-                found = sheet._split(place, length, rest)
+        for place in range(units):
+            for length in range(1, units + 1 - place):
+                found = sheet._split(place, length, rest, units)
                 assert found[0][0] == place
                 assert all(a + d == b for (a, d), (b, _) in zip(found, found[1:], strict=False))
                 assert sum(found[-1]) == place + length
@@ -396,9 +428,9 @@ def test_a_midi_without_the_hands_tracks_keeps_the_rolls_message(made, tick_midi
 
 
 def test_another_meter_is_refused(made):
-    meta = [(0, mido.MetaMessage("time_signature", numerator=3, denominator=4))]
+    meta = [(0, mido.MetaMessage("time_signature", numerator=6, denominator=8))]
 
-    with pytest.raises(sheet.SheetError, match="4/4 only; the MIDI is 3/4"):
+    with pytest.raises(sheet.SheetError, match="4/4 or 3/4 only; the MIDI is 6/8"):
         sheet.notate(*made(*one("L 0:C3:8"), meta=meta), [(1, 0)])
 
 
@@ -448,6 +480,17 @@ def test_beams(notated):
     assert beams(f"L {eighths} 8:C3:8") == [4]
     assert beams("L 0:C3:2 2:C3:1 3:C3:1 4:C3:2 6:C3:2 8:C3:8") == [3, 2]
     assert beams("L 0:C3:2 4:C3:4 8:C3:8") == []
+
+
+def test_three_four_beams_its_eighths_by_bar_and_the_rest_by_beat(notated):
+    meta = [(0, mido.MetaMessage("time_signature", numerator=3, denominator=4))]
+
+    def beams(line):
+        [bar] = measures(notated(*one(line), meta=meta))
+        return [len(beam) for beam in layers(bar, 2)[0].iter(f"{NS}beam")]
+
+    assert beams("L " + " ".join(f"{place}:C3:2" for place in range(0, 12, 2))) == [6]
+    assert beams("L 0:C3:2 2:C3:1 3:C3:1 4:C3:2 6:C3:2 8:C3:2 10:C3:2") == [3, 2, 2]
 
 
 def test_a_chords_notes_come_in_one_order(notated):
@@ -576,8 +619,10 @@ def read_back(mei):
     letters = dict(zip("cdefgab", (0, 2, 4, 5, 7, 9, 11), strict=True))
     tied_in = {t.get("endid")[1:] for t in tree.iter(f"{NS}tie")}
     places, staff_of, staves = {}, {}, []
-    bar, fifths = -1, 0
+    bar, fifths, units = -1, 0, 32
     for element in tree.iter():
+        if element.tag == f"{NS}scoreDef" and element.get("meter.count"):
+            units = 8 * int(element.get("meter.count"))
         if element.tag == f"{NS}scoreDef":
             sign = element.get("keysig")
             fifths = 0 if sign == "0" else int(sign[:-1]) * (1 if sign[-1] == "s" else -1)
@@ -587,10 +632,10 @@ def read_back(mei):
         for number, staff in enumerate(element.findall(f"{NS}staff"), 1):
             heads = []
             for layer in staff.findall(f"{NS}layer"):
-                at = bar * 32
+                at = bar * units
                 for child in [c for b in layer for c in (b if b.tag == f"{NS}beam" else [b])]:
                     if child.tag == f"{NS}mRest":
-                        at += 32
+                        at += units
                         continue
                     inside = [child] if child.tag == f"{NS}note" else child.findall(f"{NS}note")
                     for note in inside:
@@ -598,7 +643,7 @@ def read_back(mei):
                         staff_of[note.get(ID)] = number
                         heads.append((at, note))
                     at += value(child)
-                assert at == (bar + 1) * 32, f"bar {bar + 1}: a layer doesn't fill it"
+                assert at == (bar + 1) * units, f"bar {bar + 1}: a layer doesn't fill it"
             staves.append((number, fifths, heads))
     lines = [
         (int(o.get("staff")), places[o.get("startid")[1:]], places[o.get("endid")[1:]],
@@ -647,6 +692,54 @@ def test_the_printed_page_reads_back_as_the_midi(made):
     assert {n["id"]: n["at"] for n in notation.notes} == {
         ident: pytest.approx(place * beat) for ident, place in places.items()
     }
+
+
+# A waltz: a bass on 1 and chords on 2 and 3 under a tune with a tie over the bar, a dotted half,
+# an eighth run, an 8va bar and a rest from beat 2.
+WALTZ = [
+    "bar 1 | N.C.",
+    "M 0:C#5:4 4:E5:4 8:F#5:8",
+    "L 0:F#2:4 4:A3+C#4:4 8:A3+C#4:4",
+    "bar 2 | N.C.",
+    "M 4:E5:8",
+    "L 0:C#3:4 4:A3+C#4:4 8:A3+C#4:4",
+    "bar 3 | N.C.",
+    "M 0:G#5:2 2:A5:2 4:B5:2 6:C#6:2 8:D6:2 10:E6:2",
+    "L 0:B2:12",
+    "bar 4 | N.C.",
+    "M 0:A6:4 4:G#6:8",
+    "R 0:E6:4",
+    "L 0:F#2:4",
+]
+
+
+def test_a_waltz_reads_back_as_the_midi(made):
+    meta = [(0, mido.MetaMessage("time_signature", numerator=3, denominator=4))]
+    score, midi = made(*WALTZ, meta=meta)
+    notation = sheet.notate(score, midi, sheet.parse_keys("F#m"))
+
+    first = next(root(notation).iter(f"{NS}scoreDef"))
+    assert (first.get("meter.count"), first.get("meter.unit")) == ("3", "4")
+    attacks, places = read_back(notation.mei)
+    assert attacks == played(midi)
+    beat = 0.5 / 8  # a thirty-second at 120 bpm
+    assert {n["id"]: n["at"] for n in notation.notes} == {
+        ident: pytest.approx(place * beat) for ident, place in places.items()
+    }
+    assert [(a, b) for a, b in notation.pages] == [(0, pytest.approx(4 * 24 * beat))]
+    assert {o.get("dis.place") for o in root(notation).iter(f"{NS}octave")} == {"above"}
+    bass = [kinds(layers(m, 2)[0]) for m in measures(notation)]
+    assert bass[3] == [("note", 8), ("rest", 8), ("rest", 8)]
+
+
+def test_a_waltz_is_engraved(made, capfd):
+    meta = [(0, mido.MetaMessage("time_signature", numerator=3, denominator=4))]
+    score, midi = made(*WALTZ, meta=meta)
+
+    svgs, _ = sheet.engrave(sheet.notate(score, midi, sheet.parse_keys("F#m")))
+
+    assert len(svgs) == 1
+    assert capfd.readouterr().err == ""
 
 
 def test_strikes_finer_than_a_thirty_second_read_back(made):

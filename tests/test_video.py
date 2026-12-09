@@ -616,14 +616,14 @@ def test_render_video_refuses_a_score_edited_after_the_build(scored):
     assert "run build-arrangement again" in result.output
 
 
-def test_render_video_refuses_a_sheet_in_three_four(scored, made):
+def test_render_video_refuses_a_sheet_in_six_eight(scored, made):
     lines = ["bar 1 | C", "M 0:C5:12", "L 0:C3:12"]
-    meta = [(0, mido.MetaMessage("time_signature", numerator=3, denominator=4))]
+    meta = [(0, mido.MetaMessage("time_signature", numerator=6, denominator=8))]
 
     result = scored(midi=made(*lines, meta=meta)[1], edited=lines)
 
     assert result.exit_code == 1
-    assert "4/4 only" in result.output
+    assert "4/4 or 3/4 only" in result.output
 
 
 def test_render_video_reports_a_sheet_that_cannot_be_engraved(scored, monkeypatch):
