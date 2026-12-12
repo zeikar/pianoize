@@ -234,6 +234,7 @@ Two renders of the same inputs with the same Chrome and ffmpeg gave identical fr
 | `images/social.png` | The page's link preview (`og:image`), which is also the README's hero and the repository's social preview: a 1920×960 frame the viewer drew from made-up notes, beside the name and the tagline. |
 | `tools/social.html`, `tools/social.mjs` | Draw `images/social.png`. The page holds the notes, the text and its layout, with the colours and the font from `style.js`; `node tools/social.mjs` captures it in Chrome, without the GPU so that a run with nothing changed writes the same bytes. Run it again when the look changes. |
 | `images/sheet.png`, `images/sheet-score.txt` | The README's picture of the sheet music: a 1920×1080 preview frame of the made-up phrase in `sheet-score.txt`, whose comments say how to draw it again. |
+| `images/tower-of-flower.webp` | The README's moving clip: four bars of the Tower of Flower video, 338 of its 60 fps frames from 63.05 s, every second one scaled to 960×540 with ffmpeg and joined with `img2webp -loop 0 -lossy -q 70 -m 6 -d 33`. |
 | `test/` | Node tests of the layout, the data, the sparks, the effects' tuning, the background's fit, the sheet's page, cursor and place, and the thumbnail's title and colour. |
 
 - **The manifest.** The run's directory is served at `/run/`. `/run/manifest.json` names the run's `arrangement.json` and `audio.wav`, its background picture or `null` and its `sheet.json` ([the sheet JSON](#exporting-the-sheet)) or `null`, and holds the cards' lines and the timeline's `music_start`, `title_end`, `music_end` and `end`.
@@ -256,7 +257,7 @@ A refused file replaces nothing, so what plays keeps playing. The error shows in
 
 The files are read in the browser and sent nowhere. The picker lists which of the files it has, so they can come one at a time. A pick replaces the files of the kinds it holds: new audio keeps the arrangement, and a new arrangement on the same audio keeps its place. Once both are there, the picker gives way to the stage, with "Choose other files" under the player, and the page scrolls the stage and the player into view with the focus on Play. On a short window the stage narrows so that both fit one screen. The audio's 0 s is the music's 0 s, so there are no cards and no lead-in: notes that start in the first 3 s (`fall.seconds`) are already falling at 0 s. On a phone the picker sits under the stage, since the roll is too short to hold it.
 
-`.github/workflows/pages.yml` publishes it on a push to `main` that touches `viewer/` or the workflow, and on a manual run. The repository's Pages source is set to GitHub Actions; without that, the deploy fails. It uploads only `index.html`, `css/`, `js/` and `images/social.png`, not `tools/`, the README's `images/sheet.png` and `images/sheet-score.txt`, the tests or the npm files.
+`.github/workflows/pages.yml` publishes it on a push to `main` that touches `viewer/` or the workflow, and on a manual run. The repository's Pages source is set to GitHub Actions; without that, the deploy fails. It uploads only `index.html`, `css/`, `js/` and `images/social.png`, not `tools/`, the README's `images/sheet.png`, `images/sheet-score.txt` and `images/tower-of-flower.webp`, the tests or the npm files.
 
 ## Running the skill
 

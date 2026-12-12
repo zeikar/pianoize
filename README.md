@@ -11,6 +11,12 @@ pianoize is a [Claude Code](https://claude.com/claude-code) plugin and a Python 
 [**Open the viewer**](https://zeikar.dev/pianoize/) · [Watch on YouTube](https://www.youtube.com/@pianoizemusic) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Docs](#documentation)
 
 <p align="center">
+  <a href="https://www.youtube.com/watch?v=E8ZKPKiuF8w"><img src="viewer/images/tower-of-flower.webp" width="100%" alt="A looping clip of a pianoize video: green and blue notes fall onto a lit 88-key keyboard, with flares and sparks where they land, over the dimmed jacket of Tower of Flower (花の塔)."></a>
+  <br>
+  <sub>▶ Four bars of Tower of Flower (花の塔) by さユり, Lycoris Recoil ED; click for the whole video, with sound. Background: the single's jacket ©SL/A,A,B</sub>
+</p>
+
+<p align="center">
   <a href="https://www.youtube.com/watch?v=1TtJTxuAGCM"><img src="https://img.youtube.com/vi/1TtJTxuAGCM/maxresdefault.jpg" width="48%" alt="Watch on YouTube: Beacon of Light (光の道標), Kano, Azur Lane ED, arranged and rendered by pianoize"></a>
   <a href="https://www.youtube.com/watch?v=QRrSLk3-vbM"><img src="https://img.youtube.com/vi/QRrSLk3-vbM/maxresdefault.jpg" width="48%" alt="Watch on YouTube: Time Machine (タイムマシン), 1640mP feat. Hatsune Miku, arranged and rendered by pianoize"></a>
   <br>
@@ -100,7 +106,7 @@ Every step runs, from a link to a video, and the first full-song arrangement and
 pianoize keeps to these, and so must every change to it. The reasons are in [docs/decisions.md](docs/decisions.md).
 
 - Audio never leaves the machine.
-- Recordings, and anything made from them (MIDI, arrangement JSON, video), are never committed. Neither are chord charts copied from websites. All of it stays in the gitignored `work/`.
+- Recordings, and anything made from them (MIDI, arrangement JSON, video), are never committed. Neither are chord charts copied from websites. All of it stays in the gitignored `work/`. The one exception is the clip at the top of this page, `viewer/images/tower-of-flower.webp`.
 - Model weights with non-commercial terms are never committed, and never installed or run by default: `pianoize setup --sheetsage` or `--cover` installs them once into the user's cache (`~/.cache/pianoize`, with Hugging Face weights in `~/.cache/huggingface`), with their terms shown.
 - Videos carry only the piano pianoize renders: never the original audio, nor vocals separated from it.
 
@@ -152,4 +158,4 @@ The engine and the viewer meet at a documented arrangement JSON: the notes and t
 
 ## License
 
-[MIT](LICENSE). The models pianoize runs are installed separately and keep their own terms ([docs/decisions.md](docs/decisions.md#licenses)). By default the only models pianoize runs are tsumugi's, whose code and checkpoints are MIT, so an arrangement from its transcription carries no model's terms. Two options add weights under CC BY-NC 4.0: `--sheetsage`, SheetSage2-Refined for the beats and the sung melody, and `--cover`, tsumugi-piano-cover's piano cover. A transcription or a cover made with them, and any arrangement made from either, are treated as non-commercial. None of this covers the song itself: how an arrangement of someone else's song may be shared is up to the song's rights holders.
+[MIT](LICENSE). The models pianoize runs are installed separately and keep their own terms ([docs/decisions.md](docs/decisions.md#licenses)). By default the only models pianoize runs are tsumugi's, whose code and checkpoints are MIT, so an arrangement from its transcription carries no model's terms. Two options add weights under CC BY-NC 4.0: `--sheetsage`, SheetSage2-Refined for the beats and the sung melody, and `--cover`, tsumugi-piano-cover's piano cover. A transcription or a cover made with them, and any arrangement made from either, are treated as non-commercial. None of this covers the song itself: how an arrangement of someone else's song may be shared is up to the song's rights holders. The clip of Tower of Flower above, `viewer/images/tower-of-flower.webp`, is not under the MIT license either: its song and its jacket art belong to their rights holders.
