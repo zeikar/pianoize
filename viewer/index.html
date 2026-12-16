@@ -20,6 +20,21 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/controls.css">
 <script type="module" src="js/main.js"></script>
+<!-- Page views on the published site only, in zeikar.dev's own GA4 property. A browser that once opened zeikar.dev/?internal is tagged so the property's internal-traffic filter drops it. -->
+<script>
+  if (location.hostname === "zeikar.dev") {
+    var gaScript = document.createElement("script");
+    gaScript.async = true;
+    gaScript.src = "https://www.googletagmanager.com/gtag/js?id=G-TL9N5ZKRN2";
+    document.head.appendChild(gaScript);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag("js", new Date());
+    var gaInternal = false;
+    try { gaInternal = localStorage.getItem("ga_internal") === "1"; } catch (e) {}
+    gtag("config", "G-TL9N5ZKRN2", gaInternal ? { traffic_type: "internal" } : {});
+  }
+</script>
 </head>
 <body>
 <header class="home bar">
@@ -38,7 +53,7 @@
 <form class="drop" id="files" hidden>
 <div class="card">
 <h2>Play your arrangement</h2>
-<p>Choose an arrangement JSON and its audio, and its sheet JSON if it has one, or drop them here. They stay in this browser; nothing is uploaded.</p>
+<p>Choose an arrangement JSON and its audio, and its sheet JSON if it has one, or drop them here. They stay in this browser and are never uploaded; only page visits are counted.</p>
 <dl class="needs">
 <div data-need="arrangement"><dt>Arrangement JSON</dt><dd>Not chosen yet</dd></div>
 <div data-need="audio"><dt>Audio</dt><dd>Not chosen yet</dd></div>
@@ -107,6 +122,7 @@ work/&lt;song&gt;/sheet.json</code></pre>
 
 <footer class="home bar">
 <p>MIT licensed. The source and the docs are on <a href="https://github.com/zeikar/pianoize">GitHub</a>.</p>
+<p class="hub">Made by <a href="https://zeikar.dev/">Singular Gadget Lab</a></p>
 </footer>
 </body>
 </html>

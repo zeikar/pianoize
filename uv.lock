@@ -231,7 +231,7 @@ wheels = [
 
 [[package]]
 name = "pianoize"
-version = "0.15.2"
+version = "0.15.3"
 source = { editable = "." }
 dependencies = [
     { name = "mido" },

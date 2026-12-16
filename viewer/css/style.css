@@ -78,6 +78,9 @@ header.bar {
 }
 
 footer.bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   margin-top: 88px;
   padding-bottom: 40px;
   color: var(--muted);
@@ -86,9 +89,14 @@ footer.bar {
 
 /* On the text, not the bar, so the rule spans the content and not the gutters. */
 footer.bar p {
-  flex: 1;
   padding-top: 24px;
   border-top: 1px solid var(--felt);
+}
+
+/* The hub credit is a second line under the rule, not a second ruled block. */
+footer.bar p.hub {
+  padding-top: 0;
+  border-top: 0;
 }
 
 /* The left hand's colour under its half and the right hand's under the other, as the two
