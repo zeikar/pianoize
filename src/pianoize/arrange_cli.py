@@ -5,6 +5,7 @@ Typer app as the rest of the CLI."""
 from __future__ import annotations
 
 import re
+from enum import Enum
 from pathlib import Path
 from typing import Annotated
 
@@ -29,6 +30,8 @@ from . import (
 )
 from .cli import _fail, _read_midi, _refuse_input, app
 
+# check-arrangement --level: the levels playability.LEVELS holds limits for.
+Level = Enum("Level", {name: name for name in playability.LEVELS}, type=str)
 _RANGE = re.compile(r"(\d+)-(\d+)")
 
 
@@ -164,17 +167,18 @@ def check_arrangement(
             "on top of both hands and the harmony are still checked.",
         ),
     ] = False,
-    intermediate: Annotated[
-        bool,
+    level: Annotated[
+        Level | None,
         typer.Option(
-            "--intermediate",
-            help="An intermediate arrangement: at most 4 keys a hand, a span up to an octave, "
-            "shorter jumps and no key restruck within 150 ms in one hand. Excludes --full.",
+            "--level",
+            help="The pianist the hands are checked for. advanced, the default: at most 7 keys "
+            "a hand and a span up to a twelfth. intermediate: at most 4 keys a hand, a span up "
+            "to an octave, shorter jumps and no key restruck within 150 ms in one hand. "
+            "Excludes --full.",
         ),
-    ] = False,
+    ] = None,
 ) -> None:
-    """Check a score is playable, by an intermediate with --intermediate, unless --full, and fits
-    its own chords.
+    """Check a score is playable at its level, unless --full, and fits its own chords.
 
     The notes are checked as the build plays them: hand by hand for playability, unless --full,
     and the accompaniment against the score's chords. Exit 1 while any finding is flagged; a
@@ -184,14 +188,14 @@ def check_arrangement(
     for option, track in (("--piano-track", piano_track), ("--bass-track", bass_track)):
         if track is not None and source_path is None:
             raise typer.BadParameter("needs --source, whose track it names", param_hint=option)
-    if full and intermediate:
-        raise typer.BadParameter("excludes --full", param_hint="--intermediate")
+    if full and level is not None:
+        raise typer.BadParameter("excludes --full", param_hint="--level")
     midi, meter, score = _load(score_path, cover)
     sung = None if melody_path is None else _read_timed(melody_path)
     source = None if source_path is None else _read_timed(source_path)
     tempo_map = notes.tempo_map(midi)
     try:
-        findings = playability.check(score, meter, tempo_map, full, intermediate)
+        findings = playability.check(score, meter, tempo_map, full, level and level.value)
     except arrangement.ArrangementError as exc:
         raise _fail(f"{score_path}: {exc}") from exc
     backing_items = None

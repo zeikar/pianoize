@@ -1,5 +1,5 @@
-"""Whether a score is playable by an advanced pianist, or with tighter limits by an intermediate
-one, hand by hand, and whether its accompaniment fits the score's own chords. It checks the notes
+"""Whether a score is playable, hand by hand, by a pianist of the level given, advanced unless
+told otherwise, and whether its accompaniment fits the score's own chords. It checks the notes
 the build plays, and lists the vocal notes the top of its right hand leaves out. A full
 arrangement, written for listening, has no limits on the hands: only a key struck twice or in
 both hands, the melody on top and the harmony are checked."""
@@ -38,11 +38,17 @@ class Limits:
     repeat: float | None  # seconds: a key struck again in one hand sooner is flagged; None: never
 
 
-# An advanced player: 7 keys, a twelfth flagged and a tenth listed, jumps up to three octaves.
-PLAYABLE = Limits(7, 19, 16, ((19, 0.2), (26, 0.36)), 36, None)
-# An intermediate player, about ABRSM grade 3 to 5: 4 keys, an octave flagged and a minor seventh
-# listed, jumps up to two octaves, and no key restruck within 150 ms.
-INTERMEDIATE = Limits(4, 12, 10, ((12, 0.25), (17, 0.5)), 24, 0.15)
+# The hands' limits by level. Each level's limits sit inside the one above it, so a score clean
+# at one level is clean at every level above.
+LEVELS = {
+    # An advanced player: 7 keys, a span over a twelfth flagged and over a tenth listed, jumps
+    # up to three octaves.
+    "advanced": Limits(7, 19, 16, ((19, 0.2), (26, 0.36)), 36, None),
+    # An intermediate player, about ABRSM grade 3 to 5: 4 keys, a span over an octave flagged
+    # and a major seventh or an octave listed, jumps up to two octaves, and no key restruck
+    # within 150 ms.
+    "intermediate": Limits(4, 12, 10, ((12, 0.25), (17, 0.5)), 24, 0.15),
+}
 SUNG_MIN = 0.080  # seconds: a shorter vocal note is a sliver of the transcription, never listed
 SUNG_NEAR = 0.070  # seconds: a top right-hand note of its pitch class starting this near plays it
 
@@ -122,19 +128,21 @@ def check(
     meter: Meter,
     tempo_map: list[tuple[int, float, int]],
     full: bool = False,
-    intermediate: bool = False,
+    level: str | None = None,
 ) -> list[Finding]:
     """The findings on the notes the build plays, timed by the cover's tempo map
     (notes.tempo_map). A pitch struck twice in one hand at one tick is flagged: the build would
-    cut the first strike to a sliver whose note-off releases the key. The hands are held to
-    PLAYABLE's limits, or with intermediate to INTERMEDIATE's, which also flag a key struck again
-    too soon. A full arrangement skips the keys held, the span, the jumps and the crossing, and
-    flags instead a key struck while both hands hold it and the melody under a note of either
-    hand; full and intermediate exclude each other, a ValueError. A score without notes raises
-    ArrangementError, as the build does, rather than reading clean."""
-    if full and intermediate:
-        raise ValueError("full and intermediate exclude each other")
-    limits = INTERMEDIATE if intermediate else PLAYABLE
+    cut the first strike to a sliver whose note-off releases the key. The hands are held to the
+    limits of the level given, a key of LEVELS, advanced by default; intermediate's also flag a
+    key struck again too soon. A full arrangement skips the keys held, the span, the jumps and
+    the crossing, and flags instead a key struck while both hands hold it and the melody under a
+    note of either hand; full with a level is a ValueError, as is a level LEVELS lacks. A score
+    without notes raises ArrangementError, as the build does, rather than reading clean."""
+    if full and level is not None:
+        raise ValueError("a full arrangement has no level")
+    if level is not None and level not in LEVELS:
+        raise ValueError(f"no level {level!r}")
+    limits = LEVELS[level or "advanced"]
     built = separate_restrikes(notes_of(score, meter), meter)
     if not built:
         raise ArrangementError("the score has no notes")

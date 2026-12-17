@@ -4,15 +4,19 @@ The left hand for an intermediate pianist, about ABRSM grade 3 to 5: an accompan
 
 ## The figures
 
-- **Simple figures, chosen for the song's style:**
-  - a compact broken chord, root, fifth and third within an octave;
-  - an Alberti bass, low-high-middle-high, for a gentle verse;
-  - a bass note with a two-note chord above it, struck on the backbeat;
-  - a light stride or an alternating bass, root and fifth, only where the song's groove asks for it;
-  - held fifths or a held root for a drop, an intro or an ending.
-- **With a cover, the cover's groove** simplified to the nearest of these figures: its rhythm kept, its voicings thinned.
-- **One figure per section.** Settle it, name it under "Left-hand figures" in `notes.md`, and write it the same in every bar of the section and its repeats, varied only where the band varies: a stop, a hit, the section's last bar.
-- **About four to six attacks a bar at most.** No continuous wide arpeggios, no fast octave leaps over and over, no bass on every kick.
+- **The simplest patterns of `left-hand-patterns.md`,** chosen for the section as its "Choosing one" says, from these alone:
+  - held (1), a held fifth or root, for a drop, an intro or an ending;
+  - broken (2), a broken chord, for a quiet verse;
+  - Alberti (5), for a gentle verse with no low bass;
+  - boom-chick (6), a bass with a two-note chord on the backbeat;
+  - stride, once (8), only where the song's groove drives, a chorus say;
+  - dotted (12) or half-time (15), three strikes, for a slow or thinned section;
+  - walk (17), only where the bass walks into the next section.
+
+  Where "Choosing one" names another, take the nearest of these: broken for rolling (3), boom-chick for the off-beat comps (10, 11), dotted for 3-3-2 (13), stride, once for the other strides and the octave drive (7, 9, 14), and held for the open tenth (4). Its density rule, "Density rises through the song" in `left-hand-accompaniment.md`, is not this hand's: a chorus may take a fuller pattern than its verse, within the attacks below.
+- **With a cover, the cover's groove** simplified to the nearest of these patterns: its rhythm kept, its voicings thinned.
+- **One pattern per section.** Settle it, name it under "Left-hand figures" in `notes.md` by the pattern's name, and write it the same in every bar of the section and its repeats, varied only where the band varies: a stop, a hit, the section's last bar.
+- **About four to six attacks a bar at most,** Alberti's eight excepted, since they keep the hand in one place. No continuous wide arpeggios, no fast octave leaps over and over, no bass on every kick.
 
 ## Which notes
 
@@ -24,6 +28,6 @@ The left hand for an intermediate pianist, about ABRSM grade 3 to 5: an accompan
 
 ## The limits
 
-The check, run with `--intermediate` as your right-hand file says, reports `notes`, `span`, `jump`, `repeat` and `crossing` on this hand; fix them as "Fixing the check" in `arranging-rules.md` says, with the limits below, and `repeat` by holding the note or striking it again on the next beat. It must flag nothing on `LH`: at most 4 keys held, a span up to an octave, short moves between attacks, no key struck again within 150 ms, and the hands apart.
+The check, run with `--level intermediate` as your right-hand file says, reports `notes`, `span`, `jump`, `repeat` and `crossing` on this hand; fix them as "Fixing the check" in `arranging-rules.md` says, with the limits below, and `repeat` by holding the note or striking it again on the next beat. It must flag nothing on `LH`: at most 4 keys held, a span up to an octave, short moves between attacks, no key struck again within 150 ms, and the hands apart.
 
 The report says the left hand is written within the intermediate limits.

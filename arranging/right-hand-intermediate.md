@@ -2,7 +2,7 @@
 
 The right hand for an intermediate pianist, about ABRSM grade 3 to 5: the melody on top with little under it, comfortable to play, not a score that only looks impressive. Simplify the technique, not the song: the melody, the harmony, the signature rhythms and motifs, the phrasing and the structure stay as the song has them. `arranging-rules.md` gives what every arrangement shares; this file gives this hand, and where the two differ on how much to take, this file wins.
 
-The dump runs without `--every-note`. The check runs with `--intermediate`, and the arrangement is clean when it flags nothing.
+The dump runs without `--every-note`. The check runs with `--level intermediate`, and the arrangement is clean when it flags nothing.
 
 ## The melody and what sits under it
 
@@ -21,7 +21,7 @@ The dump runs without `--every-note`. The check runs with `--intermediate`, and 
 
 ## The limits
 
-The check, run with `--intermediate`, reports `notes`, `span`, `jump` and `repeat` on this hand, and `crossing`, on `LH`, where the left hand reaches it. Fix them as "Fixing the check" in `arranging-rules.md` says, with these limits:
+The check, run with `--level intermediate`, reports `notes`, `span`, `jump` and `repeat` on this hand, and `crossing`, on `LH`, where the left hand reaches it. Fix them as "Fixing the check" in `arranging-rules.md` says, with these limits:
 
 - **At most 4 keys held** at an attack, the melody's held notes included.
 - **A span up to an octave:** wider is flagged; a major seventh or an octave is listed, and may stay where the music needs it, now and then.
