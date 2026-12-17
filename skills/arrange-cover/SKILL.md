@@ -1,6 +1,6 @@
 ---
 name: arrange-cover
-description: This skill should be used when the user wants a two-hand piano arrangement of a song written with pianoize from a tsumugi-piano-cover MIDI and, where the song has one, tsumugi's melody MIDI and its transcription of the band, e.g. "write the piano arrangement from the cover and the melody", "make a Synthesia arrangement of this cover", "revise the cover arrangement". Its arranger subagent writes a per-bar score that keeps the original's groove, its signature hits and the band parts the cover leaves out; the local pianoize CLI builds it, checks that it is playable (or in full mode, for listening, its tune and harmony) and renders it for the user to approve by ear. It runs when the user asks for the cover's arrangement; without that request, use arrange-vocal or arrange-transcription, as their descriptions say. Not for making a cover, a transcription or a melody from audio, or for rendering the falling-notes video.
+description: This skill should be used when the user wants a two-hand piano arrangement of a song written with pianoize from a tsumugi-piano-cover MIDI and, where the song has one, tsumugi's melody MIDI and its transcription of the band, e.g. "write the piano arrangement from the cover and the melody", "make a Synthesia arrangement of this cover", "revise the cover arrangement". Its arranger subagent writes a per-bar score that keeps the original's groove, its signature hits and the band parts the cover leaves out; the local pianoize CLI builds it, checks that it is playable (or in full mode, for listening, its tune and harmony) and renders it for the user to approve by ear. It runs when the user asks for the cover's arrangement; without that request, use arrange-vocal or arrange-transcription, as their descriptions say. Not for making a cover, a transcription or a melody from audio, or for rendering the falling-notes video. Where the user asks for an intermediate or easier arrangement, e.g. "an easier arrangement of this song", "an intermediate arrangement", use the skill the song would get anyway, in its intermediate mode.
 ---
 
 # Arrange a song for two hands from its piano cover and melody
@@ -17,7 +17,7 @@ Ask the user for any input that is missing and stop until you have it. The `prep
 - `<melody>`, optional: tsumugi's melody MIDI, its lead vocal track. An instrumental has none, unless `prepare --melody-track` named an instrument's track. Without one, the tune is found in the band's instrument lines (offer `<source>` if you don't have it) or in the cover's top line.
 - `<source>`, optional but asked for: tsumugi's transcription of the whole band, `source.mid`, a track per instrument. Ask for it once; without it, the arrangement is written from the cover and the melody alone.
 - `<out>`: an output directory under `work/`, named by the user (`work/<song>/`).
-- `<mode>`: `playable`, the default, both hands within the check's limits; or `full`, when the user asks for every band part over what two hands can play. A full arrangement is for listening: no limits on the hands, every band part the score holds clearly. It needs `<source>`: without one, ask for it, or write a playable one and tell the user why.
+- `<mode>`: `playable`, the default, both hands within the check's limits, an advanced player's; `intermediate`, when the user asks for an intermediate or easier arrangement: both hands within an intermediate pianist's limits, the melody with little under it over a simple accompaniment; or `full`, when the user asks for every band part over what two hands can play. A full arrangement is for listening: no limits on the hands, every band part the score holds clearly. It needs `<source>`: without one, ask for it, or write a playable one and tell the user why.
 - For the render at the end: FluidSynth on `PATH` and a piano SoundFont, `<sf2>`, unless `$PIANOIZE_SOUNDFONT` names one. Without either, the arranger exports anyway and gives the MIDI in place of the WAV.
 
 ## The command line
@@ -30,6 +30,7 @@ Ask the user for any input that is missing and stop until you have it. The `prep
 | --- | --- | --- |
 | `playable`, the default | `<root>/arranging/right-hand-playable.md` | `<root>/arranging/left-hand-cover.md` |
 | `full` | `<root>/arranging/right-hand-full.md` | `<root>/arranging/left-hand-band-layers.md` |
+| `intermediate` | `<root>/arranging/right-hand-intermediate.md` | `<root>/arranging/left-hand-intermediate.md` |
 
 Dispatch the arranger with this prompt, its `Right hand:` and `Left hand:` lines from the mode's row:
 ```
@@ -60,5 +61,5 @@ All in `<out>`. The front end adds this one; the rest are under "Output files" i
 
 - **`../../arranging/main-session.md` and `../../arranging/workflow.md`:** the two sides. Yours: the command line, the rules, the steps from dispatch to approval, and the output files. The arranger's: its rules, commands, steps, `notes.md` outline and report, and the rule files it reads beside it, how to read the dump and the arranging rules every arrangement shares.
 - **`../../arranging/front-end-cover.md`:** the cover regridded, how to read `C` and the melody off it, copying the cover, and the comparison with the band.
-- **`../../arranging/right-hand-playable.md`, `../../arranging/left-hand-cover.md`, `../../arranging/right-hand-full.md` and `../../arranging/left-hand-band-layers.md`:** the hands, paired as "Modes" pairs them: a playable arrangement's within the check's limits, the left from the cover; a full one's for listening, the band's parts layer by layer.
+- **`../../arranging/right-hand-playable.md`, `../../arranging/left-hand-cover.md`, `../../arranging/right-hand-full.md` and `../../arranging/left-hand-band-layers.md`:** the hands, paired as "Modes" pairs them: a playable arrangement's within the check's limits, the left from the cover; a full one's for listening, the band's parts layer by layer; an intermediate one's, `../../arranging/right-hand-intermediate.md` and `../../arranging/left-hand-intermediate.md`, within an intermediate pianist's limits, the left from the cover's groove simplified.
 - **pianoize's `agents/arranger.md` and `docs/arranging.md`:** the subagent's definition, its tools limited to the shell and the files; the score format, every command, the check's limits and the output formats.

@@ -2,6 +2,8 @@
 
 Where a song's band has a piano and, in a section, that piano carries the music, its part is already a pianist's part and the best material there is. This file replaces your two hand files for those sections, except as it says. Everything in `arranging-rules.md` holds too, except that its left hand under "Where no one sings", "One pattern per section" and the rule against one key struck again on every eighth give way to the piano's part here. It is the first thing to try; the user's ear decides.
 
+With `right-hand-intermediate.md` and `left-hand-intermediate.md`, the piano's part is the material, not the texture: take its rhythm, its harmony and the line it is known by, simplified as those two files say, runs to their main notes, at most one or two notes under `M`, and the left hand as one of their figures. Those files win where this one would keep more of the piano's part.
+
 ## Finding them
 
 Your hand files may not dump every note. Where they don't, run `dump-bars` again with `--every-note` before you read on: without it an instrument's line shows only its top notes. The track doesn't say which hand played what, only the pitches.
@@ -28,7 +30,7 @@ Once the section is written and built, run `pianoize check-piano '<out>/score.tx
 
 ## The limits still hold
 
-- A left-hand file with limits keeps them. Where the check flags `notes`, `span`, `jump` or `crossing` on `LH`, first shorten the held notes, which the pedal holds anyway; then move one note an octave, or give it to the other hand.
+- A left-hand file with limits keeps them. Where the check flags `notes`, `span`, `jump`, `repeat` or `crossing` on `LH`, first shorten the held notes, which the pedal holds anyway; then move one note an octave, or give it to the other hand.
 - A right hand written to be played is cut down until the check passes. The tune goes last.
 
 ## Where the band comes back

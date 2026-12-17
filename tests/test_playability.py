@@ -6,7 +6,7 @@ from pianoize.arrangement import ArrangementError, parse
 from pianoize.bars import Meter, meter
 from pianoize.cli import app
 from pianoize.notes import tempo_map
-from pianoize.playability import check, missing, missing_report, report
+from pianoize.playability import LEVELS, check, missing, missing_report, report
 
 # At 480 ticks a beat: 120 a sixteenth, 1920 a 4/4 bar, 120 bpm unless a test sets the tempos.
 METER = Meter(480, 4, 4)
@@ -20,12 +20,13 @@ def checked(tick_midi, write_score):
     """The findings for a score of `format 1` and the lines given, on an eight-bar 4/4 cover
     with the tempos given."""
 
-    def run(*lines, tempos=None, full=False):
+    def run(*lines, tempos=None, full=False, level=None):
         cover = tick_midi([(0, 1920 * 8, 60, 80)], tempos=tempos)
         found = meter(cover)
         assert found == METER
         text = write_score(*lines).read_text(encoding="utf-8")
-        return check(parse(text, found.sixteenths_per_bar), found, tempo_map(cover), full=full)
+        score = parse(text, found.sixteenths_per_bar)
+        return check(score, found, tempo_map(cover), full=full, level=level)
 
     return run
 
@@ -279,6 +280,127 @@ def test_a_full_arrangement_still_checks_a_double_strike_the_melody_and_the_harm
     assert summary(findings) == summary(checked(*lines))
 
 
+@pytest.mark.parametrize(
+    ("right", "found"),
+    [
+        ("0:C4+D4+E4+F4+G4:4", [("notes", 0, "RH", True)]),  # 5 keys
+        ("0:C4+D4+E4+F4:4", []),  # 4
+    ],
+)
+def test_intermediate_flags_more_than_four_keys_in_a_hand(checked, right, found):
+    assert summary(checked("bar 1 | N.C.", f"  R {right}", level="intermediate")) == found
+
+
+@pytest.mark.parametrize(
+    ("left", "found"),
+    [
+        ("0:C3+C#4:4", [("span", 0, "LH", True)]),  # 13
+        ("0:C3+C4:4", [("span", 0, "LH", False)]),  # 12: listed
+        ("0:C3+B3:4", [("span", 0, "LH", False)]),  # 11: listed
+        ("0:C3+A#3:4", []),  # 10
+    ],
+)
+def test_intermediate_flags_a_span_over_an_octave_and_lists_a_major_seventh_or_an_octave(
+    checked, left, found
+):
+    assert summary(checked("bar 1 | N.C.", f"  L {left}", level="intermediate")) == found
+
+
+@pytest.mark.parametrize(
+    ("lines", "found"),
+    [
+        # At 120 bpm a sixteenth is 125 ms.
+        (("bar 1 | N.C.", "  L 0:C3:1 1:C4:1"), [("jump", 120, "LH", True)]),  # 12 in 125 ms
+        (("bar 1 | N.C.", "  L 0:C3:1 1:B3:1"), []),  # 11 in 125 ms
+        (("bar 1 | N.C.", "  L 0:C3:2 2:F4:2"), [("jump", 240, "LH", True)]),  # 17 in 250 ms
+        (("bar 1 | N.C.", "  L 0:C3:2 2:E4:2"), []),  # 16 in 250 ms
+        # 25 semitones, then 24, a bar apart: 2 s.
+        (
+            ("bar 1 | N.C.", "  L 0:C2:4", "bar 2 | N.C.", "  L 0:C#4:4"),
+            [("jump", 1920, "LH", True)],
+        ),
+        (("bar 1 | N.C.", "  L 0:C2:4", "bar 2 | N.C.", "  L 0:C4:4"), []),
+    ],
+)
+def test_intermediate_jumps_are_tighter(checked, lines, found):
+    assert summary(checked(*lines, level="intermediate")) == found
+
+
+@pytest.mark.parametrize(
+    ("lines", "found"),
+    [
+        (("  L 0:C3:1 1:C3:1",), [("repeat", 120, "LH", True)]),  # 125 ms
+        (("  L 0:C3:1 1:C3~:1",), [("repeat", 120, "LH", True)]),  # a passing tone is a key
+        (("  L 0:C3:2 2:C3:2",), []),  # 250 ms
+        (("  R 0:C4:1", "  L 1:C4:1"), []),  # two hands: no repeat
+    ],
+)
+def test_intermediate_flags_a_key_restruck_in_one_hand_within_150_ms(checked, lines, found):
+    assert summary(checked("bar 1 | N.C.", *lines, level="intermediate")) == found
+
+
+def test_a_repeat_exactly_150_ms_apart_is_clean(checked):
+    # At 100 bpm a sixteenth is 150 ms: every restrike sits exactly at the limit, which float
+    # seconds must not push under it.
+    left = " ".join(f"{position}:C3:1" for position in range(16))
+    assert checked("bar 1 | N.C.", f"  L {left}", tempos=[(0, 100)], level="intermediate") == []
+
+
+def test_a_repeat_names_its_key_and_gap(checked):
+    [finding] = checked("bar 1 | N.C.", "  L 0:C3:1 1:C3:1", level="intermediate")
+    assert finding.detail == "C3 again in 125 ms"
+
+
+def test_a_restrike_the_build_cuts_is_a_repeat_from_the_restrike(checked):
+    # Written to sound until 8, the first C3 is cut at the restrike at 1: 125 ms between them.
+    findings = checked("bar 1 | N.C.", "  L 0:C3:8 1:C3:1", level="intermediate")
+    assert summary(findings) == [("repeat", 120, "LH", True)]
+
+
+def test_the_advanced_check_has_no_repeat_rule(checked):
+    assert checked("bar 1 | N.C.", "  L 0:C3:1 1:C3:1") == []
+    assert checked("bar 1 | N.C.", "  L 0:C3:1 1:C3:1", level="advanced") == []
+
+
+@pytest.mark.parametrize("level", ["advanced", "intermediate"])
+def test_a_level_with_full_raises(checked, level):
+    with pytest.raises(ValueError):
+        checked("bar 1 | C", "  L 0:C3:4", full=True, level=level)
+
+
+def test_an_unknown_level_raises(checked):
+    with pytest.raises(ValueError):
+        checked("bar 1 | C", "  L 0:C3:4", level="beginner")
+
+
+def test_each_level_sits_inside_the_one_above():
+    # A score clean at a level is clean at every level above it: each limit is no looser.
+    levels = list(LEVELS.values())
+    for lower, upper in zip(levels[1:], levels[:-1], strict=True):
+        assert lower.notes <= upper.notes
+        assert lower.span_max <= upper.span_max and lower.span_wide <= upper.span_wide
+        assert lower.jump_max <= upper.jump_max
+        # Each fast jump the upper level flags, the lower flags too, at any speed or as fast.
+        for wide, fast in upper.jumps:
+            assert wide > lower.jump_max or any(w <= wide and f >= fast for w, f in lower.jumps)
+        assert upper.repeat is None or (lower.repeat or 0) >= upper.repeat
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        ("bar 1 | C", "  M 0:C5:4", "  R 0:E4+G4+C5:4"),  # C5 struck twice
+        ("bar 1 | C", "  M 0:E5:4", "  R 0:G5:4"),  # the melody under G5
+        ("bar 1 | C", "  L 0:F3:4"),  # F3 off the chord
+        ("bar 1 | N.C.", "  R 0:C4+G4:8", "  L 4:C4:4"),  # crossed hands
+    ],
+)
+def test_intermediate_still_checks_crossing_melody_and_harmony(checked, lines):
+    findings = checked(*lines, level="intermediate")
+    assert findings
+    assert summary(findings) == summary(checked(*lines))
+
+
 @pytest.fixture
 def missed(tick_midi, write_score):
     """The report of the vocal notes, (on_tick, off_tick, pitch) at 480 ticks a beat and 120 bpm,
@@ -417,6 +539,41 @@ def test_cli_checks_a_full_arrangement_with_full(tmp_path, tick_midi, write_scor
     result = _check_cli(score, cover, "--full")
     assert result.exit_code == 0, result.output
     assert result.stdout == "clean\n"
+
+
+def test_cli_checks_an_intermediate_arrangement_with_its_level(tmp_path, tick_midi, write_score):
+    score = write_score("bar 1 | N.C.", "  R 0:C4+D4+E4+F4+G4:4")
+    cover = _cover_file(tmp_path, tick_midi)
+    assert _check_cli(score, cover).exit_code == 0
+    result = _check_cli(score, cover, "--level", "intermediate")
+    assert result.exit_code == 1
+    assert result.stdout == (
+        "notes: 1 (1 flagged)\n  bar 1 pos 0  RH  notes  5 held: C4 D4 E4 F4 G4\nproblems: 1\n"
+    )
+
+
+def test_cli_lists_an_intermediate_span_and_stays_clean(tmp_path, tick_midi, write_score):
+    score = write_score("bar 1 | N.C.", "  L 0:C3+C4:4")
+    result = _check_cli(score, _cover_file(tmp_path, tick_midi), "--level", "intermediate")
+    assert result.exit_code == 0, result.output
+    assert result.stdout == (
+        "span: 1 (0 flagged)\n"
+        "  bar 1 pos 0  LH  span  12 semitones, C3 to C4 (listed, not flagged)\n"
+        "clean\n"
+    )
+
+
+@pytest.mark.parametrize("level", ["advanced", "intermediate"])
+def test_cli_refuses_full_with_a_level(tmp_path, tick_midi, write_score, level):
+    score = write_score("bar 1 | C", "  L 0:C3:4")
+    result = _check_cli(score, _cover_file(tmp_path, tick_midi), "--full", "--level", level)
+    assert result.exit_code == 2
+
+
+def test_cli_refuses_an_unknown_level(tmp_path, tick_midi, write_score):
+    score = write_score("bar 1 | C", "  L 0:C3:4")
+    result = _check_cli(score, _cover_file(tmp_path, tick_midi), "--level", "beginner")
+    assert result.exit_code == 2
 
 
 @pytest.mark.parametrize(

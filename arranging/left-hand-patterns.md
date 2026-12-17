@@ -1,6 +1,6 @@
 # Left-hand patterns
 
-Rhythms for the left hand to choose from, section by section. It is a list, not a rule: `left-hand-accompaniment.md` gives the notes, the register and the limits, and this file gives the shapes. A section the band's piano leads (`piano-led-sections.md`) keeps that piano's left hand, and a section whose riff is the hook keeps the riff's rhythm ("Don't play the bass guitar's rhythm" in `left-hand-accompaniment.md`).
+Rhythms for the left hand to choose from, section by section. It is a list, not a rule: `left-hand-accompaniment.md` gives the notes, the register and the limits, and this file gives the shapes; `left-hand-intermediate.md` takes the simplest of them. A section the band's piano leads (`piano-led-sections.md`) keeps that piano's left hand, and a section whose riff is the hook keeps the riff's rhythm ("Don't play the bass guitar's rhythm" in `left-hand-accompaniment.md`).
 
 ## Choosing one
 

@@ -85,12 +85,13 @@ pianoize strikes the melody, `M`, a little louder than every other note, and wri
 
 ## Fixing the check
 
-Each finding names its bar, position, hand and rule. Fix every flagged one; never quiet the check by marking notes `~` that aren't passing tones or by moving the melody off `M`.
+Each finding names its bar, position, hand and rule. The limits below are the advanced level's, the check's default; a hand file that runs it with `--level intermediate` gives that level's own, and the fixes stay the same. Fix every flagged one; never quiet the check by marking notes `~` that aren't passing tones or by moving the melody off `M`.
 
 - **`notes`, `N held`:** more than seven keys in one hand at an attack, notes still held from earlier attacks included. End the held notes before the attack, or drop doubled and inner notes.
 - **`notes`, `struck twice`:** one pitch struck twice in one hand at one tick, mostly `M` doubled on `R`. Drop the `R` note, or move it an octave down.
 - **`span`:** a hand's held keys wider than a twelfth (flagged) or a tenth (listed). Move the outer note an octave in, drop it, or end a held note sooner. A listed span may stay where the music needs it, now and then.
 - **`jump`:** a hand's attack moving too far too fast from its previous one, measured between the middles of the two attacks: 19 semitones or more in under 0.2 s, 26 or more in under 0.36 s, or more than 36 at any speed. Voice the chord near the one before, keep the figure compact, or drop the note that stretches the leap.
+- **`repeat`:** with `--level intermediate` only, one key struck again in one hand too soon after its previous attack. Hold the note instead, or strike it again on the next beat.
 - **`crossing`:** the left hand's top at or above the right hand's bottom. Move the left-hand note an octave down or the `R` note up, or end the earlier note before the other hand's attack.
 - **`melody`:** an `M` note under another right-hand note: an `R` note above the melody, struck with it or while it is held, an `R` note still held above a new `M` note, or two `M` notes at once. Voice `R` under the melody, end the held note before the `M` attack, or keep one `M` note and move the other to `R` under it.
 - **`harmony`:** an `R` or `L` note outside its chord at its onset. Decide what is wrong: the note (move it to a chord tone), the chord (the notes say another: fix the chord, and `notes.md`), the chord's position (the change comes earlier or later), or nothing, because it is a real passing tone: mark it `~`.
