@@ -5,12 +5,13 @@ The left hand for an intermediate pianist, about ABRSM grade 3 to 5: an accompan
 ## The figures
 
 - **The simplest patterns of `left-hand-patterns.md`,** chosen for the section as its "Choosing one" says, from these alone:
-  - held (1), a held fifth or root, for a drop, an intro or an ending;
+  - held (1), a held fifth or root, for a drop or a last chord, never a whole section, as its table says; a solo-piano intro or ending may hold its fifths;
   - broken (2), a broken chord, for a quiet verse;
   - Alberti (5), for a gentle verse with no low bass;
   - boom-chick (6), a bass with a two-note chord on the backbeat;
   - stride, once (8), only where the song's groove drives, a chorus say;
   - dotted (12) or half-time (15), three strikes, for a slow or thinned section;
+  - quarters (16), single roots or octaves on the beats, for a few bars where the whole band hits them;
   - walk (17), only where the bass walks into the next section.
 
   Where "Choosing one" names another, take the nearest of these: broken for rolling (3), boom-chick for the off-beat comps (10, 11), dotted for 3-3-2 (13), stride, once for the other strides and the octave drive (7, 9, 14), and held for the open tenth (4). Its density rule, "Density rises through the song" in `left-hand-accompaniment.md`, is not this hand's: a chorus may take a fuller pattern than its verse, within the attacks below.
@@ -23,7 +24,7 @@ The left hand for an intermediate pianist, about ABRSM grade 3 to 5: an accompan
 - **The chord's root,** not every bass note: a slash bass only where the song plays one, and a walk only where the bass walks into a section.
 - **No tensions,** no `9`, `11` or `13`; a seventh only where the song's harmony leans on it. Chord tones the band holds, as "The left hand against the band" in the docs reads them.
 - **Register:** the bass about C2 to C3, the chords about C3 to C4, always below the right hand's lowest note.
-- **Bass and chord close together.** Where the bass and a chord above it alternate less than half a second apart, a quarter note above 120 bpm say, keep the chord's middle within 16 semitones of the bass: raise the bass, or take the chord lower. Further apart, the `jump` rule flags the figure.
+- **Bass and chord close together.** The `jump` rule measures between the middles of two attacks: where the bass and a chord above it alternate less than a quarter of a second apart, an eighth note above 120 bpm say, keep the chord's middle within 11 semitones of the bass; less than half a second apart, a quarter note above 120 bpm, within 16; and never more than 24, two octaves, at any speed. Raise the bass, or take the chord lower.
 - **Hits and stops** follow "Keep the feel" in `arranging-rules.md`: a single note or an octave on the hit, then silence.
 
 ## The limits

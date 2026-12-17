@@ -41,7 +41,6 @@ BARE = re.compile(r"`([a-z-]+\.md)`")
 # The hands of the intermediate mode, every arranging skill's last.
 INTERMEDIATE = ("right-hand-intermediate.md", "left-hand-intermediate.md")
 # Each arranging skill's front end, and its modes' right- and left-hand files, the default first.
-# A skill without modes has one combination, under None, whose hands its prompt names.
 COMBINATIONS = {
     "arrange-cover": (
         "front-end-cover.md",
@@ -248,16 +247,10 @@ def test_each_arranging_skill_names_its_combination(skill):
     assert [key for key in keys if key in files] == files, keys  # each once, in this order
     assert lines[keys.index("Workflow")] == "Workflow: <root>/arranging/workflow.md"
     assert lines[keys.index("Front end")] == f"Front end: <root>/arranging/{front_end}"
-    if None in modes:  # one combination: no "Modes" table, and the prompt names the hands
-        [(right, left)] = modes.values()
-        assert rows == []
-        assert lines[keys.index("Right hand")] == f"Right hand: <root>/arranging/{right}"
-        assert lines[keys.index("Left hand")] == f"Left hand: <root>/arranging/{left}"
-    else:
-        assert [(mode, right, left) for mode, _, right, left in rows] == [
-            (mode, *hands) for mode, hands in modes.items()
-        ]
-        assert [bool(default) for _, default, _, _ in rows] == [True] + [False] * (len(modes) - 1)
+    assert [(mode, right, left) for mode, _, right, left in rows] == [
+        (mode, *hands) for mode, hands in modes.items()
+    ]
+    assert [bool(default) for _, default, _, _ in rows] == [True] + [False] * (len(modes) - 1)
     # Nowhere does it name a front end or a hand file outside its combinations.
     combined = {front_end, *(name for hands in modes.values() for name in hands)}
     assert set(RULE_FILE.findall(text)) == combined
