@@ -104,12 +104,12 @@ After a bar line come up to three hand lines, one per role, each at most once a 
 A line is its role and its tokens, separated by spaces: `M 0:E5:4 4:D5~:2 6.5:C5:1.5`. A token is `pos:notes:dur`:
 
 - **`pos`** is where the notes start, in sixteenths from the bar's start: `0` is the downbeat and `4` the second beat in 4/4. A decimal places a note between sixteenths: `6.5` is a thirty-second after `6`. It runs from 0 up to, not including, the bar's length.
-- **`notes`** is a note name, or several joined by `+` and struck together: `G4+C5`. A name is a letter, an optional `#` or `b`, and an octave digit. `C4` is middle C (MIDI 60) and `B3` the key below it; `Bb3` and `A#3` are the same key. A trailing `~` marks a passing tone, a note off the chord on purpose: `D5~`, `E4+F4~`.
+- **`notes`** is a note name, or several joined by `+` and struck together: `G4+C5`. A name is a letter, an optional `#` or `b`, and an octave digit. `C4` is middle C (MIDI 60) and `B3` the key below it; `Bb3` and `A#3` are the same key. A trailing `~` marks a passing tone, a note off the chord on purpose: `D5~`, `E4+F4~`. A trailing `^`, after any `~`, marks a note over the melody on purpose, on `R` or `L` only: `G5^`, `D5~^`.
 - **`dur`** is how long the notes sound, in sixteenths, more than zero: `4` is a beat in 4/4 and `1.5` a dotted sixteenth. A duration may run past the bar line: `0:A4:20` in a 4/4 bar sounds on into the next bar.
 
 A position or a duration is digits with an optional decimal point, which a digit must follow: `4`, `6.5` and `.5` are read, while `5.`, a sign and an exponent are refused. A sixteenth is a quarter of the cover's ticks per beat, and each position and duration lands on the nearest tick; a duration that rounds to no tick is refused.
 
-`M` plays one note at a time. The check flags an `M` note below any right-hand note sounding while it is held, at its onset or at a later attack, a second `M` note included, so an octave doubling of the melody goes under it on `R`. `R` striking the melody's own pitch at the melody's tick strikes one key twice, which the check flags too. `~` matters only on `R` and `L`: the melody is never checked against the chord.
+`M` plays one note at a time. The check flags an `M` note below any right-hand note sounding while it is held, at its onset or at a later attack, a second `M` note included, so an octave doubling of the melody goes under it on `R`. `R` striking the melody's own pitch at the melody's tick strikes one key twice, which the check flags too. `~` matters only on `R` and `L`: the melody is never checked against the chord. A note marked `^` is left out of the top the melody is checked against, so a figure can sound over the tune where the arranger means it to; an `M` note under an unmarked note is still flagged, and `^` on `M` is refused.
 
 ### Copies and overrides
 
@@ -181,7 +181,7 @@ length: 8.5 s
 
 With `--full`, for a full arrangement, written for listening rather than playing, the limits on the hands are dropped: no `N held`, `span`, `jump` or `crossing` finding. A pitch struck twice in one hand and the `harmony` rule are checked as always. Since the hands may now cross, two rules reach over both:
 - `notes` also flags a key struck while both hands hold it, `C4 in both hands`, on `LH`;
-- `melody` flags an `M` note under the highest note held in either hand, not only in the right.
+- `melody` flags an `M` note under the highest note not marked `^` held in either hand, not only in the right.
 
 With `--level intermediate`, for an intermediate arrangement, the hands are held to tighter limits: `notes` flags more than 4 keys held in one hand; `span` flags more than 12 semitones, an octave, and lists 11 and 12; `jump` flags a shift of 12 semitones or more in under 0.25 s, 17 or more in under 0.5 s, or more than 24 at any speed. It also checks `repeat`, which no other level or mode checks. `crossing`, `melody`, `harmony` and a pitch struck twice are checked as at the advanced level. Each level's limits sit inside the one above, so a score clean at the intermediate level is clean at the advanced one. A full arrangement has no level: `--full` with `--level` is a usage error, and so is a level the check doesn't know.
 
@@ -194,7 +194,7 @@ A hand's attack is a tick where it strikes a note. A note is held at an attack w
 | `jump` | the centre of a hand's attack, halfway between its lowest and highest struck notes, moving from the hand's previous attack by 19 semitones or more in under 0.2 s, by 26 or more in under 0.36 s, or by more than 36 at any speed | `19 semitones in 100 ms` |
 | `repeat` | with `--level intermediate` only: one key struck again in one hand less than 0.15 s after its previous attack in that hand | `C3 again in 125 ms` |
 | `crossing` | at any attack, the left hand's highest held note at or above the right hand's lowest | `top C4 at or above RH bottom C4` |
-| `melody` | an `M` note below the highest right-hand note held at any attack while it sounds, another `M` note included | `E4 under G4` |
+| `melody` | an `M` note below the highest right-hand note not marked `^` held at any attack while it sounds, another `M` note included | `E4 under G4` |
 | `harmony` | an `R` or `L` note not marked `~` whose pitch class is not among its [chord](#chords)'s tones at its onset. `M` notes are never checked, and nothing under `N.C.` | `L F3 over C` |
 
 The report groups the findings by rule, in the table's order, each group headed `rule: N (K flagged)` and its findings by time, then hand:
@@ -218,7 +218,7 @@ The command exits 1 while any finding is flagged, and 0 otherwise. A score or co
 With `--melody`, tsumugi's melody, a list follows the report: each vocal note the top of the right hand doesn't play.
 
 - **The vocal notes** are the melody's, kept to one voice: of notes starting within 30 ms of each other the highest stays, and each ends at the next one's onset. A note shorter than 80 ms after that is a sliver of the transcription and is never listed.
-- **A vocal note is played** when a top right-hand note of its pitch class in any octave starts within 70 ms of it, either side, timed in seconds on the cover's tempo map. A top note is the highest note the right hand holds at one of its attacks, struck at that attack, `M` or `R`. The melody is carried on top, so an inner voice under it plays no vocal note, nor does a top note struck earlier and still held; the left hand never does. An octave up counts, as the cover often plays the melody there.
+- **A vocal note is played** when a top right-hand note of its pitch class in any octave starts within 70 ms of it, either side, timed in seconds on the cover's tempo map. A top note is the highest note the right hand holds at one of its attacks, struck at that attack, `M` or `R`, leaving out the notes marked `^`, over the melody on purpose. The melody is carried on top, so an inner voice under it plays no vocal note, nor does a top note struck earlier and still held; the left hand never does. An octave up counts, as the cover often plays the melody there.
 - **Each line** is `bar N pos P  melody missing  E5 (D)`. The note is placed as the dump places the melody, by its seconds on the cover's tempo map with each end rounded to the nearest half-sixteenth, so it reads at the bar and position of its `V` entry, and `D` is its duration in sixteenths after the voice is kept to one. A last line counts them, `melody missing: K`, `melody missing: 0` when the right hand plays them all:
 
   ```

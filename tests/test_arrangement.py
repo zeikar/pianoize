@@ -102,6 +102,14 @@ def test_a_duration_must_round_to_a_tick(read):
         notes_of(read("bar 1 | C", "  M 0:C4:0.001"), FOUR_FOUR)
 
 
+def test_a_note_marked_over_the_melody(read):
+    notes = notes_of(read("bar 1 | C", "  M 0:E4:4", "  R 0:G4^+C5:4"), FOUR_FOUR)
+    assert [(note.pitch, note.over) for note in notes] == [(64, False), (67, True), (72, False)]
+    message = "bar 1: token '0:E4^:4': ^ is for R and L only: it marks a note over the melody"
+    with pytest.raises(ArrangementError, match=exactly(message)):
+        read("bar 1 | C", "  M 0:E4^:4")
+
+
 def test_the_meter_must_match_the_bar_the_score_was_read_with(read):
     score = read("bar 1 | C", "  M 0:C4:4")
     message = "the score was read with 16 sixteenths a bar; a 3/4 bar holds 12"
@@ -229,20 +237,24 @@ def test_an_unknown_quality_lists_the_known_ones(symbol):
 @pytest.mark.parametrize(
     ("name", "expected"),
     [
-        ("C4", (60, False)),
-        ("A0", (21, False)),
-        ("F#5", (78, False)),
-        ("Bb3~", (58, True)),
-        ("Cb4", (59, False)),
-        ("B#3", (60, False)),
-        ("G9", (127, False)),
+        ("C4", (60, False, False)),
+        ("A0", (21, False, False)),
+        ("F#5", (78, False, False)),
+        ("Bb3~", (58, True, False)),
+        ("G5^", (79, False, True)),
+        ("D5~^", (74, True, True)),
+        ("Cb4", (59, False, False)),
+        ("B#3", (60, False, False)),
+        ("G9", (127, False, False)),
     ],
 )
 def test_note_names(name, expected):
     assert pitch(name) == expected
 
 
-@pytest.mark.parametrize("name", ["H4", "c4", "C", "C10", "C-1", "G#9", "C4~~", "~C4", ""])
+@pytest.mark.parametrize(
+    "name", ["H4", "c4", "C", "C10", "C-1", "G#9", "C4~~", "~C4", "C4^~", "C4^^", "^C4", ""]
+)
 def test_bad_note_names(name):
     with pytest.raises(ArrangementError, match=exactly(f"bad note {name!r}")):
         pitch(name)

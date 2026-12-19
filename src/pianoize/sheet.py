@@ -143,8 +143,8 @@ def _strikes(score: Score, meter: bars.Meter) -> tuple[dict[str, list[_Strike]],
                 place = bars.halves(meter, on)
                 end = max(place + 1, bars.halves(meter, off))
                 names = token.split(":")[1].split("+")
-                for name, (pitch, _) in zip(names, pitches, strict=True):
-                    name = name.removesuffix("~")
+                for name, (pitch, *_) in zip(names, pitches, strict=True):
+                    name = name.removesuffix("^").removesuffix("~")
                     alter = _ALTERS[name[1:-1]]
                     hand = roll.HANDS[HANDS[role]]
                     strikes[role].append(

@@ -157,6 +157,27 @@ def test_a_right_hand_note_struck_above_a_held_melody_note_is_flagged(checked):
     assert findings[0].detail == "C5 under G5"
 
 
+@pytest.mark.parametrize("full", [False, True])
+def test_a_note_marked_over_the_melody_is_not_flagged(checked, full):
+    # The figure's G5 over the melody's E5 on purpose; the unmarked C6 still is.
+    assert checked("bar 1 | C", "  M 0:E5:8", "  R 0:G5^:4", full=full) == []
+    findings = checked("bar 1 | C", "  M 0:E5:8", "  R 0:G5^:4 4:C6:4", full=full)
+    assert summary(findings) == [("melody", 480, "RH", True)]
+    assert findings[0].detail == "E5 under C6"
+
+
+def test_a_left_hand_note_marked_over_the_melody_passes_only_in_a_full_arrangement(checked):
+    lines = ("bar 1 | C", "  M 0:E4:4", "  L 0:G4^:4")
+    assert checked(*lines, full=True) == []
+    assert summary(checked(*lines)) == [("crossing", 0, "LH", True)]
+
+
+def test_a_marked_note_is_still_checked_against_the_chord(checked):
+    findings = checked("bar 1 | C", "  M 0:E5:8", "  R 0:F5^:4")
+    assert summary(findings) == [("harmony", 0, "RH", True)]
+    assert checked("bar 1 | C", "  M 0:E5:8", "  R 0:F5~^:4") == []
+
+
 @pytest.mark.parametrize(
     ("melody", "found"),
     [
@@ -446,6 +467,24 @@ def test_vocal_notes_under_80_ms_are_not_listed(missed):
         "bar 1 pos 12  melody missing  F5 (0.5)\n"
         "melody missing: 3"
     )
+
+
+def test_a_melody_note_under_notes_marked_over_it_plays_its_vocal_note(missed):
+    lines = ("bar 1 | C", "  M 0:E4:4", "  R 0:G4^+C5^:4")
+    assert missed([(0, 480, 64)], *lines) == "melody missing: 0"
+    # Unmarked, the C5 is the top, and the E4 under it plays nothing.
+    lines = ("bar 1 | C", "  M 0:E4:4", "  R 0:G4^+C5:4")
+    assert missed([(0, 480, 64)], *lines).splitlines()[-1] == "melody missing: 1"
+
+
+def test_an_attack_of_marked_notes_alone_plays_no_vocal_note(missed):
+    # At pos 4 the G4^ sounds alone: no top note, so the vocal G4 there is not played.
+    lines = ("bar 1 | C", "  M 0:E4:4", "  R 4:G4^:2")
+    assert missed([(0, 480, 64), (480, 720, 67)], *lines) == (
+        "bar 1 pos 4  melody missing  G4 (2)\nmelody missing: 1"
+    )
+    lines = ("bar 1 | C", "  M 0:E4:4", "  R 4:G4:2")
+    assert missed([(0, 480, 64), (480, 720, 67)], *lines) == "melody missing: 0"
 
 
 @pytest.mark.parametrize(

@@ -151,6 +151,14 @@ def test_strikes_on_one_thirty_second_are_one_chord_of_their_own_strikes():
     assert events("L", *one(GRID, "L 4:C3:2 4.1:E3~:4")) == [(8, 16, 2)]
 
 
+def test_the_marks_are_left_off_the_spelling():
+    found = strikes(*one(GRID, "L 0:G3^:4 4:E3~^:4"))[0]["L"]
+    assert [(s.letter, s.alter, s.octave, s.pitch) for s in found] == [
+        ("G", 0, 3, 55),
+        ("E", 0, 3, 52),
+    ]
+
+
 def test_an_overlap_is_cut_and_a_small_gap_closed():
     assert events("L", *one("L 0:C3:8 4:D3:3 8:E3:2 12:F3:4")) == [
         (0, 8, 1), (8, 16, 1), (16, 20, 1), (24, 32, 1),

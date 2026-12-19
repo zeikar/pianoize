@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from itertools import pairwise
+from typing import NamedTuple
 
 from .bars import Meter
 
@@ -36,7 +37,7 @@ TENSIONS = {"9": 2, "b9": 1, "11": 5, "#11": 6, "13": 9, "b13": 8}
 
 _LETTERS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 _ACCIDENTALS = {"": 0, "#": 1, "b": -1}
-_NOTE = re.compile(r"([A-G])([#b]?)(\d)(~?)")
+_NOTE = re.compile(r"([A-G])([#b]?)(\d)(~?)(\^?)")
 _CHORD = re.compile(r"([A-G])([#b]?)([^/(]*)(?:\(([^)]*)\))?(?:/([A-G])([#b]?))?")
 # Digits only: float() would also take nan, inf and signs.
 _DECIMAL = re.compile(r"\d*\.?\d+")
@@ -57,6 +58,7 @@ class ScoreNote:
     role: str  # M | R | L
     passing: bool  # written with ~: off the chord on purpose
     bar: int
+    over: bool = False  # written with ^: over the melody on purpose
 
 
 @dataclass
@@ -97,13 +99,20 @@ def chord_pitch_classes(symbol: str) -> frozenset[int] | None:
     raise ArrangementError(f"bad chord {symbol!r}")
 
 
-def pitch(name: str) -> tuple[int, bool]:
-    """A note name's MIDI pitch, C4 being 60, and whether a trailing ~ marks it a passing tone."""
+class Pitch(NamedTuple):
+    value: int
+    passing: bool  # a trailing ~
+    over: bool  # a trailing ^, after any ~
+
+
+def pitch(name: str) -> Pitch:
+    """A note name's MIDI pitch, C4 being 60, whether a trailing ~ marks it a passing tone and
+    whether a trailing ^ marks it over the melody."""
     match = _NOTE.fullmatch(name)
     if match:
         value = 12 * (int(match[3]) + 1) + pitch_class(match[1], match[2])
         if value <= 127:  # MIDI's top note is G9
-            return value, match[4] == "~"
+            return Pitch(value, match[4] == "~", match[5] == "^")
     raise ArrangementError(f"bad note {name!r}")
 
 
@@ -129,8 +138,8 @@ def _position(text: str, sixteenths_per_bar: int) -> float:
     return position
 
 
-def _token(token: str, sixteenths_per_bar: int) -> tuple[float, list[tuple[int, bool]], float]:
-    """A pos:notes:dur token's position, its (pitch, passing) notes and its duration."""
+def _token(token: str, sixteenths_per_bar: int) -> tuple[float, list[Pitch], float]:
+    """A pos:notes:dur token's position, its notes and its duration."""
     with _within(f"token {token!r}"):
         fields = token.split(":")
         if len(fields) != 3:
@@ -276,7 +285,12 @@ def parse(text: str, sixteenths_per_bar: int) -> Score:
                 if role in current.lines:
                     raise ArrangementError(f"a second {role} line")
                 for token in tokens:
-                    _token(token, sixteenths_per_bar)
+                    _, pitches, _ = _token(token, sixteenths_per_bar)
+                    if role == "M" and any(note.over for note in pitches):
+                        raise ArrangementError(
+                            f"token {token!r}: ^ is for R and L only: it marks a note over "
+                            "the melody"
+                        )
                 current.lines[role] = tokens
         except ArrangementError as exc:
             raise ArrangementError(f"{where}: {exc}") from None
@@ -313,8 +327,8 @@ def notes_of(score: Score, meter: Meter) -> list[ScoreNote]:
                         f"bar {bar.number}: token {token!r}: the duration is under a tick"
                     )
                 notes += [
-                    ScoreNote(on, off, value, HANDS[role], role, passing, bar.number)
-                    for value, passing in pitches
+                    ScoreNote(on, off, value, HANDS[role], role, passing, bar.number, over)
+                    for value, passing, over in pitches
                 ]
     return sorted(notes, key=lambda note: (note.on_tick, note.pitch))
 

@@ -162,8 +162,10 @@ def check(
             for shared in sorted({note.pitch for note in struck} & set(right) & set(left)):
                 detail = f"{pitch_name(shared)} in both hands"
                 findings.append(Finding("notes", tick, "LH", detail, True))
-        # The tune is the top of the right hand, or of both hands where they may cross.
-        top = max(right + left if full else right, default=0)
+        # The tune is the top of the right hand, or of both hands where they may cross, under
+        # the notes written over it on purpose.
+        under = [note for note in held if not note.over and (full or note.hand == "RH")]
+        top = max((note.pitch for note in under), default=0)
         for note in held:
             key = note.on_tick, note.pitch, top
             if note.role == "M" and note.pitch < top and key not in reported:
@@ -206,13 +208,17 @@ def missing(
 ) -> list[melody.Note]:
     """The vocal notes of SUNG_MIN or more, the melody kept to one voice by melody.monophonic,
     that no top right-hand note of their pitch class in any octave starts within SUNG_NEAR of. A
-    top note is the highest the right hand holds at one of its attacks, struck there, `M` or `R`:
-    the melody is carried on top, so an inner voice plays none. The notes are the build's, timed
-    by the cover's tempo map (notes.tempo_map)."""
+    top note is the highest the right hand holds at one of its attacks, struck there, `M` or `R`,
+    leaving out the notes marked ^, over the melody on purpose: the melody is carried on top, so
+    an inner voice plays none. The notes are the build's, timed by the cover's tempo map
+    (notes.tempo_map)."""
     built = separate_restrikes(notes_of(score, meter), meter)
     right = []  # (seconds, pitch class) of each top note, by onset
     for tick, _, held in _attacks([note for note in built if note.hand == "RH"]):
-        top = max(held, key=lambda note: note.pitch)
+        under = [note for note in held if not note.over]
+        if not under:  # only notes over the melody sound
+            continue
+        top = max(under, key=lambda note: note.pitch)
         if top.on_tick == tick:  # else a note struck earlier sounds on top of the attack
             right.append((seconds_at(tempo_map, meter.ticks_per_beat, tick), top.pitch % 12))
     onsets = [seconds for seconds, _ in right]
