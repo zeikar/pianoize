@@ -10,6 +10,7 @@ The goal is a piano arrangement for a falling-notes video, written from the inpu
 - **A hit** is short notes in both hands at once, low and high. Give it the pedal of its own, lifted at the hit and pressed again, or let it sound dry.
 - **A stop** is silence in the accompaniment: end every note before it, and lift the pedal there without pressing again, with an `x` position or `pedal=none`. The melody may go on alone.
 - **A push** across a bar line is a chord struck late in the bar before, at `14` say, and held over the bar line. Give the bar a chord at that position (`bar 8 | 0:F 14:G`), so the check reads the pushed notes against the chord they belong to.
+- **A push or a fill lands in every hand at once.** Where the band pushes a chord, every hand that sounds it strikes it at the push, and none strikes it again on the downbeat while the pushed chord is held; `M` keeps the sung rhythm. A hand that takes an off-beat stroke from a fill goes back to the beat where the fill is left out. One hand striking a fraction of a sixteenth after the others, or off the beat with nothing in the song answering it, is heard as a wrong beat; a pattern's own off-beats, chosen for the section's band, are not such a stroke. The check doesn't compare the hands' rhythms, so read each push and fill for it.
 
 Made up, from the bars of the example in `reading-the-dump.md`: the hit at 7, then a stop under the melody's pickup:
 
