@@ -13,6 +13,8 @@ Read each section's band from the dump. A section is piano-led where:
 - the `piano` line, or the keyboard track recorded under "Grid tracks" as the chords, plays through it, a figure of its own, above and below about middle C, not only the odd stab or a held chord;
 - the `D` line has fewer drums and hits than in the song's choruses, or none, and the other instruments hold behind it or stay out. A section as full as the chorus is not piano-led.
 
+Read each repeat on its own bars. A verse the piano led the first time is often joined by the band the second, a bass and a guitar going through it under the same piano figure: that repeat fails the second test, so your hand files write it from that repeat's band: the left hand a pattern chosen for what its drums, guitar and bass now play (`left-hand-patterns.md`), not the held bass of the bars it repeats. Don't copy the piano-led bars into it whole; copy only what repeats ("A repeat copies only what repeats" in `arranging-rules.md`).
+
 An intro, a verse, a pre-chorus or an interlude is often piano-led, and a chorus rarely is. There the band carries the song, and the piano alone is thin: such a section keeps your hand files. A run or a fill the piano is known by stays in the piano's register there, on `R` under the tune: it doesn't take `M` from the line that carries the tune. Name each piano-led section under "Sections" in `notes.md`, and decide section by section, since one song usually has both kinds.
 
 ## Write the piano's part
