@@ -17,6 +17,7 @@ from . import (
     arrangement,
     backing,
     bars,
+    copies,
     dump,
     evidence,
     files,
@@ -135,7 +136,8 @@ def check_arrangement(
             metavar="SOURCE.mid",
             help="tsumugi's transcription: after the report, and after --melody's list, list each "
             "left-hand note the band's held piano and bass and its chord markers don't back, and "
-            "each a minor second or ninth from a held band-piano note.",
+            "each a minor second or ninth from a held band-piano note; then each copied bar "
+            "whose band plays much more or less than in the bar it copies.",
             exists=True,
             dir_okay=False,
         ),
@@ -183,7 +185,7 @@ def check_arrangement(
     The notes are checked as the build plays them: hand by hand for playability, unless --full,
     and the accompaniment against the score's chords. Exit 1 while any finding is flagged; a
     finding listed, not flagged, leaves it clean, as do the vocal notes --melody lists and the
-    left-hand notes --source lists.
+    left-hand notes and the copied bars --source lists.
     """
     for option, track in (("--piano-track", piano_track), ("--bass-track", bass_track)):
         if track is not None and source_path is None:
@@ -203,6 +205,7 @@ def check_arrangement(
         # Before the report, so a track name the source lacks prints the error alone.
         try:
             backing_items = backing.items(score, meter, tempo_map, source, piano_track, bass_track)
+            copied_items = copies.items(score, meter, tempo_map, source)
         except evidence.EvidenceError as exc:
             raise _fail(f"{source_path}: {exc}") from exc
     typer.echo(playability.report(findings, meter))
@@ -211,6 +214,9 @@ def check_arrangement(
         typer.echo(playability.missing_report(missing, meter, tempo_map))
     if backing_items is not None:
         typer.echo(backing.report(backing_items, meter))
+        listed = copies.report(*copied_items)
+        if listed is not None:
+            typer.echo(listed)
     if any(finding.flagged for finding in findings):
         raise typer.Exit(1)
 

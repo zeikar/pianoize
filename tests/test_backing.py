@@ -271,6 +271,19 @@ def test_cli_lists_the_backing_last_and_keeps_the_findings_exit_code(
         assert (result.exit_code, result.stdout) == (code, stdout), result.output
 
 
+def test_cli_lists_a_copied_bar_last_and_stays_clean(tick_midi, write_score, files):
+    cover, _, source = files
+    eighths = [(BAR + i * 240, BAR + i * 240 + 200, 36) for i in range(8)]
+    band(tick_midi, bass=eighths, markers=[(0, "C")]).save(source)
+    score = write_score("bar 1 | C", "  L 0:C2:16", "bars 2-2 = 1-1")
+    result = _check_cli(score, cover, "--source", str(source))
+    assert (result.exit_code, result.stdout) == (
+        0,
+        f"clean\n{NONE}\nbar 2  copy of 1  electric_bass 8/0\n"
+        "copies against the band: 1 of 1 differ\n",
+    ), result.output
+
+
 def test_cli_refuses_a_type_2_source(tick_midi, write_score, files):
     cover, _, source = files
     mido.MidiFile(type=2, tracks=band(tick_midi).tracks).save(source)

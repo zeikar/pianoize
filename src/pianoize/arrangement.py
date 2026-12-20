@@ -68,6 +68,7 @@ class Bar:
     pedal: str  # chord | none | hold | positions, x for a lift only: "0,x8,12"
     lines: dict[str, list[str]]  # role -> its pos:notes:dur tokens as written
     section: str
+    copied_from: int | None = None  # for a copy, the written bar whose notes it carries
 
 
 @dataclass
@@ -246,6 +247,8 @@ def parse(text: str, sixteenths_per_bar: int) -> Score:
                         chords=list(bar.chords),
                         lines={role: list(tokens) for role, tokens in bar.lines.items()},
                         section=section,
+                        # The bar whose notes it carries, through copies of copies.
+                        copied_from=bar.number if bar.copied_from is None else bar.copied_from,
                     )
                     bars.append(copy)
                 copied.update(range(first, last + 1))

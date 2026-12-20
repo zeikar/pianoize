@@ -102,6 +102,13 @@ def test_a_duration_must_round_to_a_tick(read):
         notes_of(read("bar 1 | C", "  M 0:C4:0.001"), FOUR_FOUR)
 
 
+def test_a_copied_bar_records_its_source_until_overridden(read):
+    score = read(
+        "bar 1 | C", "  M 0:C5:4", "bar 2 | G", "  M 0:D5:4", "bars 3-4 = 1-2", "bar 4 | G"
+    )
+    assert [bar.copied_from for bar in score.bars] == [None, None, 1, None]
+
+
 def test_a_note_marked_over_the_melody(read):
     notes = notes_of(read("bar 1 | C", "  M 0:E4:4", "  R 0:G4^+C5:4"), FOUR_FOUR)
     assert [(note.pitch, note.over) for note in notes] == [(64, False), (67, True), (72, False)]
@@ -277,7 +284,8 @@ def test_a_copy_repeats_bars_with_their_ticks_shifted(read):
     score = read(*SOURCE, "== chorus | pedal=chord", "bars 3-4 = 1-2")
     # Chords, pedal and lines come from the source; the section is where the copy is written.
     assert score.bars[2:] == [
-        replace(bar, number=bar.number + 2, section="chorus") for bar in score.bars[:2]
+        replace(bar, number=bar.number + 2, section="chorus", copied_from=bar.number)
+        for bar in score.bars[:2]
     ]
     notes = notes_of(score, FOUR_FOUR)
     shift = 2 * FOUR_FOUR.bar_ticks
@@ -292,7 +300,7 @@ def test_a_copy_repeats_bars_with_their_ticks_shifted(read):
 
 def test_an_override_replaces_a_copied_bar_whole(read):
     score = read(*SOURCE, "bars 3-4 = 1-2", *OVERRIDE)
-    assert score.bars[2] == replace(score.bars[0], number=3)
+    assert score.bars[2] == replace(score.bars[0], number=3, copied_from=1)
     # Bar 4's pedal is bar 2's, as copied, not the section's none.
     assert score.bars[3] == Bar(4, [(0.0, "Dm7")], "0,x8", {"M": ["0:D5:16"]}, "verse")
 
@@ -337,19 +345,21 @@ def test_a_copy_owns_its_chords_and_lines(read):
 
 def test_a_copied_range_can_be_copied_again(read):
     score = read(*SOURCE, "bars 3-4 = 1-2", "bars 5-6 = 3-4")
-    assert score.bars[4:] == [replace(bar, number=bar.number + 4) for bar in score.bars[:2]]
+    assert score.bars[4:] == [
+        replace(bar, number=bar.number + 4, copied_from=bar.number) for bar in score.bars[:2]
+    ]
 
 
 def test_an_override_can_be_copied(read):
     score = read(*SOURCE, "bars 3-4 = 1-2", *OVERRIDE, "bars 5-6 = 3-4")
-    assert score.bars[5] == replace(score.bars[3], number=6)
+    assert score.bars[5] == replace(score.bars[3], number=6, copied_from=4)
     assert score.bars[5].chords == [(0.0, "Dm7")]
 
 
 def test_overriding_a_source_leaves_the_copies_already_taken(read):
     score = read(*SOURCE, "bars 3-4 = 1-2", "bars 5-6 = 3-4", *OVERRIDE)
     assert score.bars[3].chords == [(0.0, "Dm7")]
-    assert score.bars[5] == replace(score.bars[1], number=6)
+    assert score.bars[5] == replace(score.bars[1], number=6, copied_from=2)
 
 
 @pytest.mark.parametrize(

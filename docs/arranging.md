@@ -256,6 +256,22 @@ With `--source`, tsumugi's transcription, a list follows the report, after `--me
 - **The list is never flagged**: it leaves the exit code and the `problems: K` or `clean` line as they were. The transcription and its markers are evidence, not the answer key, so each listed note is changed to one the band backs, or kept with its reason recorded: a line the band plays that its transcription misses, a voice the arrangement adds on purpose.
 - **Errors.** A track name passed that no track of the source has prints `error: SOURCE.mid: no track named 'strings'; tracks named: …`, listing the tracks the source names, and exits 1 before the report. A type 2 source fails as a type 2 melody does.
 
+### Copies against the band
+
+With `--source`, a second list follows the backing's: each bar a `bars A-B = C-D` line copied, and no `bar N` block overrode, whose band plays much more or much less than in the bar it was copied from. A copy takes its source bar's texture, so where the band joins, stops or thickens in the repeat, the copy no longer follows it.
+
+- **The parts** are the source's named tracks but the voices (`melody`, `vocal_harmony` and `choir`), each name one part, and the drums, every strike on the drum channel, as one part.
+- **Attacks.** A part's attacks in a bar are the distinct half-sixteenths its notes start on, each placed by its seconds on the cover's tempo map, as [the backing](#the-left-hand-against-the-band) places them: a strummed chord is one attack.
+- **A part differs** when, in one of the two bars, it has at least 4 attacks and at least 3 times as many as in the other: a part that enters or stops, or a bass going from held notes to eighths. A transcribed part, the band piano most often, varies up to about twice its count from one repeat to the next, which is no change of texture. The constants are named in `src/pianoize/copies.py`. None can be changed per song.
+- **Each line** is `bar N  copy of S  PART A/B …`: the copied bar, the written bar whose notes it carries, which for a copy of a copy is not the range on the `bars` line, and each part that differs with its attacks in the copy, `A`, and in its source bar, `B`, in the source's track order, the drums last. A last line counts them against every copied bar, `copies against the band: K of C differ`; a score that copies no bar prints neither:
+
+  ```
+  bar 72  copy of 22  distorted_guitar 11/0  electric_bass 8/0  drums 4/0
+  copies against the band: 1 of 34 differ
+  ```
+
+- **The list is never flagged**, as the backing's isn't. Each listed bar is overridden to follow its band, or kept with its reason recorded: a part the transcription heard in one repeat and lost in the other.
+
 ## Checking a line against the audio
 
 `pianoize check-line LINE.mid --cover COVER.mid --stems STEMS.npz [--track NAME] [--stem STEM] [--bars A-B]` compares a line of notes with the stem table `prepare` measured from the recording's separated stems (`stems.npz`), and lists the notes the audio doesn't support and the stretches it sounds with no note. It writes no file. The table is evidence like the transcription, with errors of its own: the list is for the arranger to weigh, never flagged.
