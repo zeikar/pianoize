@@ -1,6 +1,6 @@
 ---
 name: arrange-vocal
-description: This skill should be used when the user wants a two-hand piano arrangement of a sung song written with pianoize from tsumugi's transcription of the band and its melody, without tsumugi-piano-cover's cover. It is the default for a sung song, e.g. "arrange this song for two hands", "arrange this song", "write the piano arrangement", "make a Synthesia arrangement of this song", "revise bars 30 to 34 of the arrangement". Its arranger subagent writes a per-bar score, a right hand for listening, the melody on top with the backing vocal and the band piano's line under it, over a left hand written as a pianist's accompaniment that one hand can play; the local pianoize CLI builds it, checks it, lists the left-hand notes the band doesn't back and renders it for the user to approve by ear. For an instrumental, a song with no sung melody, use arrange-transcription, and for a sung song too when the user asks for one both hands can play or a full one, the band's layers in both hands; for the cover's arrangement, when the user asks for it, use arrange-cover. Not for preparing a song's inputs (that is prepare-song), or for rendering the falling-notes video. Where the user asks for an intermediate or easier arrangement, e.g. "an easier arrangement of this song", "an intermediate arrangement", use the skill the song would get anyway, in its intermediate mode.
+description: Use to write or revise a two-hand pianoize arrangement of a sung song, for example "arrange this song for two hands", "write the piano arrangement" or "revise bars 30 to 34". This is the default for a song with vocals. The arranger reads the band's transcription and the sung melody without a cover, writing a full right hand over a playable left hand. Use intermediate mode for an intermediate or easier arrangement. Use arrange-transcription for an instrumental, or when the user asks for one both hands can play or a full one, the band's layers in both hands. Use arrange-cover when they ask for the cover's arrangement, prepare-song for transcription and make-video for video.
 ---
 
 # Arrange a sung song for two hands from its band transcription and melody
@@ -9,7 +9,7 @@ pianoize arranges a song for a falling-notes video (Synthesia style). This path,
 
 It is the default for a sung song because, beside the cover's arrangement, whose left hand the user preferred, and the transcription's full one, whose right hand the user preferred, that right hand over a pianist's left hand won outright. It never touches the cover, whose weights are CC BY-NC 4.0, so it owes the cover nothing; its terms are the transcription's, MIT unless it was made with `prepare --sheetsage`, whose SheetSage2-Refined weights are CC BY-NC 4.0. `arrange-cover` runs when the user asks for the cover's arrangement.
 
-**The arranging runs in a subagent, `pianoize:arranger`.** It reads the long dump, writes the score and loops the build and the check in its own context, following the rule files its prompt names. You, the main session, gather the inputs, dispatch it, relay its report to the user and the user's answers back to it. Don't read the dump or write the score yourself: that is what keeps your context free for the user.
+**Delegate the arrangement to a separate arranger subagent.** It reads the long dump, writes the score and loops the build and the check in its own context, following the rule files its prompt names. You, the main session, gather the inputs, dispatch it, relay its report to the user and the user's answers back to it. Don't read the dump or write the score yourself: that is what keeps your context free for the user.
 
 ## Rules
 
@@ -28,7 +28,7 @@ Ask the user for any input that is missing and stop until you have it. The `prep
 
 ## The command line
 
-**Plugin root:** `${CLAUDE_PLUGIN_ROOT}`. Read **`../../arranging/main-session.md`** and follow it: from this plugin root it settles the command line and `<root>`, and it gives the rules and the steps that dispatch the arranger with the prompt below.
+In Codex, resolve `../..` from the directory containing this `SKILL.md` to get the plugin root. In Claude Code, use `${CLAUDE_PLUGIN_ROOT}`. Read **`../../arranging/main-session.md`** and follow it to set the command line and dispatch the arranger with the prompt below.
 
 ## Modes
 

@@ -229,6 +229,8 @@ def test_the_arranging_skills_dispatch_the_arranger():
     session = _text(SHARED / "main-session.md")
     assert "`pianoize:arranger`" in session
     assert "<root>/agents/arranger.md" in session  # the fallback without the type
+    # Codex hands a subagent the whole conversation by default, past the clean room.
+    assert '`fork_turns: "none"`' in session
     for skill in ARRANGING_SKILLS:
         text = _text(ROOT / "skills" / skill / "SKILL.md")
         assert "Workflow: <root>/arranging/workflow.md" in text, skill
@@ -351,11 +353,32 @@ def test_references_need_no_plugin_root():
         assert "CLAUDE_PLUGIN_ROOT" not in _text(path), path
 
 
-def test_the_plugin_version_is_the_packages():
-    # A plugin's users get new commits only when its version changes, so it can't lag behind.
-    plugin = json.loads(_text(ROOT / ".claude-plugin" / "plugin.json"))
-    marketplace = json.loads(_text(ROOT / ".claude-plugin" / "marketplace.json"))
+@pytest.mark.parametrize(
+    ("manifest", "marketplace_dir", "source"),
+    [
+        (".claude-plugin", ".claude-plugin", "./"),
+        (".codex-plugin", ".agents/plugins", {"source": "local", "path": "./"}),
+    ],
+)
+def test_both_plugins_install_the_package_at_its_version(manifest, marketplace_dir, source):
+    plugin = json.loads(_text(ROOT / manifest / "plugin.json"))
+    marketplace = json.loads(_text(ROOT / marketplace_dir / "marketplace.json"))
+    [entry] = marketplace["plugins"]
+    assert entry["name"] == marketplace["name"] == plugin["name"] == "pianoize"
     assert plugin["version"] == __version__
-    assert [entry["source"] for entry in marketplace["plugins"]] == ["./"]
-    # plugin.json's wins silently over an entry's, so the entry has none to disagree.
-    assert not any("version" in entry for entry in marketplace["plugins"])
+    assert entry["source"] == source
+    # In Claude Code plugin.json's wins silently over an entry's, so no entry has one to disagree.
+    assert "version" not in entry
+
+
+def test_codex_loads_the_shared_skills():
+    plugin = json.loads(_text(ROOT / ".codex-plugin" / "plugin.json"))
+    directory = ROOT / plugin["skills"]
+    assert directory == ROOT / "skills"
+    # Codex started in a checkout reads this one, with no plugin installed.
+    assert (ROOT / ".agents" / "skills").resolve() == directory.resolve()
+    skills = {path.parent.name: _frontmatter(path) for path in directory.glob("*/SKILL.md")}
+    assert skills.keys() == SKILLS.keys()
+    for name, front in skills.items():
+        assert front["name"] == name
+        assert 0 < len(front["description"]) <= 1024, name

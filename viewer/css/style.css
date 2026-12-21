@@ -203,9 +203,28 @@ footer.bar p.hub {
   color: var(--muted);
 }
 
-.how pre {
+.how li > pre,
+.how .clients {
   grid-column: 3;
   grid-row: 1 / span 2;
+}
+
+.how .clients {
+  min-width: 0;
+}
+
+.how h4 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.how pre + h4 {
+  margin-top: 16px;
+}
+
+.how pre {
   padding: 12px 14px;
   overflow-x: auto;
   background: var(--raised);
@@ -223,7 +242,8 @@ footer.bar p.hub {
     grid-template-columns: 2.5rem minmax(0, 1fr);
   }
 
-  .how pre {
+  .how li > pre,
+  .how .clients {
     grid-column: 2;
     grid-row: auto;
     margin-top: 8px;

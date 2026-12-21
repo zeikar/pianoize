@@ -1,13 +1,13 @@
 ---
 name: arrange-cover
-description: This skill should be used when the user wants a two-hand piano arrangement of a song written with pianoize from a tsumugi-piano-cover MIDI and, where the song has one, tsumugi's melody MIDI and its transcription of the band, e.g. "write the piano arrangement from the cover and the melody", "make a Synthesia arrangement of this cover", "revise the cover arrangement". Its arranger subagent writes a per-bar score that keeps the original's groove, its signature hits and the band parts the cover leaves out; the local pianoize CLI builds it, checks that it is playable (or in full mode, for listening, its tune and harmony) and renders it for the user to approve by ear. It runs when the user asks for the cover's arrangement; without that request, use arrange-vocal or arrange-transcription, as their descriptions say. Not for making a cover, a transcription or a melody from audio, or for rendering the falling-notes video. Where the user asks for an intermediate or easier arrangement, e.g. "an easier arrangement of this song", "an intermediate arrangement", use the skill the song would get anyway, in its intermediate mode.
+description: Use when the user explicitly asks pianoize to write or revise a two-hand arrangement from a tsumugi-piano-cover MIDI, for example "arrange this cover with the melody" or "revise the cover arrangement". The arranger reads the cover, the sung melody and the band's transcription where available. It writes a playable score by default, a full one for listening on request, or an intermediate one for an easier arrangement. The local CLI builds, checks and renders the score for the user to hear. Without a request for the cover, use arrange-vocal for a sung song or arrange-transcription for an instrumental. Use prepare-song to generate the cover and make-video to render the video.
 ---
 
 # Arrange a song for two hands from its piano cover and melody
 
 pianoize arranges a song for a falling-notes video (Synthesia style) from the piano cover tsumugi-piano-cover made of it, and tsumugi's transcription of its sung melody, where the song has one. tsumugi's transcription of the whole band, with a track per instrument, is read under the cover in every bar where there is one: its bass, its drums, a backing vocal and the parts the cover leaves out make the arrangement richer and keep its chords and stops honest. A score for two hands is written bar by bar; pianoize builds it into MIDI on the cover's tempo grid and checks that it fits the score's chords and, unless it is a full arrangement, that it is playable.
 
-**The arranging runs in a subagent, `pianoize:arranger`.** It reads the long dump, writes the score and loops the build and the check in its own context, following the rule files its prompt names. You, the main session, gather the inputs, dispatch it, relay its report to the user and the user's answers back to it. Don't read the dump or write the score yourself: that is what keeps your context free for the user.
+**Delegate the arrangement to a separate arranger subagent.** It reads the long dump, writes the score and loops the build and the check in its own context, following the rule files its prompt names. You, the main session, gather the inputs, dispatch it, relay its report to the user and the user's answers back to it. Don't read the dump or write the score yourself: that is what keeps your context free for the user.
 
 ## Inputs
 
@@ -22,7 +22,7 @@ Ask the user for any input that is missing and stop until you have it. The `prep
 
 ## The command line
 
-**Plugin root:** `${CLAUDE_PLUGIN_ROOT}`. Read **`../../arranging/main-session.md`** and follow it: from this plugin root it settles the command line and `<root>`, and it gives the rules and the steps that dispatch the arranger with the prompt below.
+In Codex, resolve `../..` from the directory containing this `SKILL.md` to get the plugin root. In Claude Code, use `${CLAUDE_PLUGIN_ROOT}`. Read **`../../arranging/main-session.md`** and follow it to set the command line and dispatch the arranger with the prompt below.
 
 ## Modes
 

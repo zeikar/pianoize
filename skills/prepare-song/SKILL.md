@@ -33,10 +33,12 @@ Single-quote every path in a command, writing a `'` inside it as `'\''`: song fi
 
 ## Running pianoize
 
-- **Plugin root:** `${CLAUDE_PLUGIN_ROOT}`. If that is a directory with a `pyproject.toml` in it, this skill runs from the pianoize Claude Code plugin, and that directory is the plugin's own copy of pianoize: run `uv run --project "<plugin root>" pianoize <command> …` from the current directory. Its first run builds the environment, so allow a few minutes. Otherwise (empty, still a `${…}` placeholder, or no `pyproject.toml` there) there is no plugin root: in a pianoize checkout, run `uv run pianoize <command> …` there; anywhere else, tell the user to install the pianoize plugin, and stop.
+- **Plugin root.** In Codex, resolve `../..` from the directory containing this `SKILL.md` to get the plugin root. In Claude Code, use `${CLAUDE_PLUGIN_ROOT}`. If it is missing, unexpanded or lacks `pyproject.toml`, use the current pianoize checkout. If neither is available, tell the user to install the pianoize plugin and stop.
+- **Command line.** Set `<root>` to the absolute path of that directory. Run `uv run --project '<root>' pianoize <command> …` from the user's working directory so `work/` stays there. The docs are in `<root>/docs/`. The first run may take a few minutes to build the environment.
+- **Codex's sandbox** blocks this command line by default, since it writes to `~/.cache` and `<root>`. It blocks the `uvx` download of a link the same way. Request the user's approval to run both outside the sandbox, rather than stopping or working around it.
 - Without `uv` on `PATH`, tell the user to install it (https://docs.astral.sh/uv/) and stop.
 - Below, `pianoize <command> …` stands for that command line.
-- **The docs:** `<plugin root>/docs/preparing.md`, or `docs/preparing.md` in the checkout, documents both commands: what setup installs and where, `prepare`'s files, its reuse, its errors and its summary. `pianoize <command> --help` lists a command's options.
+- **The docs:** `<root>/docs/preparing.md` documents both commands: what setup installs and where, `prepare`'s files, its reuse, its errors and its summary. `pianoize <command> --help` lists a command's options.
 - **Errors.** A failing command prints `error: …` and exits 1, most naming the step, and the tool where one failed: `tsumugi transcribe failed (1): RuntimeError: …; log: …/transcribe.log`. Show the user the message and, where it names a log, the log's last lines (`tail -n 20 '<log>'`), and stop. A missing tool, `git not found on PATH` or `uv not found on PATH`, is the user's to install: tell them, and don't work around it. Exit 2 is a usage error: show its message. An error saying the tools are not installed under the pianoize home means step 3 didn't finish: run it.
 
 ## Workflow

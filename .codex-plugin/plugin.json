@@ -1,0 +1,27 @@
+{
+  "name": "pianoize",
+  "version": "0.20.0",
+  "description": "Transcribe a song locally, arrange it for two hands, check the score and render MIDI, audio, sheet music and a falling-notes video.",
+  "author": {
+    "name": "zeikar",
+    "url": "https://github.com/zeikar"
+  },
+  "repository": "https://github.com/zeikar/pianoize",
+  "license": "MIT",
+  "keywords": ["music", "piano", "arrangement", "transcription", "midi"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "pianoize",
+    "shortDescription": "Arrange songs for piano",
+    "longDescription": "Start with a YouTube link or an audio file. pianoize transcribes the song on your machine. Codex writes a two-hand piano score, then revises the bars you name after listening. The local CLI checks the score and renders the approved arrangement as a falling-notes video.",
+    "developerName": "zeikar",
+    "category": "Creativity",
+    "capabilities": ["Transcribe songs", "Arrange for piano", "Render videos"],
+    "websiteURL": "https://zeikar.dev/pianoize/",
+    "defaultPrompt": [
+      "Prepare a song from a YouTube link or an audio file.",
+      "Arrange this song for two hands.",
+      "Render my approved piano arrangement as a falling-notes video."
+    ]
+  }
+}

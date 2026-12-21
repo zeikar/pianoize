@@ -192,7 +192,7 @@ The audio's end is FluidSynth's release tail; the MIDI's end is its last tick. T
 
 - **Chrome** is the installed Google Chrome, driven through `playwright-core` from `viewer/`. No browser is downloaded.
 - **ffmpeg** and **FluidSynth** run as subprocesses. They are separately installed tools.
-- **Node.js** runs `viewer/tools/capture.mjs`. Install its one dependency once, in `viewer/`, with `npm ci`.
+- **Node.js** runs `viewer/tools/capture.mjs`. Install its one dependency in `viewer/` with `npm ci`, in an installed plugin again after each update.
 
 ### Errors
 

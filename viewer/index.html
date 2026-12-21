@@ -10,7 +10,7 @@
 <meta property="og:site_name" content="pianoize">
 <meta property="og:url" content="https://zeikar.dev/pianoize/">
 <meta property="og:title" content="pianoize: turn any song into a two-hand piano arrangement">
-<meta property="og:description" content="A Claude Code plugin that transcribes a song on your machine, writes a piano arrangement for two hands and plays it as falling notes.">
+<meta property="og:description" content="A plugin for Claude Code and Codex that transcribes a song on your machine, arranges it for piano and plays it as falling notes.">
 <meta property="og:image" content="https://zeikar.dev/pianoize/images/social.png">
 <meta property="og:image:width" content="1920">
 <meta property="og:image:height" content="960">
@@ -45,7 +45,7 @@
 <main>
 <div class="home intro">
 <h1>Song recordings, arranged for two hands and played as falling notes.</h1>
-<p>pianoize transcribes a song, has Claude Code write a two-hand piano arrangement that is checked to be playable, and renders it as a falling-notes video. Play yours here.</p>
+<p>pianoize transcribes a song on your machine. Claude Code or Codex writes a two-hand piano score, and pianoize checks it and renders a falling-notes video. Play yours here.</p>
 </div>
 
 <div class="stage">
@@ -91,22 +91,28 @@
 
 <section class="home how">
 <h2>How an arrangement is made</h2>
-<p>Every step runs on your own machine. The pianoize plugin for Claude Code runs its own copy of pianoize, which needs uv and git; preparing a song also needs FFmpeg, and rendering needs FluidSynth and a piano SoundFont.</p>
+<p>Claude Code and Codex share the same five skills. The plugin runs pianoize locally with uv and git. Preparing a song also needs FFmpeg, and rendering audio needs FluidSynth and a piano SoundFont.</p>
 <ol>
 <li>
 <h3>Install</h3>
-<p>Add the plugin to Claude Code.</p>
+<p>Enter the two commands in a Claude Code session, or run Codex's in a terminal and start a new session.</p>
+<div class="clients">
+<h4>Claude Code</h4>
 <pre><code>/plugin marketplace add zeikar/pianoize
 /plugin install pianoize@pianoize</code></pre>
+<h4>Codex</h4>
+<pre><code>codex plugin marketplace add zeikar/pianoize
+codex plugin add pianoize@pianoize</code></pre>
+</div>
 </li>
 <li>
 <h3>Prepare</h3>
-<p>Ask Claude Code to prepare a song from a YouTube link or an audio file. Its <code>prepare-song</code> skill installs the models once, transcribes the recording, takes the melody and generates a piano cover.</p>
+<p>Give either client a YouTube link or an audio file. The <code>prepare-song</code> skill installs the models once, transcribes the recording and extracts the sung melody. It generates a piano cover on request.</p>
 <pre><code>prepare this song: https://youtu.be/…</code></pre>
 </li>
 <li>
 <h3>Arrange</h3>
-<p>Ask it to arrange the song. Its <code>arrange-cover</code> skill writes a two-hand score bar by bar; pianoize builds it into MIDI, checks that it is playable, renders <code>arranged.wav</code> for you to listen to and exports <code>arranged.json</code> for this page.</p>
+<p>Ask for a two-hand arrangement. The agent writes the score bar by bar from the transcription or the requested cover. pianoize builds it into MIDI, checks it, and writes <code>arranged.wav</code> and <code>arranged.json</code> for this page.</p>
 <pre><code>arrange this song for two hands</code></pre>
 </li>
 <li>
