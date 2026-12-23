@@ -199,6 +199,10 @@ def hub_cache() -> Path:
     return path.expanduser().resolve()
 
 
+def _venv_python(venv: Path) -> Path:
+    return venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
 @dataclass
 class Install:
     home: Path
@@ -217,7 +221,7 @@ class Install:
 
     @property
     def tsumugi_python(self) -> Path:
-        return self.tsumugi_dir / ".venv" / "bin" / "python"
+        return _venv_python(self.tsumugi_dir / ".venv")
 
     @property
     def cover_dir(self) -> Path:
@@ -229,7 +233,7 @@ class Install:
 
     @property
     def cover_python(self) -> Path:
-        return self.home / "tsumugi-piano-cover.venv" / "bin" / "python"
+        return _venv_python(self.home / "tsumugi-piano-cover.venv")
 
     @property
     def worker(self) -> Path:

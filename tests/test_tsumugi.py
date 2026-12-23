@@ -6,6 +6,7 @@ import signal
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import mido
 import numpy as np
@@ -17,6 +18,14 @@ from typer.testing import CliRunner
 from pianoize import stems, tsumugi
 from pianoize.cli import app
 from pianoize.tsumugi import Install
+
+
+@pytest.mark.parametrize("name, path", [("nt", "Scripts/python.exe"), ("posix", "bin/python")])
+def test_venv_paths(tmp_path, monkeypatch, name, path):
+    install = Install(tmp_path / "工具 home")
+    monkeypatch.setattr(tsumugi, "os", SimpleNamespace(name=name))
+    assert install.tsumugi_python == install.home / "tsumugi" / ".venv" / path
+    assert install.cover_python == install.home / "tsumugi-piano-cover.venv" / path
 
 
 @pytest.fixture(autouse=True)

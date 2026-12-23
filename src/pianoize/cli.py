@@ -42,7 +42,8 @@ def _stop_on_signals() -> None:
     from a non-interactive shell ignores SIGINT, `uv run` forwards SIGTERM to its child, and
     SIGHUP would otherwise kill the process without running the cleanup."""
     signal.signal(signal.SIGTERM, signal.default_int_handler)
-    signal.signal(signal.SIGHUP, signal.default_int_handler)
+    if hasattr(signal, "SIGHUP"):
+        signal.signal(signal.SIGHUP, signal.default_int_handler)
 
 
 def _is_one_of(path: Path, others: list[Path]) -> bool:
