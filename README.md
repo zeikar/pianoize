@@ -32,12 +32,19 @@ pianoize is a plugin for [Claude Code](https://claude.com/claude-code) and [Code
 - **Deterministic.** Your Claude Code or Codex session writes a plain-text score. The CLI builds it into MIDI, and the same inputs always give the same bytes. The CLI never calls an LLM and needs no API key.
 - **Falling notes in the browser or as an MP4.** Drop the arrangement on [the viewer](https://zeikar.dev/pianoize/) to watch it fall, or render a 1920×1080, 60 fps video with glowing notes, flares and sparks. The right hand is green and the left blue, as in Synthesia.
 - **Sheet music above the notes.** A playable arrangement is engraved as sheet music, four bars a page, with its key signatures and key changes, in a paper band above the falling notes. The page turns with the music, a cursor follows the notes being played, and those sounding light up in their hand's colour. The arranging skills export it for the viewer, and the video can draw it too.
+- **Revisions picked on a timeline.** The viewer shows the whole song as a lane of notes for each hand. Drag over a passage, choose a simpler version, a corrected melody or your own words, and copy the prompt for your agent, which makes the change.
 - **Local and private.** The models run on your machine, and the audio and everything made from it stay in the song's folder. The viewer reads your files in the browser and never uploads them; the published page counts only its visits.
 
 <p align="center">
   <img src="viewer/images/sheet.png" width="100%" alt="A frame of a pianoize video: a made-up phrase in G major engraved as two staves in a paper band at the top, a shaded cursor on the notes being played, coloured as they sound, over green and blue notes falling onto a lit 88-key keyboard.">
   <br>
   <sub>The sheet music above the falling notes, drawn from a made-up phrase</sub>
+</p>
+
+<p align="center">
+  <img src="viewer/images/revise.png" width="100%" alt="The viewer playing a made-up phrase: sheet music and falling notes over a keyboard, a timeline below with a lane of notes for each hand and a left-hand passage picked on it, and beside them the Revise panel with its choices, the prompt and a Copy prompt button.">
+  <br>
+  <sub>A left-hand passage picked on the timeline, and the prompt that asks for its revision</sub>
 </p>
 
 ## Quick start
@@ -81,7 +88,7 @@ In either client, ask for each step in your own words.
 
 1. **Prepare the song.** `prepare this song: https://youtu.be/…` The [`prepare-song`](skills/prepare-song/SKILL.md) skill downloads the audio, installs tsumugi once (about 850 MB of weights, into `~/.cache`), transcribes the song and takes its melody. Out of the box it runs no weights with non-commercial terms; ask for SheetSage2-Refined's melody or for tsumugi-piano-cover's piano cover to add their non-commercial weights. On an Apple-silicon Mac the transcription takes about twice the song's length.
 2. **Arrange it.** `arrange this song for two hands` For a sung song the [`arrange-vocal`](skills/arrange-vocal/SKILL.md) skill writes from the band's transcription and the melody, a full right hand over a pianist's left hand; for an instrumental, such as game or film music, [`arrange-transcription`](skills/arrange-transcription/SKILL.md) writes from the band's transcription alone; [`arrange-cover`](skills/arrange-cover/SKILL.md) writes from the cover and the melody when you ask for it, preparing the cover first. Each one renders `arranged.wav` for you to listen to, then revises the bars you name until you approve.
-3. **Watch it.** Drop `arranged.json` and `arranged.wav` from the song's folder on [zeikar.dev/pianoize](https://zeikar.dev/pianoize/), and `sheet.json` for the sheet music, which a playable arrangement has.
+3. **Watch it.** Drop `arranged.json` and `arranged.wav` from the song's folder on [zeikar.dev/pianoize](https://zeikar.dev/pianoize/), and `sheet.json` for the sheet music, which a playable arrangement has. To change a passage, drag over it on the timeline, pick what to change, and paste the copied prompt into the session that arranged the song.
 4. **Render the video** if you want an MP4. The [`make-video`](skills/make-video/SKILL.md) skill renders the approved arrangement with the song's official art where available, makes a thumbnail and writes the upload's title, description and tags. It needs `npm ci` run in the installed plugin's `viewer/` directory, again after each update; `render-video`'s error names the path.
 
    You can also render from a checkout with a [cards file](docs/rendering.md#the-cards-file) for the title.

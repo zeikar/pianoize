@@ -1,6 +1,6 @@
 // The player's controls over the audio element, which is the page's clock: play and pause, the
-// time, and a seek bar. A click on the picture plays or pauses, and so does Space; the arrow
-// keys seek 5 s.
+// time, and the timeline's seek bar. A click on the picture plays or pauses, and so does Space;
+// the arrow keys seek 5 s.
 const SEEK_SECONDS = 5;
 
 export function transport(root, audio, picture) {
@@ -57,7 +57,7 @@ export function transport(root, audio, picture) {
     const duration = Number(seek.max);
     const now = Math.min(audio.currentTime, duration);
     seek.value = now;
-    seek.style.setProperty("--progress", `${duration ? (now / duration) * 100 : 0}%`);
+    root.style.setProperty("--at", duration ? now / duration : 0);
     const text = `${clock(now)} / ${clock(duration)}`;
     if (time.textContent !== text) time.textContent = text;
     requestAnimationFrame(frame);
@@ -65,7 +65,7 @@ export function transport(root, audio, picture) {
   requestAnimationFrame(frame);
 }
 
-function clock(seconds) {
+export function clock(seconds) {
   const s = Math.floor(seconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }

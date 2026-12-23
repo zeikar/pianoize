@@ -39,6 +39,10 @@
 <body>
 <header class="home bar">
 <a class="wordmark" href="./">pianoize</a>
+<div class="loaded" id="loaded" hidden>
+<p aria-live="polite"><span class="names"></span> <button type="button" class="quiet choose">Choose other files</button></p>
+<p class="error" role="alert"></p>
+</div>
 <a href="https://github.com/zeikar/pianoize">GitHub</a>
 </header>
 
@@ -66,16 +70,63 @@
 </form>
 </div>
 
-<div class="transport" id="transport">
+<div class="player" id="player">
+<div class="transport">
 <button type="button" class="play" aria-label="Play" disabled>
 <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>
 <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>
 </button>
 <span class="time">0:00 / 0:00</span>
-<input type="range" class="seek" aria-label="Seek" min="0" max="0" step="any" value="0" disabled>
+<div class="marks">
+<button type="button" class="mark-start" disabled>Mark start</button>
+<button type="button" class="mark-end" disabled>Mark end</button>
+</div>
+<span class="hint" role="status"></span>
 <span class="legend"><i class="right"></i>Right hand <i class="left"></i>Left hand</span>
 <button type="button" class="quiet effects-toggle" aria-expanded="false" aria-controls="effects">Effects</button>
 </div>
+<div class="timeline">
+<div class="lane-names" aria-hidden="true"><span>Right<span class="long"> hand</span></span><span>Left<span class="long"> hand</span></span></div>
+<div class="track">
+<canvas aria-hidden="true"></canvas>
+<input type="range" class="seek" aria-label="Seek" min="0" max="0" step="any" value="0" disabled>
+<div class="lanes">
+<div class="passage" hidden>
+<div class="start" role="slider" tabindex="0" aria-label="Passage start" aria-valuemin="0"></div>
+<div class="end" role="slider" tabindex="0" aria-label="Passage end" aria-valuemin="0"></div>
+</div>
+</div>
+<div class="playhead"></div>
+</div>
+</div>
+</div>
+
+<div class="side">
+<form class="revise" id="revise" aria-labelledby="revise-title" hidden>
+<div class="head"><h2 id="revise-title">Revise</h2><button type="button" class="quiet" name="close">Clear</button></div>
+<p class="span"></p>
+<fieldset>
+<legend>Hands</legend>
+<div class="segments">
+<label><input type="radio" name="hand" value="both" checked>Both</label>
+<label><input type="radio" name="hand" value="right">Right</label>
+<label><input type="radio" name="hand" value="left">Left</label>
+</div>
+</fieldset>
+<fieldset>
+<legend>Change</legend>
+<div class="segments">
+<label><input type="radio" name="ask" value="simplify" checked>Simplify</label>
+<label><input type="radio" name="ask" value="melody">Fix the melody</label>
+<label><input type="radio" name="ask" value="own">My own words</label>
+</div>
+</fieldset>
+<textarea name="words" rows="3" aria-label="What to change" placeholder="What to change in this passage" hidden></textarea>
+<p class="prompt" hidden></p>
+<p class="lead-in" hidden></p>
+<button type="button" class="primary" name="copy" disabled>Copy prompt</button>
+<p class="status" role="status"></p>
+</form>
 <form class="effects" id="effects" hidden>
 <label for="effect-glow">Glow</label><input type="range" id="effect-glow" name="glow" min="0" max="200" step="5" value="100"><output for="effect-glow">100%</output>
 <label for="effect-flare">Flare</label><input type="range" id="effect-flare" name="flare" min="0" max="200" step="5" value="100"><output for="effect-flare">100%</output>
@@ -83,9 +134,6 @@
 <label for="effect-sparks">Sparks</label><input type="range" id="effect-sparks" name="sparks" min="0" max="200" step="5" value="100"><output for="effect-sparks">100%</output>
 <button type="reset" class="quiet">Reset</button>
 </form>
-<div class="home loaded" id="loaded" hidden>
-<p aria-live="polite"><span class="names"></span> <button type="button" class="quiet choose">Choose other files</button></p>
-<p class="error" role="alert"></p>
 </div>
 <audio id="audio"></audio>
 
@@ -117,7 +165,7 @@ codex plugin add pianoize@pianoize</code></pre>
 </li>
 <li>
 <h3>Play</h3>
-<p>Drop the two files from the song's folder on the keyboard above, and <code>sheet.json</code> for the sheet music, which a playable arrangement has. The same MIDI renders to an MP4 with <code>render-video</code> and a <a href="https://github.com/zeikar/pianoize/blob/main/docs/rendering.md#the-cards-file">cards file</a>.</p>
+<p>Drop the two files from the song's folder on the keyboard above, and <code>sheet.json</code> for the sheet music, which a playable arrangement has. To change a passage, drag over it on the timeline and copy the prompt for your agent. The same MIDI renders to an MP4 with <code>render-video</code> and a <a href="https://github.com/zeikar/pianoize/blob/main/docs/rendering.md#the-cards-file">cards file</a>.</p>
 <pre><code>work/&lt;song&gt;/arranged.json
 work/&lt;song&gt;/arranged.wav
 work/&lt;song&gt;/sheet.json</code></pre>

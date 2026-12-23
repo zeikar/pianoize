@@ -28,13 +28,9 @@ export function tune(style, levels) {
   };
 }
 
-// The sliders in panel, one an effect, with a percentage beside each and a reset; toggle shows
-// and hides it. onChange gets the levels whenever one moves.
-export function effectsPanel(panel, toggle, onChange) {
-  toggle.addEventListener("click", () => {
-    panel.hidden = !panel.hidden;
-    toggle.setAttribute("aria-expanded", String(!panel.hidden));
-  });
+// The sliders in panel, one an effect, with a percentage beside each and a reset. onChange gets
+// the levels whenever one moves.
+export function effectsPanel(panel, onChange) {
   const sliders = Object.fromEntries(EFFECTS.map((name) => [name, panel.elements[name]]));
   const changed = () => {
     const levels = {};

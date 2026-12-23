@@ -1,5 +1,5 @@
-/* The controls: the file picker on the home page and the player under the stage. Their
-   colours come from the custom properties style.css describes. */
+/* The controls: the file picker on the home page, and the player, the timeline and the panels
+   around the stage. Their colours come from the custom properties style.css describes. */
 
 /* The file picker sits in the empty roll above the keyboard. It shows while a file is dragged
    over the page, even when hidden. */
@@ -121,7 +121,7 @@ button:disabled {
   text-decoration-color: currentColor;
 }
 
-/* The player under the stage: play, the time, the seek bar and the hands' colours. */
+/* The player under the stage: a row of controls over the timeline. */
 .transport {
   max-width: var(--stage-width);
   display: flex;
@@ -169,57 +169,47 @@ button:disabled {
   font-variant-numeric: tabular-nums;
 }
 
-/* A 4px track in a bar tall enough to hit with a finger. */
-.seek {
-  flex: 1 1 200px;
-  height: 32px;
-  margin: 0;
-  background: transparent;
-  appearance: none;
-  -webkit-appearance: none;
+.marks {
+  display: flex;
 }
 
-.seek:disabled {
-  opacity: 0.35;
+.marks button {
+  padding: 7px 14px;
+  border: 1px solid var(--felt);
+  background: none;
+  font-size: 0.9375rem;
 }
 
-.seek::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(
-    to right,
-    var(--text) var(--progress, 0%),
-    var(--felt) var(--progress, 0%)
-  );
+.marks button:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
 }
 
-.seek::-webkit-slider-thumb {
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
-  border-radius: 50%;
-  background: var(--key);
-  -webkit-appearance: none;
+.marks button:last-child {
+  margin-left: -1px;
+  border-radius: 0 var(--radius) var(--radius) 0;
 }
 
-.seek::-moz-range-track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--felt);
+.marks button:hover:not(:disabled) {
+  background: var(--raised);
 }
 
-.seek::-moz-range-progress {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--text);
+/* It changes during a drag, so it never changes the row's height: that would move the lanes under
+   the pointer. */
+.hint {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 1.6em;
+  overflow: hidden;
+  line-height: 1.6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.seek::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--key);
+.effects-toggle {
+  margin-left: auto;
 }
 
 .legend {
@@ -246,19 +236,312 @@ button:disabled {
   background: var(--right);
 }
 
-/* The effects panel: a slider an effect, for trying their strengths. */
-.effects:not([hidden]) {
+/* Without a song there is no timeline to pick on; with one its lanes name the hands. */
+body:not(.studio) :is(.timeline, .marks, .hint),
+body.studio .legend {
+  display: none;
+}
+
+/* The timeline: the ruler over a lane a hand. timeline.js draws the times and the notes on the
+   canvas, and knows the ruler's 26px and the thumb's 14px. Everything placed by time keeps to the
+   thumb's track, 7px in from each end. */
+.timeline {
+  --lane: 44px;
   display: grid;
-  grid-template-columns: max-content minmax(120px, 280px) 3.5em;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0 14px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lane-names {
+  display: grid;
+  grid-template-rows: repeat(2, var(--lane));
   align-items: center;
-  gap: 4px 14px;
-  max-width: var(--stage-width);
-  padding-bottom: 14px;
+  margin-top: 26px;
+  font-size: 0.875rem;
+}
+
+.lane-names > :first-child {
+  color: var(--right);
+}
+
+.lane-names > :last-child {
+  color: var(--left);
+}
+
+.track {
+  position: relative;
+  height: calc(26px + 2 * var(--lane));
+}
+
+.track canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.seek {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.seek::-webkit-slider-runnable-track {
+  height: 26px;
+}
+
+.seek::-moz-range-track {
+  height: 26px;
+  background: none;
+}
+
+/* The playhead's head, under the times. */
+.seek::-webkit-slider-thumb {
+  width: 14px;
+  height: 10px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 3px 3px 7px 7px;
+  background: var(--key);
+  -webkit-appearance: none;
+}
+
+.seek::-moz-range-thumb {
+  width: 14px;
+  height: 10px;
+  border: 0;
+  border-radius: 3px 3px 7px 7px;
+  background: var(--key);
+  transform: translateY(8px);
+}
+
+.seek:focus-visible {
+  outline-offset: -2px;
+}
+
+.playhead {
+  position: absolute;
+  top: 24px;
+  bottom: 0;
+  left: calc(7px + var(--at, 0) * (100% - 14px));
+  width: 2px;
+  margin-left: -1px;
+  background: var(--key);
+  pointer-events: none;
+}
+
+/* A sideways drag picks a passage; an upright one still scrolls a phone's page. */
+.lanes {
+  position: absolute;
+  inset: 26px 0 0;
+  border-block: 1px solid var(--felt);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.lanes::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  border-top: 1px solid var(--felt);
+}
+
+/* The passage covers the lanes of the hands it asks about. */
+.passage {
+  position: absolute;
+  inset-block: 0;
+  left: calc(7px + var(--from) * (100% - 14px));
+  width: calc((var(--to) - var(--from)) * (100% - 14px));
+  background: color-mix(in srgb, var(--key) 16%, transparent);
+}
+
+.passage[hidden],
+.passage [hidden] {
+  display: none;
+}
+
+.passage[data-hand="right"] {
+  bottom: 50%;
+}
+
+.passage[data-hand="left"] {
+  top: 50%;
+}
+
+/* An edge to drag: a line on the passage's end, in a strip wide enough to catch. */
+.passage > div {
+  position: absolute;
+  inset-block: 0;
+  width: 16px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.passage > .start {
+  left: -8px;
+}
+
+.passage > .end {
+  right: -8px;
+}
+
+.passage > div::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 6px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--key);
+}
+
+/* The column beside the stage, there only while a panel in it is open. */
+.side {
   color: var(--muted);
   font-size: 0.9375rem;
 }
 
+.side:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.revise:not([hidden]) {
+  display: grid;
+  gap: 16px;
+}
+
+.revise .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.revise h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.revise .span {
+  margin-top: -12px;
+  color: var(--text);
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.revise fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.revise legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 0.875rem;
+}
+
+/* One choice of a few, joined. */
+.segments {
+  display: flex;
+  border: 1px solid var(--felt);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.segments label {
+  flex: 1 1 auto;
+  position: relative;
+  padding: 7px 8px;
+  font-size: 0.875rem;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segments label + label {
+  border-left: 1px solid var(--felt);
+}
+
+.segments label:hover {
+  color: var(--text);
+}
+
+.segments label:has(:checked) {
+  background: color-mix(in srgb, var(--text) 18%, var(--background));
+  color: var(--text);
+}
+
+.segments label:has(:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+/* Out of sight, not out of reach: the keyboard still moves the choice. */
+.segments input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.revise textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--felt);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+.revise .prompt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.revise .status:empty,
+.revise [hidden] {
+  display: none;
+}
+
+.primary:disabled,
+.marks button:disabled {
+  opacity: 0.35;
+}
+
+/* The effects panel: a slider an effect, for trying their strengths. */
+.effects:not([hidden]) {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 280px) 3.5em;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.revise:not([hidden]) + .effects:not([hidden]) {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--felt);
+}
+
 .effects input {
+  min-width: 0;
   margin: 0;
   accent-color: var(--key);
 }
@@ -273,14 +556,31 @@ button:disabled {
   justify-self: start;
 }
 
+/* The files that play, in the header. */
 .loaded {
-  max-width: var(--stage-width);
+  flex: 1;
+  min-width: 0;
   color: var(--muted);
   font-size: 0.9375rem;
 }
 
 .loaded .names {
-  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* Lower lanes leave a short window's height to the stage. */
+@media (max-height: 760px) {
+  .timeline {
+    --lane: 32px;
+  }
+}
+
+/* No room for the hint beside the controls: a line of its own. */
+@media (max-width: 960px) {
+  .hint {
+    order: 1;
+    flex-basis: 100%;
+  }
 }
 
 /* On a phone the roll is too short to hold the picker, so it goes under the stage. */
@@ -293,5 +593,13 @@ button:disabled {
 
   .card {
     max-width: none;
+  }
+
+  .timeline {
+    column-gap: 8px;
+  }
+
+  .lane-names .long {
+    display: none;
   }
 }

@@ -3,8 +3,9 @@
    frame itself is drawn on the canvas, entirely from style.js. The picker and the player are
    in controls.css.
 
-   Three modes: the home page (no body class: GitHub Pages, where the user picks the files),
-   body.run (pianoize's local preview of a run) and body.capture (the frames of the video). */
+   Three modes: the home page (GitHub Pages, where the user picks the files), body.run
+   (pianoize's local preview of a run) and body.capture (the frames of the video). The first
+   two play a song in body.studio. */
 
 :root {
   /* Light text and dark controls on the dark background. */
@@ -13,7 +14,7 @@
   --raised: color-mix(in srgb, var(--text) 6%, var(--background));
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --gutter: clamp(16px, 4vw, 32px);
-  /* Narrow enough on a short window that the stage and the player under it fit one screen. */
+  /* Narrow enough on a short window that the home page's stage and player fit one screen. */
   --stage-width: calc((100svh - 140px) * 16 / 9);
 }
 
@@ -135,7 +136,6 @@ footer.bar p.hub {
 .stage {
   position: relative;
   max-width: var(--stage-width);
-  scroll-margin-top: 16px;
   border: 1px solid var(--felt);
   border-radius: var(--radius);
   overflow: hidden;
@@ -269,42 +269,122 @@ footer.bar p.hub {
   }
 }
 
-/* The local preview: the stage fills the window above the player. */
+/* The studio: a song's stage fills the window, over the player and beside an open panel. The
+   home page takes this form once its files are there, and the local preview always has it. */
+body.studio :is(.intro, .how),
+body.studio footer.bar,
 body.run .home {
   display: none;
 }
 
-body.run main {
+body.studio {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  max-width: none;
-  padding: 0;
+  min-height: 100svh;
 }
 
-body.run .stage {
-  flex: 1 1 0;
-  min-height: 0;
+body.studio header.bar {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  gap: 24px;
+  padding-block: 12px;
+}
+
+body.studio main {
+  flex: 1;
+  display: grid;
+  grid-template: "stage side" minmax(0, 1fr) "player player" auto / minmax(0, 1fr) auto;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  padding-bottom: 14px;
+}
+
+/* The preview has no header above it. */
+body.run.studio main {
+  padding-top: 14px;
+}
+
+body.studio .stage {
+  grid-area: stage;
   max-width: none;
   border: 0;
   border-radius: 0;
 }
 
-body.run .stage canvas {
-  height: 100%;
-  object-fit: contain;
+body.studio .side {
+  grid-area: side;
 }
 
-body.run .transport,
-body.run .effects {
+body.studio .player {
+  grid-area: player;
+}
+
+body.studio .transport {
   max-width: none;
-  padding-inline: var(--gutter);
+  padding-block: 12px 8px;
+}
+
+/* Beside a panel there is a window's height to fill; below this width the page stacks. */
+@media (min-width: 861px) {
+  body.studio {
+    height: 100svh;
+    min-height: 480px;
+  }
+
+  body.studio main {
+    min-height: 0;
+  }
+
+  body.studio .stage canvas {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  body.studio .side {
+    box-sizing: border-box;
+    width: 344px;
+    padding: 4px 4px 4px 24px;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 860px) {
+  body.studio main {
+    grid-template: "stage" auto "player" auto "side" auto / minmax(0, 1fr);
+    align-content: start;
+  }
+
+  /* Narrow enough that a short window holds the header, the player and the timeline too, but
+     never too small to watch. */
+  body.studio .stage {
+    justify-self: center;
+    width: min(100%, max(320px, (100svh - 270px) * 16 / 9));
+  }
+
+  body.studio .side {
+    padding-top: 20px;
+  }
 }
 
 /* Capture screenshots the page at the canvas's pixel size, so only the canvas shows, at its
    own size, at the top left. */
-body.capture .transport {
+body.capture :is(.player, .side) {
   display: none;
+}
+
+body.capture main {
+  max-width: none;
+  padding: 0;
+}
+
+body.capture .stage {
+  max-width: none;
+  border: 0;
+  border-radius: 0;
 }
 
 body.capture .stage canvas {

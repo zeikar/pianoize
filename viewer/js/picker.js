@@ -34,13 +34,15 @@ export function picker({ form, stage, loaded }, onPick) {
     const ready = Boolean(notes && sound);
     form.hidden = ready;
     loaded.hidden = !ready;
+    // The song takes the page: style.css puts the introduction away.
+    document.body.classList.toggle("studio", ready);
     if (ready) {
       const names = [json, sound, sheetFile].filter(Boolean).map((file) => file.name);
       loaded.querySelector(".names").textContent =
         `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
     }
-    // Where the user is looking: in the card while a file is missing, under the player once
-    // both play.
+    // Where the user is looking: in the card while a file is missing, beside the files' names
+    // once both play.
     form.querySelector(".error").textContent = ready ? "" : message;
     loaded.querySelector(".error").textContent = ready ? message : "";
   };

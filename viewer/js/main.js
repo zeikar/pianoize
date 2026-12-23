@@ -6,6 +6,8 @@ import { checkSheet, loadSheet } from "./sheet.js";
 import { picker } from "./picker.js";
 import { transport } from "./transport.js";
 import { effectsPanel, tune } from "./effects.js";
+import { revisePanel } from "./revise.js";
+import { timeline } from "./timeline.js";
 
 let ctx;
 let data;
@@ -53,6 +55,7 @@ async function start() {
     thumbnail = query.has("thumbnail");
     return;
   }
+  document.body.classList.add("studio");
   const audio = document.getElementById("audio");
   player(audio);
   follow(audio);
@@ -129,13 +132,29 @@ async function picture(path, underSheet) {
   return { image, roll };
 }
 
-// The controls under the picture: the player and the effects panel.
+// The controls under and beside the picture: the player, the timeline with the passage picked
+// on it, and the two panels. Returns the timeline's draw, for when the notes change.
 function player(audio) {
-  transport(document.getElementById("transport"), audio, document.getElementById("screen"));
-  const toggle = document.querySelector(".effects-toggle");
-  effectsPanel(document.getElementById("effects"), toggle, (levels) => {
+  const root = document.getElementById("player");
+  transport(root, audio, document.getElementById("screen"));
+  const offset = () => data.timeline.music_start;
+  const music = () => ({ notes: data.notes, offset: offset() });
+  let pick;
+  const roll = timeline(root.querySelector(".timeline"), audio, music, (...args) => pick(...args));
+  pick = revisePanel(document.getElementById("revise"), root, audio, offset, roll.mark);
+
+  const effects = document.getElementById("effects");
+  const toggle = root.querySelector(".effects-toggle");
+  toggle.addEventListener("click", () => {
+    effects.hidden = !effects.hidden;
+    toggle.setAttribute("aria-expanded", String(!effects.hidden));
+    // It can open below an open revision, or below a phone's screen.
+    if (!effects.hidden) effects.scrollIntoView({ block: "nearest" });
+  });
+  effectsPanel(effects, (levels) => {
     look = tune(style, levels);
   });
+  return roll.draw;
 }
 
 // Draws the frame at the audio's time on every animation frame.
@@ -152,18 +171,14 @@ function follow(audio) {
 function home() {
   const audio = document.getElementById("audio");
   const stage = document.querySelector(".stage");
-  const controls = document.getElementById("transport");
-  const timeline = { music_start: 0, title_end: 0, music_end: Infinity };
+  // The audio is the music: no cards before it.
+  const whole = { music_start: 0, title_end: 0, music_end: Infinity };
   let playing = null;
-  // Brings the stage and the player into view with the focus on Play, so the next key or
-  // click plays.
+  // The stage is at the top of the page now, with the focus on Play, so the next key or click
+  // plays.
   const present = () => {
-    const above = stage.getBoundingClientRect().top < 0;
-    if (above || controls.getBoundingClientRect().bottom > innerHeight) {
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      stage.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
-    }
-    controls.querySelector(".play").focus({ preventScroll: true });
+    scrollTo(0, 0);
+    document.querySelector(".play").focus({ preventScroll: true });
   };
   const elements = {
     form: document.getElementById("files"),
@@ -183,7 +198,8 @@ function home() {
       files.dropSheet(sheet, e.message);
     }
     if (pick !== picks) return;
-    show(notes, { timeline }, null, pages);
+    show(notes, { timeline: whole }, null, pages);
+    draw();
     // A new arrangement on the same audio keeps its place.
     if (sound === playing) return present();
     playing = sound;
@@ -196,8 +212,8 @@ function home() {
   audio.addEventListener("error", () => {
     files.fail(`${playing.name}: this browser can't play this audio`);
   });
-  player(audio);
-  show([], { timeline });
+  show([], { timeline: whole });
+  const draw = player(audio);
   follow(audio);
 }
 
