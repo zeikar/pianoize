@@ -433,7 +433,7 @@ The rest is in rule files the skills share, in `arranging/`: `SKILL.md` points t
 - `left-hand-band-layers.md`: the left hand for listening, the band's bass and the parts below middle C.
 - `left-hand-accompaniment.md`: the left hand as a pianist's accompaniment, a low bass and a short chord, within the check's limits whatever the right hand is.
 - `left-hand-patterns.md`: the rhythms `left-hand-accompaniment.md` chooses from, and `left-hand-intermediate.md` from its simplest, a pattern for each section, by what its drums, strum and bass play, within the density the song has reached.
-- `left-hand-intermediate.md`: the left hand for an intermediate pianist, one of the simplest patterns of `left-hand-patterns.md` per section, a broken chord, an Alberti bass or a bass with a two-note chord, within the intermediate limits.
+- `left-hand-intermediate.md`: the left hand for an intermediate pianist, one of the simplest patterns of `left-hand-patterns.md` per section, a broken chord or an Alberti bass in single notes, or a bass with a two-note chord, within the intermediate limits.
 
 The prompt combines one front end with one right hand and one left hand, as the skill's combination says, chosen by its mode where it has modes ([decision](decisions.md#playable-arrangements)):
 
