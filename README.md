@@ -99,7 +99,7 @@ In either client, ask for each step in your own words.
 - [FluidSynth](https://www.fluidsynth.org/) and a piano SoundFont, named by `PIANOIZE_SOUNDFONT`, for the audio. pianoize uses Salamander Grand Piano V3.
 - [Node.js](https://nodejs.org/) and Google Chrome, only for rendering an MP4.
 
-pianoize is developed on an Apple-silicon Mac.
+pianoize is developed on an Apple-silicon Mac. Windows support is experimental: fixes and reports are welcome.
 
 ## How it works
 
