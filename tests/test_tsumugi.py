@@ -405,6 +405,25 @@ def test_transcribe_points_torchcodec_at_homebrew_on_macos(fake_install, monkeyp
     assert seen() is None
 
 
+def test_tsumugi_env_puts_a_shared_ffmpeg_first_on_windows(monkeypatch, tmp_path):
+    static, shared = tmp_path / "static", tmp_path / "shared"
+    for directory in (static, shared):
+        directory.mkdir()
+        (directory / "ffmpeg.exe").write_text("")
+    path = os.pathsep.join(["", str(tmp_path / "absent"), str(static), str(shared)])
+    monkeypatch.setenv("PATH", path)
+    monkeypatch.setattr(sys, "platform", "win32")
+
+    def seen() -> str:
+        return tsumugi._tsumugi_env(Install(tmp_path / "home"))["PATH"]
+
+    assert seen() == path
+    (shared / "avcodec-62.dll").write_text("")
+    assert seen() == os.pathsep.join([str(shared), path])
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert seen() == path
+
+
 def test_transcribe_runs_offline_on_the_checked_snapshot(fake_install, monkeypatch, tmp_path):
     monkeypatch.delenv("HF_HUB_CACHE")
     monkeypatch.setenv("HF_HOME", str(tmp_path / "hf"))

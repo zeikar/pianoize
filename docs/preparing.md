@@ -110,7 +110,7 @@ Each prints `error: …` and exits 1:
 ### Requirements
 
 - **git and uv** on `PATH`.
-- **FFmpeg's shared libraries**, which tsumugi's torchcodec loads to read the audio, in the transcription's process and in the stem splitter's; `prepare` needs them, not setup. On macOS, Homebrew's (`brew install ffmpeg`). tsumugi's locked torchcodec 0.16 has no rpath to them, so pianoize sets `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib` for those two processes only, unless it is set already. Homebrew's FFmpeg is a GPL build, loaded only inside tsumugi's process, as [the license decisions](decisions.md#licenses) record.
+- **FFmpeg's shared libraries**, which tsumugi's torchcodec loads to read the audio, in the transcription's process and in the stem splitter's; `prepare` needs them, not setup. On Windows, a shared build (`winget install Gyan.FFmpeg.Shared`): torchcodec loads the DLLs beside the first `ffmpeg` on `PATH`, so pianoize puts the first directory there that holds both first, for those two processes only. On macOS, Homebrew's (`brew install ffmpeg`). tsumugi's locked torchcodec 0.16 has no rpath to them, so pianoize sets `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib` for those two processes only, unless it is set already. Homebrew's FFmpeg is a GPL build, loaded only inside tsumugi's process, as [the license decisions](decisions.md#licenses) record.
 - **The network,** for setup's first run. `prepare` downloads nothing.
 
 ### Removing it
