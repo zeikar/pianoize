@@ -531,9 +531,19 @@ def _run(
         raise TsumugiError(f"{tool} {step} failed ({code}): {(error or last)[:200]}; log: {log}")
 
 
+def _shared_ffmpeg() -> str | None:
+    """The first directory on PATH that holds a shared Windows build of FFmpeg, its DLLs beside
+    ffmpeg.exe; None without one."""
+    for directory in filter(None, os.get_exec_path()):
+        path = Path(directory)
+        if (path / "ffmpeg.exe").is_file() and any(path.glob("avcodec-*.dll")):
+            return directory
+    return None
+
+
 def _tsumugi_env(install: Install) -> dict[str, str]:
     """The environment of a run in tsumugi's env: the stem splitter's weights where setup put
-    them, the hub offline, and on macOS the FFmpeg its torchcodec loads."""
+    them, the hub offline, and on macOS and Windows the FFmpeg its torchcodec loads."""
     env = {
         **os.environ,
         "STEM_SPLITTER_CACHE": str(install.stem_cache),
@@ -547,6 +557,10 @@ def _tsumugi_env(install: Install) -> dict[str, str]:
         # it because the env's interpreter is not a protected binary, whose DYLD_ variables macOS
         # strips.
         env.setdefault("DYLD_FALLBACK_LIBRARY_PATH", "/opt/homebrew/lib")
+    elif sys.platform == "win32" and (ffmpeg := _shared_ffmpeg()):
+        # torchcodec loads the DLLs beside the first ffmpeg on PATH, and a static build, which has
+        # none, may come before the shared one.
+        env["PATH"] = os.pathsep.join([ffmpeg, env["PATH"]])
     return env
 
 

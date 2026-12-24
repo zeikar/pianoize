@@ -102,7 +102,7 @@ In either client, ask for each step in your own words.
 ### Requirements
 
 - Claude Code or Codex with subagents, [uv](https://docs.astral.sh/uv/) and git.
-- FFmpeg, for preparing a song; on macOS, Homebrew's (`brew install ffmpeg`).
+- FFmpeg, for preparing a song; on macOS, Homebrew's (`brew install ffmpeg`); on Windows, a shared build (`winget install Gyan.FFmpeg.Shared`).
 - [FluidSynth](https://www.fluidsynth.org/) and a piano SoundFont, named by `PIANOIZE_SOUNDFONT`, for the audio. pianoize uses Salamander Grand Piano V3.
 - [Node.js](https://nodejs.org/) and Google Chrome, only for rendering an MP4.
 

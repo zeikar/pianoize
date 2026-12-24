@@ -1,6 +1,6 @@
 {
   "name": "pianoize",
-  "version": "0.21.0",
+  "version": "0.21.1",
   "description": "Transcribe a song locally, arrange it for two hands, check the score and render MIDI, audio, sheet music and a falling-notes video.",
   "author": {
     "name": "zeikar",
