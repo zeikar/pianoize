@@ -11,16 +11,16 @@ Rhythms for the left hand to choose from, section by section. It is a list, not 
    - A strum or keys off the beat, at `6` and `12`: 10. At `4` and `10`: 11.
    - Accents in threes: 12 in a verse, 13 in a chorus.
    - The bass in straight eighths under a full band: 14.
-   - Snare on `8` alone: 2 in a verse, 8 in a pre-chorus or a chorus, 15 in a bridge.
+   - Snare on `8` alone, half-time: 2 in a verse, 15 in a bridge, 18 in a pre-chorus or a chorus, by turns with 19 where the kick's groove is two bars long, the pair one pattern. In a pre-chorus or a chorus this line goes before the kick's, the bass's and the strum's above: a stride, or 9, puts its chords where no drum strikes.
    - The whole band hitting the beats: 16.
    - No drums: 2, 3 or 4; 5 for a light texture.
 
-   **Density outranks this list and step 3.** Where the pattern you'd choose, from the drums or the band's own figure, strikes less often than "Density rises through the song" in `left-hand-accompaniment.md` asks, take a denser one that also fits, 8 before 15 or 6, even if the song has used it; except where the band itself thins the section ("Drops, builds and hits" there).
+   **Density outranks this list and step 3.** Where the pattern you'd choose, from the drums or the band's own figure, strikes less often than "Density rises through the song" in `left-hand-accompaniment.md` asks, take a denser one that also fits, 8 before 6 and 18 before 15, even if the song has used it; except where the band itself thins the section ("Drops, builds and hits" there).
 3. **A chorus is not its verse's pattern**, and a verse keeps one pattern to its end, unless its drums or strum change inside it. A pre-chorus may be a third, and a bridge a fourth. Where two fit as well, take the one the song hasn't used. Low octaves added to the verse's pattern are still the verse's pattern.
 4. **In a verse the bass is a single root,** or an octave at `0` alone; a chorus takes its pattern's octaves. A first verse takes a pattern of four or five strikes, or three where the band's own accents are that few (12).
 5. **Record it** under "Left-hand figures" in `notes.md`: the section, the pattern's name, and what in the band it follows. Name each in the report, so the user can ask for another by name.
 
-**A chord change inside the bar:** every note held from before ends at the change, and the new root is struck there, as the pattern's low note is written, an octave only where it has one. A chord due there moves to the pattern's next strike, and the pattern goes on from that place, its singles taken from the new chord. Without the root the half-bar would stand on an inversion that no check flags. A change on the last beat or after it may be the chord alone. Walks, turnarounds, hits and stops leave the pattern ("Drops, builds and hits" and "Take the chord's root" in `left-hand-accompaniment.md`).
+**A chord change inside the bar:** every note held from before ends at the change, and the new root is struck there, as the pattern's low note is written, an octave only where it has one. A chord due there moves to the pattern's next strike, and the pattern goes on from that place, its singles taken from the new chord. In the half-time patterns (15, 18, 19) the chord stays on the snare at `8`: strike the new root there with the chord's third a tenth above it. Without the root the half-bar would stand on an inversion that no check flags. A change on the last beat or after it may be the chord alone. Walks, turnarounds, hits and stops leave the pattern ("Drops, builds and hits" and "Take the chord's root" in `left-hand-accompaniment.md`).
 
 ## The patterns
 
@@ -64,6 +64,10 @@ bar 16 | C
   L 0:C2+C3:4 4:C2+C3:4 8:C2+C3:4 12:C2+C3:4
 bar 17 | C
   L 0:C2+C3:4 4:E2:4 8:G2:4 12:B2~:4
+bar 18 | C
+  L 0:C2+C3:4 4:G2:2 6:C3:2 8:E3+G3:6 14:G2:2
+bar 19 | C
+  L 0:C2+C3:4 4:G2:4 8:E3+G3:2 10:C3:2 12:G2:2 14:E2:2
 ```
 
 | bar | name | shape | suits |
@@ -85,6 +89,8 @@ bar 17 | C
 | 15 | half-time | octave on `0`, chord on `8`, single on `14`; three strikes | half-time drums in a bridge, or a section the band thins |
 | 16 | quarters | octaves on every beat | hits on the beats, a few bars |
 | 17 | walk | the bass line in quarters, its passing step marked `~` | a turnaround or a step into the next section, where the bass walks |
+| 18 | half-time, rolled | 15 with the chord rolled up to the snare: octave on `0`, singles rising on `4` and `6`, chord held from `8`, single on `14` | a chorus or a pre-chorus over half-time drums |
+| 19 | half-time, falling | octave on `0`, single on `4`, chord on `8`, singles falling to the next bar's root | the second bar of a pair with 18, where the kick strikes more often or the bass moves on |
 
 In 3/4, the bass on `0` and the chord on `4` and `8`, or the broken and rolling shapes over three beats; in 6/8, root, fifth, octave or tenth in eighths, or the bass on the two strong beats with a chord between. In a shuffle or a triplet feel each off-beat eighth moves to two-thirds of its beat: `2.667`, `6.667`, `10.667`, `14.667`. The dump prints a shuffle's off-beats on the half grid, `2.5`, `6.5` and so on, on the hi-hat's `D` line and the strum's `I` line alike ("Positions and decimals" in `reading-the-dump.md`); write them at two-thirds.
 
