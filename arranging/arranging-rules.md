@@ -39,6 +39,17 @@ In a section without vocal, an intro, an interlude, a bridge or an ending, an in
 - **A known line is written as the song has it.** A riff, a hook or a composed line keeps its leaps, its repeated notes and its uneven rhythm, not smoothed into a more pianistic one: smoothed, it is further from the song than the transcription's errors left it. Where your prompt gives a stem table, `audio-check.md` says how the recording settles a doubtful note.
 - **The left hand** plays there as your left-hand file says, as in the sung sections.
 
+## Into a section
+
+The last bar or two before a section often hold a burst that throws the song into it: a guitar or piano fill, a climbing string or synth run, a glissando, or a drum fill alone. Without it the section enters flat. Read those bars at every entry, its repeats too: their `D` and `I` lines, or `C` without a source, and with a stem table a long note there that may hide a run ("A held note inside a fast figure" in `audio-check.md`).
+
+- **Take the burst that stands out,** one to an entry, as one line. It goes on `M` only where neither the voice nor an instrument's tune sounds; anywhere else the whole of it goes on `R` under the tune, never split between the two. It leads into the section's first note, or into the sung pickup, with no gap but the song's own. What `R` holds gives way to it, and its steps outside the chord are marked `~`. The left hand goes on as its own file says, a bass that walks or climbs into the section included. A fast texture that goes on for more than two bars is no burst: written out, it clutters.
+- **Thin it before you leave it out.** Nothing in it is finer than a sixteenth. A faster run or a glissando keeps its direction, its first and last notes and as many of the scale's or the chord's between as the time holds. One that would climb over the tune goes down an octave, the whole run, never single notes of it. Leave it out only where neither works.
+- **Only what the song plays.** Where nothing runs into the section, write no run of your own, nor one for a sweep or a riser without clear pitches. With a stem table, read the burst with `read-stem`, and leave it out only where every stem that could hold its instrument is silent there or plainly plays something else: a keyboard can sound in `other` as well as in `piano`. Readings that scatter are what a fast run gives: they don't rule it out.
+- **Where the drums fill alone,** no other instrument striking anything but a stray, strike the last chord again in the fill's rhythm, its snare and its toms, whether the band's chord still rings there or has stopped: two or three of its notes on `R`, its bass on the beats on `L`, denser as the fill gets denser, up to sixteenths, a roll included. This wins over a playable hand file's rule to hold a fast repeated figure, but not over the check's limits. A sung note there stays on `M`. A bar where the drums keep their beat is no fill, and a fill under a band that plays on gets no strikes of its own. Where the drums are silent too, a chord that still rings is held, and only where nothing rings is it a stop. Where no chord has sounded yet, the drums open the song alone: strike none.
+
+In a section the piano leads, the piano's own fill follows `piano-led-sections.md`; the end of an improvised solo follows `instrumental-solos.md`; a fill the cover renders best is copied from it, as `front-end-cover.md` says; and an intermediate hand's rules on runs and repeats win over these. Record under "Into each section" in `notes.md` what the band plays into each entry, and whether it is taken, thinned or left out, and why.
+
 ## Take from the band
 
 With a source, the dump shows the band under `C` in every bar. `C` leaves parts of the band out, as your front end says; take back the ones the song is known by. Record what each section takes under "The band" in `notes.md`.
@@ -55,7 +66,7 @@ The transcriptions differ from the song in places: a chord dropped or wrong, a p
 ## Leave out the transcription's errors
 
 - slivers and one-sixteenth blips no other part confirms;
-- a very fast run rounded onto the grid into a false line;
+- a very fast run rounded onto the grid into a false line; one the song plays into a section is thinned instead ("Into a section");
 - a note off the chord against the other parts;
 - a note held on past the band's next chord.
 
@@ -67,7 +78,7 @@ pianoize strikes the melody, `M`, a little louder than every other note, and wri
 
 - **No slivers.** Write nothing much shorter than a sixteenth unless it is a deliberate grace note.
 - **One pattern per section.** A left-hand figure kept through a section reads better than a new one every bar.
-- **Never one key struck again on every eighth,** even where the band's synth does that: on a piano it sounds like a stuck note, and as it falls it reads as one.
+- **Never one key struck again on every eighth,** even where the band's synth does that: on a piano it sounds like a stuck note, and as it falls it reads as one. A chord struck through a drum fill ("Into a section") is the exception.
 
 ## Pedal
 

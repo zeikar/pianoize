@@ -17,7 +17,7 @@ The dump runs without `--every-note`. The check runs with `--level intermediate`
 - **Fast ornaments, runs and repeated notes go to their main notes.** A run becomes its first and last notes or the beat's note; a grace note goes unless it is the hook; a note the band repeats fast is held, or struck once a beat.
 - **A melody's fast repeats on one pitch,** syllables sung on one note faster than the `repeat` limit, are merged into one held note, or struck once a beat. Its pitches stay; record each merged place under "Melody left out" in `notes.md`, since the check's vocal-notes list names the syllables merged.
 - **Every note has a purpose.** Fullness comes from register and the left hand, not from notes added to sound sophisticated. When in doubt, take the simpler playable choice.
-- **A chorus may be a little fuller than a verse** ("One velocity" in `arranging-rules.md`): one more note under the melody on its strong beats, still within the limits.
+- **A chorus may be a little fuller than a verse** ("Velocity" in `arranging-rules.md`): one more note under the melody on its strong beats, still within the limits.
 
 ## The limits
 

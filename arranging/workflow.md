@@ -42,6 +42,7 @@ pianoize's commands are deterministic and never call an LLM. You write two text 
    - with a source, each section's band under "The band" ("The instrument lines" in `reading-the-dump.md`): a backing vocal, a pulse, a riff or a fill under the voice, and what the score takes from each;
    - each section's figures, as your hand files say;
    - the hits, stop-times, breakdowns and syncopations, by bar and position;
+   - what runs into each section in the bar or two before it ("Into a section" in `arranging-rules.md`);
    - every place where the transcription is wrong or silent, what you infer there, and the gaps.
 4. **Write `<out>/score.txt` one section at a time**, in bar order, following `arranging-rules.md`, your front end and your two hand files ("The score format" in the docs). Write every bar from 1 on, a silent one as a bar with `N.C.` and no hand lines. A chord quality the table lacks doesn't stop you: write the nearest one, mark any extra chord tone `~`, and record the place under "Gaps" in `notes.md` ("Chords and passing tones" in `arranging-rules.md`). After each section, run steps 6 and 7 and fix every flagged finding before writing the next. A score looks like this:
    ```
@@ -79,6 +80,7 @@ pianoize's commands are deterministic and never call an LLM. You write two text 
     - the check's last line, the count of vocal notes left out, the harmony backing count and the copies-against-the-band count;
     - the places `notes.md` lists as inferred, filled, copied from the cover, copied from an earlier section or changed at step 8, each by bar and time (the dump's header gives a bar's time), and the gaps it records;
     - the places `notes.md` lists under "Audio check" as taken from the recording, each by bar and time, and each line not checked against it;
+    - each burst into a section that `notes.md` lists as taken, thinned, left out or struck with the drums, by bar and time, for the user to call flat, overdone or right;
     - each regridded span: the user listens to the song there and counts its bars, since `regrid` can take a real tempo change for a hiccup;
     - the repeats a change to a copied-from bar or a section's figure changed (step 5);
     - each section's figures, where `notes.md` records them, named from "Figures" and "Left-hand figures", for the user to call too thin, too busy or right;
@@ -129,6 +131,10 @@ pianoize's commands are deterministic and never call an LLM. You write two text 
 ## Hits and stops
 - bar 12: a hit at 7 with a crash, then a stop to the end of the bar
 - bars 60-63: a breakdown, the drums on the downbeat only, the band holding its chords
+## Into each section
+- chorus 1, bar 20: the strings' run, thinned to six sixteenths on `M`
+- last chorus, bar 63: the toms alone; the last chord struck in their rhythm
+- verse 2, bar 36: nothing runs into it
 ## Inferred, filled and copied
 - bar 18: `C` drops the chord; G inferred from the bass and the repeat at bar 34
 - bar 12: the hit copied from the cover, its strays cleaned
