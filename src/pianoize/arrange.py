@@ -71,14 +71,15 @@ def tail(notes: list[ScoreNote], meter: Meter) -> tuple[list[ScoreNote], int]:
 
 def _pedal_points(bar: Bar) -> list[tuple[float, bool]]:
     """(sixteenths into the bar, whether the pedal goes down again) of each lift in the bar."""
-    if bar.pedal == "none":
+    mode = bar.pedal.removesuffix("!")
+    if mode == "none":
         return [(0.0, False)]
-    if bar.pedal == "hold":  # the pedal stays as the bar before left it
+    if mode == "hold":  # the pedal stays as the bar before left it
         return []
-    if bar.pedal == "chord":
+    if mode == "chord":
         return [(place, True) for place, _ in bar.chords]
     # parse has checked the positions.
-    return [(float(p.removeprefix("x")), not p.startswith("x")) for p in bar.pedal.split(",")]
+    return [(float(p.removeprefix("x")), not p.startswith("x")) for p in mode.split(",")]
 
 
 def pedal_intervals(score: Score, meter: Meter, end_tick: int) -> list[tuple[int, int]]:
@@ -100,16 +101,19 @@ def pedal_intervals(score: Score, meter: Meter, end_tick: int) -> list[tuple[int
 
 
 def replan(
-    notes: list[ScoreNote], intervals: list[tuple[int, int]], meter: Meter
+    notes: list[ScoreNote], intervals: list[tuple[int, int]], meter: Meter, ringing: set[int]
 ) -> list[tuple[int, int]]:
     """The intervals with the pedal lifted at each attack that would ring a semitone or a minor
-    ninth against a note it still holds, and pressed again a gap later."""
+    ninth against a note it still holds, and pressed again a gap later, but not in the bars
+    whose numbers are in ringing."""
     gap = _ticks(meter, PEDAL_GAP)
     planned = list(intervals)
     attacks: dict[int, list[int]] = {}
     for note in notes:
         attacks.setdefault(note.on_tick, []).append(note.pitch)
     for tick, struck in sorted(attacks.items()):
+        if tick // meter.bar_ticks + 1 in ringing:
+            continue
         index = next((i for i, (down, up) in enumerate(planned) if down < tick < up), None)
         if index is None:
             continue
@@ -162,7 +166,8 @@ def build(score: Score, cover: mido.MidiFile) -> mido.MidiFile:
     own channel, since sustain is per channel. Both tracks end at the tail's end."""
     meter = bars.meter(cover)
     notes, end = tail(separate_restrikes(notes_of(score, meter), meter), meter)
-    pedal = replan(notes, pedal_intervals(score, meter, end), meter)
+    ringing = {bar.number for bar in score.bars if bar.pedal.endswith("!")}
+    pedal = replan(notes, pedal_intervals(score, meter, end), meter, ringing)
     signature = mido.MetaMessage(
         "time_signature", numerator=meter.numerator, denominator=meter.denominator
     )

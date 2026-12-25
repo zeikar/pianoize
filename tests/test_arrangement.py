@@ -159,6 +159,22 @@ def test_pedal_hold_is_a_bar_setting_and_a_section_default(read):
     assert read("bar 1 | C", "bar 2 | C | pedal=hold").bars[1].pedal == "hold"
 
 
+@pytest.mark.parametrize("pedal", ["chord!", "hold!", "0,x8!"])
+def test_a_pedal_mode_can_ring(read, pedal):
+    assert read(f"bar 1 | C | pedal={pedal}").bars[0].pedal == pedal
+
+
+def test_a_ringing_pedal_is_a_section_default_and_is_copied(read):
+    score = read(
+        "== verse | pedal=hold!",
+        "bar 1 | C",
+        "bar 2 | C | pedal=chord",
+        "bars 3-4 = 1-2",
+        "bar 3 | G",  # overrides the copy of bar 1
+    )
+    assert [bar.pedal for bar in score.bars] == ["hold!", "chord", "hold!", "chord"]
+
+
 @pytest.mark.parametrize(
     ("tick", "symbol"),
     [
@@ -421,6 +437,8 @@ def test_a_score_needs_its_format_line_and_a_bar(text, message):
             "bar 1: pedal '0,x8,4': positions 8 and 4 are not ascending",
         ),
         (["bar 1 | C | pedal=x4,4"], "bar 1: pedal 'x4,4': positions 4 and 4 are not ascending"),
+        (["bar 1 | C | pedal=none!"], "bar 1: pedal 'none!': no pedal to ring"),
+        (["bar 1 | C | pedal=0!,8"], "bar 1: pedal '0!,8': bad position '0!'"),
         (["bar 1 | C | pedal=none | pedal=chord"], "bar 1: setting 'pedal' given twice"),
         (["== verse | pedal=none | pedal=chord"], "line 2: setting 'pedal' given twice"),
         # role lines

@@ -65,7 +65,8 @@ class ScoreNote:
 class Bar:
     number: int
     chords: list[tuple[float, str]]  # (sixteenths into the bar, symbol), ascending
-    pedal: str  # chord | none | hold | positions, x for a lift only: "0,x8,12"
+    # chord | none | hold | positions, x for a lift only: "0,x8,12"; a last ! for no re-press
+    pedal: str
     lines: dict[str, list[str]]  # role -> its pos:notes:dur tokens as written
     section: str
     copied_from: int | None = None  # for a copy, the written bar whose notes it carries
@@ -187,9 +188,11 @@ def _pedal(settings: list[str], default: str, sixteenths_per_bar: int) -> str:
             raise ArrangementError(f"unknown setting {key!r}")
         if pedal is not None:
             raise ArrangementError("setting 'pedal' given twice")
-        if value not in ("chord", "none", "hold"):
+        if value not in ("chord", "none", "hold", "chord!", "hold!"):
             with _within(f"pedal {value!r}"):
-                places = value.split(",")
+                if value == "none!":
+                    raise ArrangementError("no pedal to ring")
+                places = value.removesuffix("!").split(",")
                 positions = [_position(p.removeprefix("x"), sixteenths_per_bar) for p in places]
                 # The builder lifts and presses in the order written.
                 _ascending(positions, "positions")

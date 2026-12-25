@@ -158,7 +158,7 @@ pianoize first corrected tsumugi's cover note by note, against a chord timeline 
 - **Pop chord symbols with their own table, not Harte labels.** The agent writes the symbols as a chord chart spells them: flats, tensions in parentheses, slash basses, `N.C.`. Harte labels have no flats and no tensions. A quality the table lacks is written as the nearest one and recorded as a gap; the table can gain it.
 - **The version is a header line,** `format 1`. `tests/test_skills.py` ties it to `arrangement.FORMAT_VERSION` in the skill and the docs.
 - **Repeats are copies with whole-bar overrides.** A copy takes its source as it stands at the copy line, and a `bar N` block replaces a copied bar whole: one rule, and a bar can be changed without touching the rest. Overrides per hand line were the alternative.
-- **The pedal comes from the score:** per chord by default, a list of positions, none or held per bar. Every other mode lifts somewhere in its bar, so `hold` lets a harmony held across a bar line ring through it. The build lifts and presses again where an attack would ring a semitone or a minor ninth against a note the pedal holds.
+- **The pedal comes from the score:** per chord by default, a list of positions, none or held per bar. Every other mode lifts somewhere in its bar, so `hold` lets a harmony held across a bar line ring through it. The build lifts and presses again where an attack would ring a semitone or a minor ninth against a note the pedal holds, except in a bar whose mode ends in `!`.
 - **A pitch struck again in one hand cuts its earlier note short,** so a falling-notes view draws two notes.
 - **The check builds in memory.** It takes the score and the cover, not a MIDI, so it checks exactly what the build plays.
 
@@ -201,7 +201,7 @@ The melody stays on top, so a piano figure over a low sung melody was dropped no
 
 ### The pedal through held hits and a last chord
 
-The three hits that closed a song's choruses were written dry, as the piano and the guitar struck them, and the user asked for the pedal through them: the strings held the chord all along. The same song's last chord went silent under its own arpeggio, since the build lifts the pedal wherever a note rubs a semitone against one it is holding, though the bars were marked `hold`. So `arranging/arranging-rules.md`, "Pedal", holds the pedal through hits another instrument holds, and holds a last chord by its notes' written lengths. The arpeggio over it was written held to the end too, and the user asked for its short notes back, so only the chord is held. It rests on one song.
+The three hits that closed a song's choruses were written dry, as the piano and the guitar struck them, and the user asked for the pedal through them: the strings held the chord all along. The same song's last chord went silent under its own arpeggio, since the build lifts the pedal wherever a note rubs a semitone against one it is holding, though the bars were marked `hold`. So `arranging/arranging-rules.md`, "Pedal", holds the pedal through hits another instrument holds, and rings a last chord by the pedal alone: a `!` after a bar's pedal mode turns the build's lifts off. Written lengths were tried first, the arpeggio's too and then the chord's alone, and the user preferred the pedal: the notes keep their short bars in the video, and a hand can play them. It rests on one song.
 
 ### The bars into a section are read for a burst
 

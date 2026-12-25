@@ -236,6 +236,30 @@ def test_a_semitone_inside_a_held_bar_still_lifts_the_pedal(built):
     assert pedal(midi.tracks[0]) == [(30, 2880), (2910, 3840), (3870, 4800)]
 
 
+def test_a_ringing_bar_keeps_the_pedal_down_through_a_semitone(built):
+    midi = built(
+        "bar 1 | C | pedal=chord!",
+        "  M 0:C5:4 8:B4:4",
+        "  L 0:C3:16",
+        "bar 2 | C | pedal=hold!",
+        "  M 0:C5:4 8:B4:4",
+        "  L 0:C3:16",
+        "bar 3 | C | pedal=hold",
+        "  M 0:C5:4",
+        "  L 0:C3:4",
+        "bar 4 | C",
+        "  L 0:C3:4",
+    )
+    # Bar 1 still changes at its chord. Bar 3 has no !, so its C5 lifts against the B4 of bar 2.
+    for track in midi.tracks:
+        assert pedal(track) == [(30, 3840), (3870, 5760), (5790, 6720)]
+
+
+def test_a_ringing_bar_still_lifts_at_its_own_positions(built):
+    midi = built("bar 1 | C | pedal=0,x12!", "  M 0:C5:4 8:B4:4", "  L 0:C3:16")
+    assert pedal(midi.tracks[0]) == [(30, 1440)]
+
+
 def test_a_semitone_against_a_held_note_lifts_the_pedal_at_the_attack(built):
     midi = built("bar 1 | C", "  M 0:C5:4 8:B4:4 12:E5:4", "  L 0:C3:16", "bar 2 | C", "  L 0:C3:4")
     # The pedal still holds C5, released at 480, when B4 comes at 960; E5 rubs against nothing.
