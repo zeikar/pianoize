@@ -201,7 +201,7 @@ The melody stays on top, so a piano figure over a low sung melody was dropped no
 
 ### The pedal through held hits and a last chord
 
-The three hits that closed a song's choruses were written dry, as the piano and the guitar struck them, and the user asked for the pedal through them: the strings held the chord all along. The same song's last chord went silent under its own arpeggio, since the build lifts the pedal wherever a note rubs a semitone against one it is holding, though the bars were marked `hold`. So `arranging/arranging-rules.md`, "Pedal", holds the pedal through hits another instrument holds, and holds the rubbing notes of a last chord by their written lengths. It rests on one song.
+The three hits that closed a song's choruses were written dry, as the piano and the guitar struck them, and the user asked for the pedal through them: the strings held the chord all along. The same song's last chord went silent under its own arpeggio, since the build lifts the pedal wherever a note rubs a semitone against one it is holding, though the bars were marked `hold`. So `arranging/arranging-rules.md`, "Pedal", holds the pedal through hits another instrument holds, and holds a last chord by its notes' written lengths. The arpeggio over it was written held to the end too, and the user asked for its short notes back, so only the chord is held. It rests on one song.
 
 ### The bars into a section are read for a burst
 
