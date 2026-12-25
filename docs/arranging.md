@@ -471,7 +471,7 @@ The agent sessions that ran `arrange-cover` reported these, and they are not fix
 
 - An override replaces a whole bar; there is no override per hand line. So an override that changes only the accompaniment restates the melody, and a later change to the source bar no longer reaches it. A note sung in only one statement of a repeat likewise needs an override.
 - `regrid` reports its spans in the cover's old numbering, and nothing helps carry a score written before the regrid onto the new numbering.
-- `--melody` keeps the higher of two vocal notes sung together, so where the lead is the lower of a harmony pair, the higher note is listed as missing. Nor is there guidance for two vocal notes at one onset.
+- `--melody` keeps the higher of two vocal notes sung together, so where the lead is the lower of a harmony pair, the higher note is listed as missing, though the arranging rules put the lead on top.
 - Reading the `I` lines needs judgment the skill doesn't fully give: no single instrument carries a whole instrumental, transcribed lines jump octaves inside a phrase, and nothing says when to take a sustained line or the stabs above it.
 - A figure played slightly early prints its first note at the end of the previous bar.
 - The dump runs past the song's last bar while the cover's last chord rings, so where the score ends is a judgment call.

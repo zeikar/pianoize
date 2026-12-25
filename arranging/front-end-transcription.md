@@ -36,7 +36,7 @@ A piano cover already has a pianistic accompaniment; a band transcription has no
 
 ## The melody
 
-- **The melody is `V` alone**, kept to one voice as `check-arrangement --melody` keeps it: of notes sung together the highest, each ending where the next begins. Skip its strays as "Skip the strays" in `reading-the-dump.md` says.
+- **The melody is `V` alone**, kept to one voice as `check-arrangement --melody` keeps it: of notes sung together the highest, each ending where the next begins. Where `V` holds two voices sung together, the lead is not always the highest: "The backing vocal under the melody" in `arranging-rules.md` says which goes on `M`. Skip its strays as "Skip the strays" in `reading-the-dump.md` says.
 - **Choose its octave to fit the hands**, not off a cover. The melody stays the top right-hand note and above the left hand, so a vocal that sits in the accompaniment's register goes up an octave. Choose one octave per section and record it under "Melody" in `notes.md`.
 - **Without a melody** every `V` line is empty. The tune is the `I` line that carries it, chosen per section from the dump's instrument lines and recorded under "Melody" in `notes.md`, with its octave.
 - **Before step 3 of the workflow, where your prompt has a `Stems:` line, read `audio-check.md`:** it checks the melody and each section's tune against the recording, and says how to weigh what it lists.

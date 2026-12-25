@@ -211,6 +211,10 @@ On a sung song, a harmonised guitar lead written as transcribed was heard as not
 
 A hook's notes can be split among tracks. On one song a passing note was missing from an intro hook, since the arranger had followed only the tracks that lacked it, and the user heard the gap (2026-12-03). So `arranging/reading-the-dump.md` compares the hook with every other track in each repeat and has `read-stem` settle it. The same comparison's extra runs and doubled notes were rejected as too busy, so it adds only notes that complete the line, each with a repeat, another track or the stem for it, and nothing around it.
 
+### The lead stays on top of a higher backing vocal
+
+A backing vocal often sings above the lead in a chorus. On two songs the user, hearing that harmony laid over the tune, asked for it to go down under the lead. On a third they asked for the upper notes on top, a short phrase sung while the lead held a note or rested. So `arranging/arranging-rules.md` keeps the lead on `M` and the backing line under it, with that one exception, where the ear follows the voice that moves. The exception rests on one song.
+
 ### The audio check
 
 The arranger can't hear. It copies or repairs the transcription's errors, an octave slipped, a note held through a rest or a note left out, with nothing to tell it which. On a sung song a melody corrected from the recording was the one the user approved. Reading the audio beside the notes by eye costs far more than a short list, so `pianoize check-line` compares a line with a table of what the recording's stems sound over time and lists where the two disagree ([docs/arranging.md](arranging.md#checking-a-line-against-the-audio)).

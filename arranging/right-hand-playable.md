@@ -9,7 +9,7 @@ The dump runs without `--every-note`. The check runs without `--full`, and the a
 - **The melody is the top right-hand note.** One `M` note at a time, and nothing on `R` above it while it sounds. Write it in the octave your front end gives.
 - **Doubling the melody:** its octave goes under it on `R` (`M 0:E5:4` with `R 0:E4:4`). Never the melody's own pitch on `R` at its tick: that strikes one key twice.
 - **The right hand's inner voices** sit under the melody, chord tones within about an octave below it.
-- **One part at a time.** Where `R` takes the backing vocal's line ("The backing vocal under the melody" in `arranging-rules.md`), it replaces the octave doubling rather than joining it, in the lead's octave where it sits under the lead, an octave down where it sits above it.
+- **One part at a time.** Where `R` takes the backing vocal's line ("The backing vocal under the melody" in `arranging-rules.md`), it replaces the octave doubling rather than joining it, in the lead's octave where it sits under the lead, below the lead where it sits above it.
 
 ## How much it takes
 
