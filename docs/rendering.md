@@ -12,7 +12,7 @@ pianoize render-video ARRANGED.mid --cards CARDS.txt -o OUT.mp4 [--background PI
 
 ## Rendering a MIDI file
 
-`pianoize render MIDI -o OUT.wav [--soundfont SF2] [--gain G]` renders one MIDI file with FluidSynth and prints the peak amplitude. `--soundfont` defaults to `$PIANOIZE_SOUNDFONT`; without either, it is a usage error. `--gain` defaults to 0.5. It warns when the peak could clip; lower `--gain` then.
+`pianoize render MIDI -o OUT.wav [--soundfont SF2] [--gain G] [--no-drums]` renders one MIDI file with FluidSynth and prints the peak amplitude. `--soundfont` defaults to `$PIANOIZE_SOUNDFONT`; without either, it is a usage error. `--gain` defaults to 0.5. The piano plays every note, drums included; `--no-drums` leaves out the drum channel, for listening to a band's MIDI such as `source.mid`. It warns when the peak could clip; lower `--gain` then.
 
 The piano is heard in a small hall: `reverb.py` adds one fixed reverb to every render, the video's included, without changing its length. Its values are that file's constants, with no option for them.
 

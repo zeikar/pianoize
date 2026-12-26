@@ -6,7 +6,7 @@
 
 **Turn any song into a two-hand piano arrangement, played as falling notes.**
 
-pianoize is a plugin for [Claude Code](https://claude.com/claude-code) and [Codex](https://developers.openai.com/codex/) with a Python CLI. Give it a YouTube link or an audio file. It transcribes the song on your machine, and your agent writes a two-hand piano arrangement bar by bar. The CLI builds the score into MIDI, checks it, and renders it as audio and a Synthesia-style falling-notes video. The recording never leaves your computer, and by default every model it runs on your machine is MIT-licensed, so nothing you make carries a model's license terms.
+pianoize is a plugin for [Claude Code](https://claude.com/claude-code) and [Codex](https://developers.openai.com/codex/) with a Python CLI. Give it a YouTube link or an audio file, or a Nintendo DS game's ROM. It transcribes the song on your machine, or reads the game's own notes, and your agent writes a two-hand piano arrangement bar by bar. The CLI builds the score into MIDI, checks it, and renders it as audio and a Synthesia-style falling-notes video. The recording never leaves your computer, and by default every model it runs on your machine is MIT-licensed, so nothing you make carries a model's license terms.
 
 [**Open the viewer**](https://zeikar.dev/pianoize/) · [Watch on YouTube](https://www.youtube.com/@pianoizemusic) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Docs](#documentation)
 
@@ -26,6 +26,7 @@ pianoize is a plugin for [Claude Code](https://claude.com/claude-code) and [Code
 ## What it does
 
 - **From a link to a piano arrangement.** Paste a YouTube link, or give it a WAV, FLAC, OGG or MP3. pianoize transcribes the band and the sung melody with [tsumugi](https://github.com/anime-song/tsumugi), and the arrangement is written from that.
+- **Straight from a Nintendo DS game.** Many DS games store their music as notes, not recordings. Point pianoize at your own dump of a game and it lists the music inside, then reads the song you pick: the notes, timing and tempo the game itself plays, a track per instrument, with nothing transcribed. It moves a part to the octave its sampled instrument really sounds in, where that is clear, and leaves out the echo tracks, ready to arrange ([how](docs/preparing.md#extracting-from-a-nintendo-ds-game)).
 - **No model's license terms by default.** The only models the default path runs are MIT-licensed, code and checkpoints, so nothing in an arrangement comes from weights with non-commercial terms. Two options add such weights when you want them, both CC BY-NC 4.0: [SheetSage2-Refined](https://huggingface.co/anime-song/SheetSage2-Refined) for the beats and the sung melody, a little better on some songs and worse on others, and a piano cover from [tsumugi-piano-cover](https://github.com/anime-song/tsumugi-piano-cover) to arrange from. What is made with them is treated as non-commercial. The song keeps its own rights: sharing an arrangement of a song you don't own is up to its rights holders, or their fan-work guidelines.
 - **Arranged bar by bar.** An arranger agent reads the melody and the band's parts, or the cover when you ask for it, and writes a two-hand score that keeps the tune, the groove and the song's signature hits. You listen, name the bars to change in plain words, and approve.
 - **Checked to be playable.** The accompaniment is checked against the score's chords, and each hand against what an advanced pianist can play: the notes it holds, its span, its jumps and the hands never crossing. A full arrangement, for listening rather than playing, drops the limits on the hands; a sung song's default keeps them on the left hand alone. On request, every arranging skill writes an intermediate arrangement instead, both hands checked against tighter limits an intermediate pianist can play.
@@ -49,7 +50,7 @@ pianoize is a plugin for [Claude Code](https://claude.com/claude-code) and [Code
 
 ## Quick start
 
-Install the plugin in either client. Both use the same five skills.
+Install the plugin in either client. Both use the same six skills.
 
 ### Claude Code
 
@@ -86,7 +87,7 @@ To update, run `codex plugin marketplace upgrade pianoize` followed by `codex pl
 
 In either client, ask for each step in your own words.
 
-1. **Prepare the song.** `prepare this song: https://youtu.be/…` The [`prepare-song`](skills/prepare-song/SKILL.md) skill downloads the audio, installs tsumugi once (about 850 MB of weights, into `~/.cache`), transcribes the song and takes its melody. Out of the box it runs no weights with non-commercial terms; ask for SheetSage2-Refined's melody or for tsumugi-piano-cover's piano cover to add their non-commercial weights. On an Apple-silicon Mac the transcription takes about twice the song's length.
+1. **Prepare the song.** `prepare this song: https://youtu.be/…` The [`prepare-song`](skills/prepare-song/SKILL.md) skill downloads the audio, installs tsumugi once (about 850 MB of weights, into `~/.cache`), transcribes the song and takes its melody. Out of the box it runs no weights with non-commercial terms; ask for SheetSage2-Refined's melody or for tsumugi-piano-cover's piano cover to add their non-commercial weights. On an Apple-silicon Mac the transcription takes about twice the song's length. For a Nintendo DS game's music, `get the title theme from game.nds` has the [`extract-nds`](skills/extract-nds/SKILL.md) skill read the notes from your own dump of the game instead, with no transcription.
 2. **Arrange it.** `arrange this song for two hands` For a sung song the [`arrange-vocal`](skills/arrange-vocal/SKILL.md) skill writes from the band's transcription and the melody, a full right hand over a pianist's left hand; for an instrumental, such as game or film music, [`arrange-transcription`](skills/arrange-transcription/SKILL.md) writes from the band's transcription alone; [`arrange-cover`](skills/arrange-cover/SKILL.md) writes from the cover and the melody when you ask for it, preparing the cover first. Each one renders `arranged.wav` for you to listen to, then revises the bars you name until you approve.
 3. **Watch it.** Drop `arranged.json` and `arranged.wav` from the song's folder on [zeikar.dev/pianoize](https://zeikar.dev/pianoize/), and `sheet.json` for the sheet music, which a playable arrangement has. To change a passage, drag over it on the timeline, pick what to change, and paste the copied prompt into the session that arranged the song.
 4. **Render the video** if you want an MP4. The [`make-video`](skills/make-video/SKILL.md) skill renders the approved arrangement with the song's official art where available, makes a thumbnail and writes the upload's title, description and tags. It needs `npm ci` run in the installed plugin's `viewer/` directory, again after each update; `render-video`'s error names the path.
@@ -110,7 +111,7 @@ pianoize is developed on an Apple-silicon Mac. Windows support is experimental: 
 
 ## How it works
 
-**prepare** (transcription, melody, stem table; the cover if you ask for it) → **arrange** (the agent writes the score) → **build and check** (two-hand MIDI) → **play** (audio, the viewer, an MP4)
+**prepare** (transcription, melody, stem table; the cover if you ask for it), or **extract** (a DS game's own notes) → **arrange** (the agent writes the score) → **build and check** (two-hand MIDI) → **play** (audio, the viewer, an MP4)
 
 - **An agent writes the arrangement, code builds and checks it.** The arranger dumps the song bar by bar and writes a per-bar score for two hands into `work/`. pianoize turns the score into MIDI on the song's tempo grid, the melody a little louder than the rest, and checks that it is playable, unless it is a full arrangement written for listening, and that it fits the harmony ([decision](docs/decisions.md#an-agent-writes-the-arrangement)).
 - **The audio check.** The arranger can't hear, so `check-line` compares a transcribed line with the stem table and lists the notes the recording doesn't support and the stretches it sounds with no note; `read-stem` prints what a stem sounds in a bar the list can't cover. `compare-repeats` lists the sung notes one repeat of a phrase has and another lacks, and `check-piano` the band piano's notes a section it leads leaves out. tsumugi still transcribes everything: the list is evidence to weigh, never flagged ([decision](docs/decisions.md#the-audio-check)).
@@ -124,6 +125,7 @@ Every step runs, from a link to a video, and the first full-song arrangement and
 | step | commands |
 | --- | --- |
 | song preparation, with the [`prepare-song`](skills/prepare-song/SKILL.md) skill | `setup`, `prepare` |
+| a Nintendo DS game's song, with the [`extract-nds`](skills/extract-nds/SKILL.md) skill | `extract-nds` |
 | an arrangement an agent writes, with the arranging skills | `regrid`, `build-grid`, `dump-bars`, `compare-repeats`, `check-line`, `read-stem`, `build-arrangement`, `check-arrangement`, `check-piano` |
 | the audio, the falling-notes viewer and the video; the [`make-video`](skills/make-video/SKILL.md) skill renders the video and writes its upload | `render`, `export-arrangement`, `export-sheet`, `preview-video`, `render-video` |
 
@@ -134,7 +136,7 @@ Every step runs, from a link to a video, and the first full-song arrangement and
 pianoize keeps to these, and so must every change to it. The reasons are in [docs/decisions.md](docs/decisions.md).
 
 - Audio never leaves the machine.
-- Recordings, and anything made from them (MIDI, arrangement JSON, video), are never committed. Neither are chord charts copied from websites. All of it stays in the gitignored `work/`. The one exception is the clip at the top of this page, `viewer/images/tower-of-flower.webp`.
+- Recordings and game ROMs, and anything made from them (MIDI, arrangement JSON, video), are never committed. Neither are chord charts copied from websites. All of it stays in the gitignored `work/`. The one exception is the clip at the top of this page, `viewer/images/tower-of-flower.webp`.
 - Model weights with non-commercial terms are never committed, and never installed or run by default: `pianoize setup --sheetsage` or `--cover` installs them once into the user's cache (`~/.cache/pianoize`, with Hugging Face weights in `~/.cache/huggingface`), with their terms shown.
 - Videos carry only the piano pianoize renders: never the original audio, nor vocals separated from it.
 
@@ -142,7 +144,7 @@ pianoize keeps to these, and so must every change to it. The reasons are in [doc
 
 | page | what is in it |
 | --- | --- |
-| [docs/preparing.md](docs/preparing.md) | `pianoize setup` and `prepare`: what they install, where, and what they write |
+| [docs/preparing.md](docs/preparing.md) | `pianoize setup` and `prepare`: what they install, where, and what they write; and `extract-nds`, for a Nintendo DS game's music |
 | [docs/arranging.md](docs/arranging.md) | the score format, the arranging commands and what the check covers |
 | [docs/rendering.md](docs/rendering.md) | rendering a MIDI file, the arrangement JSON, the cards file, the sheet music, the viewer and the video commands |
 | [docs/decisions.md](docs/decisions.md) | every design decision in force, with its reason, and the license records |
@@ -151,7 +153,7 @@ pianoize keeps to these, and so must every change to it. The reasons are in [doc
 
 Requires [uv](https://docs.astral.sh/uv/). The viewer also needs [Node.js](https://nodejs.org/); `render-video` needs Node, the installed Google Chrome, ffmpeg and FluidSynth.
 
-Codex started in a checkout finds the five skills through `.agents/skills`, a link to `skills/`, with nothing to install. With the plugin installed too, it lists each skill twice there. To test the installed plugin itself, run `codex plugin marketplace add .` in a clean checkout, then `codex plugin add pianoize@pianoize`. Codex can copy ignored files into its plugin cache, so use a checkout without recordings in `work/`.
+Codex started in a checkout finds the six skills through `.agents/skills`, a link to `skills/`, with nothing to install. With the plugin installed too, it lists each skill twice there. To test the installed plugin itself, run `codex plugin marketplace add .` in a clean checkout, then `codex plugin add pianoize@pianoize`. Codex can copy ignored files into its plugin cache, so use a checkout without recordings in `work/`.
 
 ```sh
 uv sync --extra dev
@@ -177,7 +179,7 @@ uv run pianoize render-video arranged.mid --cards cards.txt -o video.mp4
 - `src/pianoize/`: the arrangement engine, in Python
 - `viewer/`: the falling-notes page, `index.html` with its stylesheets in `css/` and its ES modules in `js/`; the capture script and the script that draws its link preview in `tools/`; the README's pictures in `images/`; plain HTML, CSS and ES modules, with playwright-core installed by `npm ci` in `viewer/`; the page is also on [GitHub Pages](https://zeikar.dev/pianoize/), where it plays an arrangement JSON with its audio, both read in the browser ([docs/rendering.md](docs/rendering.md#on-github-pages))
 - `docs/`: the pages listed under [Documentation](#documentation)
-- `skills/`: the five skills shared by Claude Code and Codex. [`prepare-song`](skills/prepare-song/SKILL.md) makes a song's inputs, [`arrange-vocal`](skills/arrange-vocal/SKILL.md) drives the arranging commands from the transcription and the melody, the default for a sung song, [`arrange-transcription`](skills/arrange-transcription/SKILL.md) the same from the transcription alone, the default for an instrumental, [`arrange-cover`](skills/arrange-cover/SKILL.md) the same from the cover, and [`make-video`](skills/make-video/SKILL.md) renders the video and writes its upload
+- `skills/`: the six skills shared by Claude Code and Codex. [`prepare-song`](skills/prepare-song/SKILL.md) makes a song's inputs, [`extract-nds`](skills/extract-nds/SKILL.md) reads them from a Nintendo DS game instead, [`arrange-vocal`](skills/arrange-vocal/SKILL.md) drives the arranging commands from the transcription and the melody, the default for a sung song, [`arrange-transcription`](skills/arrange-transcription/SKILL.md) the same from the transcription alone, the default for an instrumental, [`arrange-cover`](skills/arrange-cover/SKILL.md) the same from the cover, and [`make-video`](skills/make-video/SKILL.md) renders the video and writes its upload
 - `arranging/`: the rule files the arranging skills share: reading the dump, the common rules, a file per right and left hand, a front end per input, the audio check, exceptions for improvised solos and sections the piano leads, the arranger's workflow and the main session's steps
 - `agents/`: the [arranger](agents/arranger.md) definition. Claude Code registers it as a named subagent. Codex gives the same instructions to a fresh subagent.
 - `.claude-plugin/`: the Claude Code plugin and marketplace manifests

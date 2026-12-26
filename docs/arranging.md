@@ -1,6 +1,6 @@
 # Arranging
 
-How pianoize turns an arrangement an agent writes into a two-hand MIDI. An agent, the arranging skills' arranger subagent, reads a tsumugi-piano-cover MIDI, tsumugi's melody (an instrumental has none) and, where there is one, tsumugi's transcription of the whole band, and writes a per-bar score for two hands into `work/`. On the transcription paths, the grid [`build-grid`](#building-the-grid-from-a-transcription) makes from that transcription stands in for the cover. pianoize builds the score into MIDI on the cover's tempo grid, the melody a little louder than the rest, and checks that it is playable, unless it is a full arrangement written for listening, and fits its own chords. The CLI never calls an LLM: the same score and cover give byte-identical MIDI. The reasons are in [docs/decisions.md](decisions.md#an-agent-writes-the-arrangement).
+How pianoize turns an arrangement an agent writes into a two-hand MIDI. An agent, the arranging skills' arranger subagent, reads a tsumugi-piano-cover MIDI, tsumugi's melody (an instrumental has none) and, where there is one, tsumugi's transcription of the whole band, and writes a per-bar score for two hands into `work/`. A Nintendo DS game's song can come from [`extract-nds`](preparing.md#extracting-from-a-nintendo-ds-game) in the transcription's place. On the transcription paths, the grid [`build-grid`](#building-the-grid-from-a-transcription) makes from that transcription stands in for the cover. pianoize builds the score into MIDI on the cover's tempo grid, the melody a little louder than the rest, and checks that it is playable, unless it is a full arrangement written for listening, and fits its own chords. The CLI never calls an LLM: the same score and cover give byte-identical MIDI. The reasons are in [docs/decisions.md](decisions.md#an-agent-writes-the-arrangement).
 
 ## Workflow
 
@@ -409,7 +409,7 @@ A cover whose [meter](#meter) changes, or a type 2 cover, melody or source, prin
 
   The same source gives byte-identical output, and the write is atomic, as `build-arrangement` does.
 - **Errors.** An `-o` that is the source, under any spelling the disk takes for it, is refused with `would overwrite an input` and exits 2. A type 2 source, one with no tempo map or a `--track` name no track has prints `error: …` and exits 1, writing nothing. The name error lists the tracks the source names.
-- **Then** [regrid](#regridding) the grid and use the copy as `COVER.mid` for every command. The `C` lines of the dump then show the band's piano and bass, not a cover's notes.
+- **Then** [regrid](#regridding) the grid and use the copy as `COVER.mid` for every command; a grid from a game's extract, whose tempo map is the song's own, is used as it is. The `C` lines of the dump then show the band's piano and bass, not a cover's notes.
 
 ## Running the skills
 
@@ -458,7 +458,7 @@ The two clean-room skills' prompts also give the arranger a `Stems:` line, the [
 
 ### The plugin
 
-[Install pianoize in Claude Code or Codex](../README.md#quick-start). Both marketplaces point at the repository root, so both clients install all five skills in `skills/`, the shared rules in `arranging/`, the arranger definition, the docs, the Python CLI and the viewer together. The other two skills are [prepare-song](preparing.md#running-the-skill), which makes the arranging inputs, and [make-video](rendering.md#running-the-skill), which renders an approved arrangement and writes the upload text.
+[Install pianoize in Claude Code or Codex](../README.md#quick-start). Both marketplaces point at the repository root, so both clients install all six skills in `skills/`, the shared rules in `arranging/`, the arranger definition, the docs, the Python CLI and the viewer together. The other three skills are [prepare-song](preparing.md#running-the-skill), which makes the arranging inputs from a recording, [extract-nds](preparing.md#extracting-from-a-nintendo-ds-game), which reads them from a Nintendo DS game, and [make-video](rendering.md#running-the-skill), which renders an approved arrangement and writes the upload text.
 
 | client | plugin | marketplace | how a skill locates the installed root |
 | --- | --- | --- | --- |

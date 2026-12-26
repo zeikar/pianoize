@@ -95,11 +95,19 @@ def render(
         typer.Option(help="The SoundFont; defaults to $PIANOIZE_SOUNDFONT."),
     ] = None,
     gain: Annotated[float, typer.Option(help="FluidSynth's master gain.")] = 0.5,
+    no_drums: Annotated[
+        bool,
+        typer.Option(
+            "--no-drums", help="Leave out the drum channel, which the piano plays as notes."
+        ),
+    ] = False,
 ) -> None:
     """Render a MIDI file to a WAV with FluidSynth."""
     soundfont = _soundfont_path(soundfont)
     _refuse_input(out, [midi, soundfont], "--out")
     source = _read_midi(midi)
+    if no_drums:
+        source = render_module.without_drums(source)
     try:
         peak = render_module.render(source, out, soundfont, gain=gain)
     except (render_module.RenderError, OSError) as exc:
@@ -108,4 +116,4 @@ def render(
 
 
 # Imported last: each module registers its commands on `app` and uses the helpers above.
-from . import arrange_cli, prepare_cli, video_cli  # noqa: E402, F401
+from . import arrange_cli, nds_cli, prepare_cli, video_cli  # noqa: E402, F401

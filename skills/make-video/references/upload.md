@@ -20,7 +20,7 @@ In the card, the title, the description and the hashtags, in every language, a p
 - **The credits**, a line each, as the rules in SKILL.md set out:
   - the music: the song, its composer where it is sourced, and the work with its rights holder (`© <holder>`);
   - the background picture, where there is one: "Background: <what it is>", its illustrator where sourced, and `© <holder>` where the holder is sourced;
-  - the arrangement's sources, as the rules in SKILL.md set out: "Transcription: tsumugi (MIT)", or "Transcription: tsumugi (MIT), with SheetSage2-Refined (CC BY-NC 4.0)" for a transcription made with it; and for an arrangement from the cover, "Arrangement based on tsumugi-piano-cover (CC BY-NC 4.0)" too;
+  - the arrangement's sources, as the rules in SKILL.md set out: "Transcription: tsumugi (MIT)", or "Transcription: tsumugi (MIT), with SheetSage2-Refined (CC BY-NC 4.0)" for a transcription made with it, or no such line for a song read from a game; and for an arrangement from the cover, "Arrangement based on tsumugi-piano-cover (CC BY-NC 4.0)" too;
   - "Arranged with pianoize: github.com/zeikar/pianoize", without `https://`: YouTube refuses a link in the description of a channel it hasn't cleared for links;
   - the SoundFont's credit line.
 - **The hashtags,** after a blank line: three or four. YouTube shows the first three above the title, so the work comes first, then `#Piano` and `#PianoArrangement`.

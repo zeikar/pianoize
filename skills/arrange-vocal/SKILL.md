@@ -13,7 +13,7 @@ It is the default for a sung song because, beside the cover's arrangement, whose
 
 ## Rules
 
-- **Clean room.** The only inputs are tsumugi's transcription, tsumugi's melody MIDI and the stem table `prepare` measures from the recording. Never give the arranger tsumugi-piano-cover's cover MIDI or anything made from it, an `arrange-cover` run's files included. If the user offers one, decline it and say why: it would bring the cover's notes, and its terms, into an arrangement that must have neither.
+- **Clean room.** The only inputs are the band's `source.mid`, tsumugi's transcription or the notes `extract-nds` read from a game, tsumugi's melody MIDI and the stem table `prepare` measures from the recording. Never give the arranger tsumugi-piano-cover's cover MIDI or anything made from it, an `arrange-cover` run's files included. If the user offers one, decline it and say why: it would bring the cover's notes, and its terms, into an arrangement that must have neither.
 
 ## Inputs
 

@@ -18,6 +18,20 @@ class RenderError(Exception):
     pass
 
 
+def without_drums(midi: mido.MidiFile) -> mido.MidiFile:
+    """A copy with no note on the drum channel, which a piano would play as pitches."""
+    out = mido.MidiFile(type=midi.type, ticks_per_beat=midi.ticks_per_beat)
+    for track in midi.tracks:
+        kept, waited = mido.MidiTrack(), 0
+        for message in track:
+            waited += message.time
+            if getattr(message, "channel", None) != DRUM_CHANNEL:
+                kept.append(message.copy(time=waited))
+                waited = 0
+        out.tracks.append(kept)
+    return out
+
+
 def normalize(midi: mido.MidiFile) -> mido.MidiFile:
     """Make a one-preset SoundFont play every note as its piano.
 

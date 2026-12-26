@@ -50,6 +50,16 @@ def test_normalize_keeps_overlapping_same_pitch_notes_on_two_channels():
     assert {m.channel for m in _messages(out, "note_on")} == {0, 1}
 
 
+def test_without_drums_leaves_the_other_notes_where_they_were():
+    mid = _two_channel_midi()
+    before = render.normalize(mid).length
+    mid.tracks[0].insert(0, mido.Message("note_on", channel=9, note=36, velocity=80, time=0))
+    mid.tracks[0].insert(1, mido.Message("note_off", channel=9, note=36, time=240))
+    out = render.without_drums(mid)
+    assert {m.channel for m in _messages(out, "note_on")} == {0, 1}
+    assert out.length == mid.length > before
+
+
 def test_normalize_moves_the_drum_channel_to_a_free_one_with_program_zero():
     mid = _two_channel_midi()
     mid.tracks[0].insert(1, mido.Message("program_change", channel=9, program=40, time=0))

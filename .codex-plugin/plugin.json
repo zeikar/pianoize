@@ -1,6 +1,6 @@
 {
   "name": "pianoize",
-  "version": "0.26.1",
+  "version": "0.27.0",
   "description": "Transcribe a song locally, arrange it for two hands, check the score and render MIDI, audio, sheet music and a falling-notes video.",
   "author": {
     "name": "zeikar",
@@ -13,7 +13,7 @@
   "interface": {
     "displayName": "pianoize",
     "shortDescription": "Arrange songs for piano",
-    "longDescription": "Start with a YouTube link or an audio file. pianoize transcribes the song on your machine. Codex writes a two-hand piano score, then revises the bars you name after listening. The local CLI checks the score and renders the approved arrangement as a falling-notes video.",
+    "longDescription": "Start with a YouTube link or an audio file. pianoize transcribes the song on your machine, or reads a Nintendo DS game's music from its ROM. Codex writes a two-hand piano score, then revises the bars you name after listening. The local CLI checks the score and renders the approved arrangement as a falling-notes video.",
     "developerName": "zeikar",
     "category": "Creativity",
     "capabilities": ["Transcribe songs", "Arrange for piano", "Render videos"],

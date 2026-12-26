@@ -16,6 +16,7 @@ SKILLS = {
     "arrange-transcription": ROOT / "docs" / "arranging.md",
     "arrange-vocal": ROOT / "docs" / "arranging.md",
     "prepare-song": ROOT / "docs" / "preparing.md",
+    "extract-nds": ROOT / "docs" / "preparing.md",
     "make-video": ROOT / "docs" / "rendering.md",
 }
 ARRANGING = SKILLS["arrange-cover"]

@@ -6,7 +6,7 @@ Project-specific instructions for pianoize. The global ~/.claude/CLAUDE.md still
 
 - [README.md](README.md): what pianoize is and the quick start, direction, the rules, layout, dev commands
 - [docs/decisions.md](docs/decisions.md): the design decisions in force, the reason for each, and the license records
-- [docs/preparing.md](docs/preparing.md): `pianoize setup` and `prepare`, and what they install and write
+- [docs/preparing.md](docs/preparing.md): `pianoize setup` and `prepare`, and what they install and write, and `extract-nds`
 - [docs/arranging.md](docs/arranging.md): the score format, the arranging commands and the check's limits
 - [docs/rendering.md](docs/rendering.md): rendering a MIDI file, the arrangement JSON, the viewer and the video commands
 - CLAUDE.md (this file): rules to follow while working

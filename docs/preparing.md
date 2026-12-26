@@ -1,6 +1,6 @@
 # Preparing a song
 
-How pianoize makes a song's arranging inputs from its recording. `pianoize setup` installs tsumugi once, pinned, outside the repository. `pianoize prepare` decodes the recording, transcribes it with tsumugi, fits a steady tempo grid to the transcription, takes its melody, measures the recording's separated stems into a table and, with `--cover`, generates its piano cover: `transcription.mid`, `source.mid`, `melody.mid`, `stems.npz` and `cover.mid`. [docs/arranging.md](arranging.md) starts from `source.mid`, `melody.mid` and, on the cover's path, `cover.mid`, and its `check-line` reads the table.
+How pianoize makes a song's arranging inputs from its recording. `pianoize setup` installs tsumugi once, pinned, outside the repository. `pianoize prepare` decodes the recording, transcribes it with tsumugi, fits a steady tempo grid to the transcription, takes its melody, measures the recording's separated stems into a table and, with `--cover`, generates its piano cover: `transcription.mid`, `source.mid`, `melody.mid`, `stems.npz` and `cover.mid`. [docs/arranging.md](arranging.md) starts from `source.mid`, `melody.mid` and, on the cover's path, `cover.mid`, and its `check-line` reads the table. A Nintendo DS game's song needs none of this: `pianoize extract-nds` [reads its notes from the game](#extracting-from-a-nintendo-ds-game).
 
 By default both commands run only MIT models: tsumugi's code and checkpoints, and no weights with non-commercial terms. Two options, the same on both, add weights under CC BY-NC 4.0, whose output is treated as non-commercial ([Licenses](decisions.md#licenses)):
 
@@ -269,6 +269,37 @@ A failed step keeps every output made before it, and its log; a failed stem step
 ### Determinism
 
 tsumugi's transcription is one draw, not a result a second run repeats ([decision](decisions.md#preparing-a-song)), so `transcription.mid` is kept and reused rather than made again. The grid is deterministic: the same `transcription.mid` gives a byte-identical `source.mid`. The stem table is one draw like the transcription: the separation and the pitch tracker run on whatever device is there, so `stems.npz` is kept and reused rather than made again, and this page claims no byte-identical rerun. The cover is generated with seed 0. On the development Mac the same `source.mid` gave a byte-identical `cover.mid` on the CPU; this page claims no more for other machines.
+
+## Extracting from a Nintendo DS game
+
+```
+pianoize extract-nds ROM
+pianoize extract-nds ROM --song NAME -o DIR [--meter 4/4] [--pickup BEATS]
+```
+
+`pianoize extract-nds` reads a song's notes from a DS game's own data into `DIR/source.mid`, in place of `prepare` ([why](decisions.md#a-nintendo-ds-games-song-is-read-not-transcribed)). It needs no setup, model or network. `ROM` is a `.nds` file; its music must be sequences (SSEQ) in an SDAT sound archive, the format of Nintendo's own development kit, which many games use and some don't.
+
+**Without `--song`** it lists every sequence, sound effects included: its name, its length with the loop played once, its first tempo, its tracks with notes, its notes, and whether it loops or ends. A game built without names lists `seq0012`, the sequence's number. A sequence it can't read says why on its line.
+
+**With `--song`** it writes a type 1 MIDI at 480 ticks a beat:
+
+- **`tempo`:** the sequence's tempo changes and the meter. The data holds neither a meter nor bar lines: `--meter` gives the meter, 4/4 by default, and `--pickup` the quarter notes before the first downbeat, for a song that starts inside a bar. A pickup puts a rest before the song, so that its first downbeat falls on a bar line.
+- **A track per voice, `t03-p018`:** what track 3 plays on program 18. A track that changes program becomes several. A note's velocity takes in its track's volume and expression.
+- **`drums`:** every drum set's hits, on channel 10, by the game's own keys. The dump names them by General MIDI's, which a game may not follow.
+
+It then prints the length in bars, the tempos, the loop, and a line per voice:
+
+- **`loop: 24 bars, from 2.5 bars in to 26.5; played once`:** the file runs through the longest loop once and stops; shorter loops go round until then. A length that is no whole number of bars suggests another meter. Where the loop starts doesn't: it is often inside a bar.
+- **`weight by beat: 1 40%, 2 15%, 3 30%, 4 15%`:** how much starts on each beat, by length, the bass and the crashes counting more. The downbeat is usually the heaviest; another beat well ahead of it suggests a pickup.
+- **`sounds -1 octaves`:** the voice, or some of its notes, was moved to the octave its sample sounds in.
+- **`left out: t07-p012, an echo of t02-p012 0.25 beats late`:** a voice with at least 8 notes on 3 keys, 9 in 10 of them another voice's at one delay of up to an eighth note, no louder, and not mostly in unison with it.
+- **`left out: 12 notes on keys their instrument has no sound for`:** the game plays nothing there either.
+
+Each of the game's tracks has a MIDI channel of its own. What it doesn't read: pitch bends, slides, vibrato and envelopes; a sequence that plays by random numbers or the game's state, which it refuses; and music a game streams as recorded audio (STRM). A sample with no clear pitch, or one that isn't whole octaves off, stays at the written key.
+
+It never overwrites: a `DIR` with a `source.mid` is an error. The same ROM and options give a byte-identical file. There is no `song.wav`, `melody.mid` or `stems.npz`, so the arranging runs without a melody track and without the audio check.
+
+The `extract-nds` skill, in `skills/extract-nds/`, finds the sequence the user means, checks the meter, and offers the result to `arrange-transcription`.
 
 ## Running the skill
 
