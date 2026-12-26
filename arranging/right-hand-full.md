@@ -10,7 +10,7 @@ It is dumped with `--every-note` and checked with `--full`. It needs a source: d
 - **Leave out what muddies the parts together.** On a piano every part sounds in one timbre, and what the band's instruments kept apart blurs:
   - **One key once.** Where two parts double each other in the same register, keep one.
   - **No seconds.** Leave out a note a second from another part's note in the same octave while both sound, such as a held chord tone beside an arpeggio's step.
-  - **Nothing above the tune.** Every other part sits under `M`: one above it goes down an octave, or stays out.
+  - **Nothing above the tune.** Every other part sits under `M`: one above it goes down an octave, or stays out, but for the notes marked `^` ("The melody is on `M`" below).
   - **A held pad that doubles another part's chords stays out,** in any register: brass or strings holding the chord tones the guitar or the piano already plays. Its top voice is no line on its own, and held on `R` it sounds like a stray long note. Keep a pad where it moves as a line of its own, or where no other part plays the chord.
   - **Any other part that fills another's register** goes up an octave, or stays out.
 - **One figure per layer, per section.** The transcription's note lengths and voicings vary from bar to bar where the band's don't. So for each section, settle each layer's figure:
@@ -22,7 +22,7 @@ It is dumped with `--every-note` and checked with `--full`. It needs a source: d
 ## The right hand
 
 - **The right hand takes the tune on `M` and, on `R`, the parts above about middle C:** the backing vocal among them, in the lead's octave where it sits under the lead, below the lead where it sits above it ("The backing vocal under the melody" in `arranging-rules.md`), and the band piano's mid-register line, the counterlines and the fills.
-- **The melody is on `M`, on top of everything:** one note at a time, above every note of either hand but a piano-led figure marked `^` ("The tune stays on `M`, on top" in `piano-led-sections.md`), in the octave your front end gives. Its octave doubling goes under it on `R` (`M 0:E5:4` with `R 0:E4:4`); never the melody's own pitch on `R` at its tick, which strikes one key twice.
+- **The melody is on `M`, on top of everything:** one note at a time, above every note of either hand but those marked `^`, a piano-led figure ("The tune stays on `M`, on top" in `piano-led-sections.md`) or the chords over a low riff ("Where no one sings" in `arranging-rules.md`), in the octave your front end gives. Its octave doubling goes under it on `R` (`M 0:E5:4` with `R 0:E4:4`); never the melody's own pitch on `R` at its tick, which strikes one key twice.
 - **The right hand's inner voices** sit under the melody, chord tones within about an octave below it.
 
 ## What still holds
