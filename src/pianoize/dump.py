@@ -124,13 +124,15 @@ def lines(
     every_bar: bool = False,
     drums: bool = False,
     every_note: bool = False,
+    velocity: bool = False,
 ) -> list[str]:
     """Per bar, `=== bar N  m:ss.ss` and the markers starting in it, a `C` line of the cover's
     attacks and a `V` line of the melody, positions and durations in sixteenths. With `source`,
     tsumugi's transcription, a bar whose `V` line is empty, or with `every_bar` any bar, gets an
     `I` line per named track of the source that strikes a note in it, drums left out, in the
     source's order: the track's name and its top line, the highest note of each attack, or with
-    `every_note` each attack's every note, by pitch, comma-separated. With `drums` too, a `D`
+    `every_note` each attack's every note, by pitch, comma-separated; with `velocity` each note's
+    velocity follows its duration, as on the `C` line. With `drums` too, a `D`
     line follows every `V` line: the source's drum hits, kick, snare, hihat, cymbal then other,
     each group a name and its positions in sixteenths, groups two spaces apart, `D ` for a bar
     without hits. The melody, the markers and the source are placed by their
@@ -174,7 +176,7 @@ def lines(
         name = " ".join(track.name.split())  # as a marker's text, so a name reads as one field
         if not name:
             continue
-        # bar -> sixths of a sixteenth into it -> (pitch, duration) of each note struck there
+        # as `struck`, for this track
         attacks: defaultdict[int, defaultdict[int, list]] = defaultdict(lambda: defaultdict(list))
         # tick_in on the one map: tick_at would rebuild it for each of a band's many notes.
         line_notes = [
@@ -182,20 +184,21 @@ def lines(
                 note.pitch,
                 notes.tick_in(segments, meter.ticks_per_beat, note.onset),
                 notes.tick_in(segments, meter.ticks_per_beat, note.offset),
+                note.velocity,
             )
             for note in notes.read(source, [index])
         ]
-        onsets = _sixths(meter, [on_tick for _, on_tick, _ in line_notes])
+        onsets = _sixths(meter, [on_tick for _, on_tick, _, _ in line_notes])
         line_at = set(onsets)
-        for (pitch, _, off_tick), on in zip(line_notes, onsets, strict=True):
+        for (pitch, _, off_tick, struck_with), on in zip(line_notes, onsets, strict=True):
             length = _length(meter, on, off_tick, line_at)
-            attacks[on // per_bar + 1][on % per_bar].append((pitch, length))
+            attacks[on // per_bar + 1][on % per_bar].append((pitch, length, struck_with))
         for bar, chords in attacks.items():
             line = [
                 f"{_number(at)}:"
                 + ",".join(
-                    f"{pitch_name(p)}({_number(d)})"
-                    for p, d in (sorted(chord) if every_note else [max(chord)])
+                    f"{pitch_name(p)}({_number(d)}{f',{v}' if velocity else ''})"
+                    for p, d, v in (sorted(chord) if every_note else [max(chord)])
                 )
                 for at, chord in sorted(chords.items())
             ]

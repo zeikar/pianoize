@@ -1,6 +1,6 @@
 ---
 name: extract-nds
-description: Use when the user wants a song's arranging input read straight from a Nintendo DS game's ROM, a `.nds` file, instead of transcribed from a recording, for example "extract the MIDI from this DS ROM", "get the champion battle theme from pokemon.nds", "list the music in this .nds file". Has the local pianoize CLI list the game's sequences, extracts the one the user means into `source.mid`, with a track per instrument at the pitch it sounds, and offers it to arrange-transcription. Not for a YouTube link or an audio file (that is prepare-song), other consoles' games, or the arranging.
+description: Use when the user wants a song's arranging input read straight from a Nintendo DS game's ROM, a `.nds` file, instead of transcribed from a recording, for example "extract the MIDI from this DS ROM", "get the champion battle theme from pokemon.nds", "list the music in this .nds file". Has the local pianoize CLI list the game's sequences, extracts the one the user means into `source.mid`, with a track per instrument at the pitch it sounds, and offers it to arrange-nds. Not for a YouTube link or an audio file (that is prepare-song), other consoles' games, or the arranging.
 ---
 
 # Extract a song from a Nintendo DS game
@@ -39,7 +39,7 @@ Single-quote every path in a command, writing a `'` inside it as `'\''`.
    - `loop:` gives the loop's length, which is usually a whole number of bars in the right meter. Where it isn't, try `--meter 3/4` or `--meter 6/8`. Where the loop starts says nothing: it is often inside a bar. A song in three can still pass in 4/4, so where you know its meter, give it.
    - `weight by beat:` is usually heaviest on beat 1. Where another beat clearly is, the song may start inside a bar: `--pickup 2` puts the first downbeat two quarter notes in. Off by a beat or two, every bar line in the arrangement is wrong, so check a guess in the notes: extract with it and see in the first bars of `pianoize dump-bars '<song>/source.mid' --source '<song>/source.mid' --every-bar --drums` whether the bass and the chords change on position 0.
 
-   To change either, delete the `source.mid` you just made and extract again.
+   To change either, delete the `source.mid` you just made and extract again. Then write the command you settled on and all it printed to `<song>/extract.txt`: the arranging needs the loop, which `source.mid` doesn't hold.
 4. **Let the user hear it,** where FluidSynth and a SoundFont are set up: `pianoize render '<song>/source.mid' --no-drums -o '<song>/preview.wav'` plays every melodic track on the piano. It is for checking that this is the song, and its octaves, not an arrangement.
 5. **Report** the length, bars, meter, pickup, tempos and loop, the instruments that carry the most notes, any whose octave was moved, the echoes left out, and the files.
-6. **Hand off, without starting the arrangement,** to **`../arrange-transcription/SKILL.md`**, with `<song>/source.mid` as its `<source>`, no `<melody>` and no `<stems>`. Arranging starts when the user asks for it. Where the song loops in the game, tell them it has no ending of its own: the arranger plays it through once and writes a short one.
+6. **Hand off, without starting the arrangement,** to **`../arrange-nds/SKILL.md`**, with `<song>/source.mid` as its `<source>` and the `loop:` line in `<song>/extract.txt`. Arranging starts when the user asks for it. Where the song loops in the game, tell them it has no ending of its own: the arranger writes a short one, and can play a short loop twice.

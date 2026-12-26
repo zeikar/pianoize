@@ -464,6 +464,23 @@ def test_cli_refuses_every_note_without_a_source(dumped):
     assert "--source" in result.output
 
 
+def test_cli_prints_the_instrument_notes_velocities_on_request(dumped, tick_midi, tmp_path):
+    source = tmp_path / "source.mid"
+    brass = [(3840, 4080, 72, 40), (3840, 4080, 76, 90)]
+    source_midi(tick_midi, named(tick_midi, "brass", brass)).save(source)
+    options = [*dumped, "--source", str(source), "--velocity", "--bars", "3-3"]
+    assert _dump_cli(*options).stdout.splitlines()[-1] == "I brass  0:E5(2,90)"
+    every = _dump_cli(*options, "--every-note")
+    assert every.stdout.splitlines()[-1] == "I brass  0:C5(2,40),E5(2,90)"
+
+
+def test_cli_refuses_velocity_without_a_source(dumped):
+    result = _dump_cli(*dumped, "--velocity")
+    assert result.exit_code == 2
+    assert "--velocity" in result.output
+    assert "--source" in result.output
+
+
 def test_cli_prints_the_drum_lines_on_request(dumped, tick_midi, tmp_path):
     source = tmp_path / "source.mid"
     source_midi(tick_midi, kit(tick_midi, [(1920, 36)])).save(source)

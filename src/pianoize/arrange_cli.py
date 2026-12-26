@@ -261,6 +261,14 @@ def dump_bars(
             "top line.",
         ),
     ] = False,
+    velocity: Annotated[
+        bool,
+        typer.Option(
+            "--velocity",
+            help="With --source, print each instrument note's velocity after its duration, for a "
+            "source whose velocities are the song's own, as extract-nds writes.",
+        ),
+    ] = False,
     drums: Annotated[
         bool,
         typer.Option(
@@ -284,12 +292,16 @@ def dump_bars(
         raise typer.BadParameter(
             "needs --source, whose instrument lines it prints", param_hint="--every-note"
         )
+    if velocity and source_path is None:
+        raise typer.BadParameter(
+            "needs --source, whose instrument lines it prints", param_hint="--velocity"
+        )
     selected = _parse_bars(bar_range)
     midi = _read_midi(cover)
     melody = None if melody_path is None else _read_timed(melody_path)
     source = None if source_path is None else _read_timed(source_path)
     try:
-        found = dump.lines(midi, melody, selected, source, every_bar, drums, every_note)
+        found = dump.lines(midi, melody, selected, source, every_bar, drums, every_note, velocity)
     except (bars.MeterError, evidence.EvidenceError) as exc:
         raise _fail(f"{cover}: {exc}") from exc
     for line in found:

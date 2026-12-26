@@ -292,14 +292,14 @@ It then prints the length in bars, the tempos, the loop, and a line per voice:
 - **`loop: 24 bars, from 2.5 bars in to 26.5; played once`:** the file runs through the longest loop once and stops; shorter loops go round until then. A length that is no whole number of bars suggests another meter. Where the loop starts doesn't: it is often inside a bar.
 - **`weight by beat: 1 40%, 2 15%, 3 30%, 4 15%`:** how much starts on each beat, by length, the bass and the crashes counting more. The downbeat is usually the heaviest; another beat well ahead of it suggests a pickup.
 - **`sounds -1 octaves`:** the voice was moved to the octave its instrument's samples sound in.
-- **`left out: t07-p012, an echo of t02-p012 0.25 beats late`:** a voice with at least 8 notes on 3 keys, 9 in 10 of them another voice's at one delay of up to an eighth note, no louder, and not mostly in unison with it.
+- **`left out: t07-p012, an echo of t02-p012 0.25 beats late`:** a voice with at least 8 notes on 3 keys, 9 in 10 of them another voice's at one delay of up to an eighth note, no louder, and not mostly in unison with it. Where it copies a track that changes instrument, the line names the track, `an echo of t00`.
 - **`left out: 12 notes on keys their instrument has no sound for`:** the game plays nothing there either.
 
 Each of the game's tracks has a MIDI channel of its own. What it doesn't read: pitch bends, slides, vibrato and envelopes; a sequence that plays by random numbers or the game's state, which it refuses; and music a game streams as recorded audio (STRM). An instrument moves as a whole, and only when more than half its samples have a clear pitch and all of those are the same whole number of octaves off; any other stays at the written keys.
 
 It never overwrites: a `DIR` with a `source.mid` is an error. The same ROM and options give a byte-identical file. There is no `song.wav`, `melody.mid` or `stems.npz`, so the arranging runs without a melody track and without the audio check.
 
-The `extract-nds` skill, in `skills/extract-nds/`, finds the sequence the user means, checks the meter, and offers the result to `arrange-transcription`.
+The `extract-nds` skill, in `skills/extract-nds/`, finds the sequence the user means, checks the meter, and offers the result to [`arrange-nds`](arranging.md#running-the-skills).
 
 ## Running the skill
 

@@ -268,6 +268,41 @@ def test_an_echo_is_left_out_and_a_harmony_kept(rom, tmp_path):
     assert names == ["tempo", "t00-p000", "t01-p000"]
 
 
+def test_an_echo_of_a_track_that_changes_instrument_is_left_out(rom, tmp_path):
+    first = b"".join(note(key, 24) for key in (60, 62, 64, 65))
+    second = b"".join(note(key, 24) for key in (67, 69, 71, 72))
+    quiet = b"".join(note(key, 24, 60) for key in (60, 62, 64, 65, 67, 69, 71, 72))
+    path = rom(
+        {
+            "SEQ_A": tracks(
+                program(AT_PITCH) + first + program(SQUARE) + second + END,
+                program(AT_PITCH) + rest(12) + quiet + END,
+            )
+        }
+    )
+    result = _run(path, "--song", "SEQ_A", "-o", tmp_path / "song")
+    assert "left out: t01-p000, an echo of t00 0.25 beats late" in result.stdout
+    names = [track.name for track in mido.MidiFile(tmp_path / "song" / "source.mid").tracks]
+    assert names == ["tempo", "t00-p000", "t00-p003"]
+
+
+def test_a_louder_repeat_is_no_echo_whatever_else_the_track_plays(rom, tmp_path):
+    keys = (60, 62, 64, 65, 67, 69, 71, 72)
+    soft = b"".join(note(key, 24, 60) for key in keys)
+    loud = b"".join(note(key, 24, 120) for key in keys)
+    answer = b"".join(note(key, 24, 80) for key in keys)
+    path = rom(
+        {
+            "SEQ_A": tracks(
+                program(AT_PITCH) + soft + program(SQUARE) + loud + END,
+                program(AT_PITCH) + rest(12) + answer + END,
+            )
+        }
+    )
+    result = _run(path, "--song", "SEQ_A", "-o", tmp_path / "song")
+    assert result.exit_code == 0 and "left out" not in result.stdout
+
+
 def test_a_doubled_repeated_note_is_no_echo(rom, tmp_path):
     line = program(AT_PITCH) + note(60, 24) * 16 + END
     result = _run(rom({"SEQ_A": tracks(line, line)}), "--song", "SEQ_A", "-o", tmp_path / "song")

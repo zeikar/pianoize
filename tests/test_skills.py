@@ -15,12 +15,13 @@ SKILLS = {
     "arrange-cover": ROOT / "docs" / "arranging.md",
     "arrange-transcription": ROOT / "docs" / "arranging.md",
     "arrange-vocal": ROOT / "docs" / "arranging.md",
+    "arrange-nds": ROOT / "docs" / "arranging.md",
     "prepare-song": ROOT / "docs" / "preparing.md",
     "extract-nds": ROOT / "docs" / "preparing.md",
     "make-video": ROOT / "docs" / "rendering.md",
 }
 ARRANGING = SKILLS["arrange-cover"]
-ARRANGING_SKILLS = ("arrange-cover", "arrange-transcription", "arrange-vocal")
+ARRANGING_SKILLS = ("arrange-cover", "arrange-transcription", "arrange-vocal", "arrange-nds")
 
 # A command line is code; prose such as "pianoize reads" is not one.
 CODE = re.compile(r"```.*?```|`[^`\n]+`", re.DOTALL)
@@ -66,10 +67,18 @@ COMBINATIONS = {
             "intermediate": INTERMEDIATE,
         },
     ),
+    "arrange-nds": (
+        "front-end-nds.md",
+        {
+            "full": ("right-hand-taking-away.md", "left-hand-taking-away.md"),
+            "playable": ("right-hand-playable.md", "left-hand-accompaniment.md"),
+            "intermediate": INTERMEDIATE,
+        },
+    ),
 }
 # A front end or a hand file, wherever a skill names it.
 RULE_FILE = re.compile(r"\b(?:front-end|right-hand|left-hand)-[a-z-]+\.md")
-# The skills that read no cover, and the rule each states.
+# The skills that arrange from a transcription and read no cover, and the rule each states.
 CLEAN_ROOM_SKILLS = ("arrange-vocal", "arrange-transcription")
 CLEAN_ROOM_RULE = re.compile(r"^- \*\*Clean room\.\*\* .*$", re.MULTILINE)
 # A row of an arranging skill's "Modes" table: the mode, whether it is the default, and its hands.
@@ -194,8 +203,9 @@ def test_named_commands_and_their_options_exist(skill):
             assert {"build-arrangement", "check-arrangement"} <= {name for name, _ in lines}
 
 
-def test_the_transcription_front_end_builds_the_grid():
-    lines = list(_command_lines(_text(SHARED / "front-end-transcription.md")))
+@pytest.mark.parametrize("front_end", ["front-end-transcription.md", "front-end-nds.md"])
+def test_the_front_ends_without_a_cover_build_the_grid(front_end):
+    lines = list(_command_lines(_text(SHARED / front_end)))
     assert "build-grid" in {name for name, _ in lines}
 
 
@@ -285,6 +295,14 @@ def test_the_clean_room_skills_give_the_stem_table_for_the_audio_check():
     lines = [flags for name, flags in _command_lines(check) if name == "check-line" and flags]
     assert lines and all("--stems" in flags for flags in lines)
     assert re.search(r"^## A line the check can't cover$", check, re.MULTILINE)
+
+
+def test_the_nds_skill_gives_the_loop_and_reads_velocities():
+    prompt = _prompt(_text(ROOT / "skills" / "arrange-nds" / "SKILL.md"), "arrange-nds")
+    assert "Loop: <loop>" in prompt.splitlines()
+    assert "Cover:" not in prompt and "Melody: none" in prompt.splitlines()
+    for name in ("front-end-nds.md", "right-hand-taking-away.md"):
+        assert "--velocity" in _text(SHARED / name), name
 
 
 def test_the_notes_record_the_dispatch_for_a_later_session():

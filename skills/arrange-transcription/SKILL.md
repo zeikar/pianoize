@@ -1,6 +1,6 @@
 ---
 name: arrange-transcription
-description: Use to write or revise a two-hand pianoize arrangement from the band's transcription alone, without reading a cover. This is the default for an instrumental, including game or film music. Examples include "arrange this instrumental", "arrange this game BGM", "arrange the band's layers from source.mid" and "revise the transcription-only arrangement". The default is a full arrangement for listening. Use playable mode on request and intermediate mode for an easier arrangement. For a sung song use arrange-vocal unless the user asks for this path, a full arrangement, the band's layers in both hands, or one both hands can play. Use arrange-cover for an explicit cover request, prepare-song for transcription and make-video for video.
+description: Use to write or revise a two-hand pianoize arrangement from the band's transcription alone, without reading a cover. This is the default for an instrumental, including game or film music. Examples include "arrange this instrumental", "arrange this game BGM", "arrange the band's layers from source.mid" and "revise the transcription-only arrangement". The default is a full arrangement for listening. Use playable mode on request and intermediate mode for an easier arrangement. For a sung song use arrange-vocal unless the user asks for this path, a full arrangement, the band's layers in both hands, or one both hands can play. Use arrange-nds for a song extract-nds read from a DS game, arrange-cover for an explicit cover request, prepare-song for transcription and make-video for video.
 ---
 
 # Arrange a song for two hands from its band transcription
@@ -13,13 +13,13 @@ tsumugi-piano-cover's weights are CC BY-NC 4.0, so its cover and anything made f
 
 ## Rules
 
-- **Clean room.** The only inputs are the band's `source.mid`, tsumugi's transcription or the notes `extract-nds` read from a game, tsumugi's melody MIDI and the stem table `prepare` measures from the recording. Never give the arranger tsumugi-piano-cover's cover MIDI or anything made from it, an `arrange-cover` run's files included. If the user offers one, decline it and say why: it would bring the cover's notes, and its terms, into an arrangement that must have neither.
+- **Clean room.** The only inputs are the band's `source.mid`, tsumugi's transcription, tsumugi's melody MIDI and the stem table `prepare` measures from the recording. Never give the arranger tsumugi-piano-cover's cover MIDI or anything made from it, an `arrange-cover` run's files included. If the user offers one, decline it and say why: it would bring the cover's notes, and its terms, into an arrangement that must have neither.
 
 ## Inputs
 
 Ask the user for any input that is missing and stop until you have it. The `prepare-song` skill (`../prepare-song/SKILL.md`) makes them, `pianoize prepare` writing `source.mid`, `melody.mid` (where the song has one) and `stems.npz` into the song's directory; when they are missing, offer that skill and stop.
 
-- `<source>`: tsumugi's transcription of the whole band, `source.mid`: a track per instrument, the drums among them, a tempo map and chord markers. For a Nintendo DS game's song it can be the `source.mid` the `extract-nds` skill (`../extract-nds/SKILL.md`) reads from the game's own data, which has no chord markers, and no `<melody>` or `<stems>` beside it.
+- `<source>`: tsumugi's transcription of the whole band, `source.mid`: a track per instrument, the drums among them, a tempo map and chord markers. One whose tracks are named like `t03-p018` was read from a Nintendo DS game by `extract-nds`, not transcribed: hand off to `../arrange-nds/SKILL.md`.
 - `<melody>`, optional: tsumugi's melody MIDI, the transcriber's lead vocal track. An instrumental has none, unless `prepare --melody-track` named an instrument's track.
 - `<stems>`, optional: the stem table `prepare` measures from the recording's separated stems, `stems.npz` beside `source.mid`, for the arranger's audio check. A song prepared before the table has none: offer the `prepare-song` skill again on the song's directory, which adds `stems.npz` in about the song's length and reuses the rest, or go on without it, `Stems: none`.
 - `<out>`: an output directory under `work/` of its own, named by the user (`work/<song>-transcription/`). If it holds `cover.regrid.mid` or any run's files made from the cover, ask for another.
@@ -62,7 +62,7 @@ All in `<out>`. The front end adds these two; the rest are under "Output files" 
 | file | written by | holds |
 | --- | --- | --- |
 | `grid.mid` | `build-grid` | the transcription's tempo map, time signature and chord markers, with its band piano and bass |
-| `grid.regrid.mid` | `regrid` | the grid with its tempo hiccups regridded, used as the cover; none for a source `extract-nds` read, whose cover is `grid.mid` |
+| `grid.regrid.mid` | `regrid` | the grid with its tempo hiccups regridded, used as the cover |
 
 ## Additional resources
 

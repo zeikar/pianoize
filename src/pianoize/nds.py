@@ -500,24 +500,29 @@ class Band:
     voices: dict[str, list[Note]]  # by track name, at the pitch each sounds
     drums: list[Note]
     octaves: dict[str, int]  # the voices whose notes moved, and by how many octaves
-    echoes: list[tuple[str, str, int]]  # (the voice left out, the one it echoes, ticks late)
+    echoes: list[tuple[str, str, int]]  # (the voice left out, what it echoes, ticks late)
     silent: int  # the notes on keys their instrument has no sound for
 
 
 def _echo(voice: list[Note], of: list[Note]) -> int | None:
-    """How many ticks late `voice` repeats `of`, or None when it is no echo of it."""
+    """How many ticks late `voice` repeats `of`, or None when it is no echo of it. An echo is no
+    louder than the notes it repeats, whatever else `of` plays."""
     if len(voice) < _ECHO_NOTES or len({note.key for note in voice}) < _ECHO_KEYS:
         return None
-    if np.mean([note.velocity for note in voice]) > np.mean([note.velocity for note in of]):
-        return None
-    struck = {(note.tick, note.key) for note in of}
+    struck = {(note.tick, note.key): note.velocity for note in of}
 
-    def share(late: int) -> float:
-        return sum((note.tick - late, note.key) in struck for note in voice) / len(voice)
+    def repeated(late: int) -> list[tuple[int, int]]:
+        """(its velocity, the repeated note's) of each note of `voice` that repeats one"""
+        pairs = ((note.velocity, struck.get((note.tick - late, note.key))) for note in voice)
+        return [(own, other) for own, other in pairs if other is not None]
 
-    if share(0) >= _UNISON:
+    if len(repeated(0)) >= _UNISON * len(voice):
         return None
-    return next((late for late in range(1, _ECHO_TICKS + 1) if share(late) >= _ECHO_SHARE), None)
+    for late in range(1, _ECHO_TICKS + 1):
+        pairs = repeated(late)
+        if len(pairs) >= _ECHO_SHARE * len(voice):
+            return late if sum(own - other for own, other in pairs) <= 0 else None
+    return None
 
 
 def band(sequence: Sequence, bank: Bank) -> Band:
@@ -548,6 +553,16 @@ def band(sequence: Sequence, bank: Bank) -> Band:
             late = _echo(voices[name], voices[other]) if other != name else None
             if late is not None:
                 echoes.append((name, other, late))
+                del voices[name]
+                break
+    # An echo can stay on one instrument while the track it follows changes: then it repeats no
+    # single voice, only the track.
+    for name in list(voices):
+        for track in dict.fromkeys(other[:3] for other in voices if other[:3] != name[:3]):
+            whole = [note for other in voices if other[:3] == track for note in voices[other]]
+            late = _echo(voices[name], whole)
+            if late is not None:
+                echoes.append((name, track, late))
                 del voices[name]
                 break
     octaves = {name: moved[name] for name in voices if name in moved}
