@@ -172,7 +172,8 @@ def test_prepare_fills_the_run_directory(tmp_path, fake_fluidsynth, hands_midi):
         "audio.wav",
         "manifest.json",
     ]
-    assert peak == pytest.approx(0.5, abs=0.01)
+    audio, _ = soundfile.read(run / "audio.wav")
+    assert peak == pytest.approx(float(abs(audio).max()), abs=1e-3)
     assert fake_fluidsynth.calls[0]["gain"] == 0.25
     assert soundfile.info(run / "audio.wav").frames == round(moments.end * SAMPLE_RATE)
     manifest = json.loads((run / "manifest.json").read_text())

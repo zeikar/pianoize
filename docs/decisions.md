@@ -244,7 +244,9 @@ The arranger can't hear. It copies or repairs the transcription's errors, an oct
 
 ### MIDI is rendered with FluidSynth
 
-[FluidSynth](https://github.com/FluidSynth/fluidsynth) renders MIDI to audio, run as a subprocess. It is installed with Homebrew, the one approved global install. The flags are fixed, `-R 0 -C 0 -r 44100` (no reverb, no chorus, 44.1 kHz) with a gain of 0.5 unless `--gain` sets one, so the same MIDI renders the same way.
+[FluidSynth](https://github.com/FluidSynth/fluidsynth) renders MIDI to audio, run as a subprocess. It is installed with Homebrew, the one approved global install. The flags are fixed, `-R 0 -C 0 -r 44100` (FluidSynth's own reverb and chorus off, 44.1 kHz) with a gain of 0.5 unless `--gain` sets one, so the same MIDI renders the same way.
+
+**The render is put in a small hall by `reverb.py`.** The SoundFont is recorded close, and the user, comparing a video with professional covers, heard that ours lacked their ring. FluidSynth's own reverb does almost nothing with this SoundFont, so the render is convolved with a decaying noise made in code from a fixed seed: no recorded room, so no license, and the same output each time. The user heard one song's verse and chorus dry, in a room and in a hall, at one loudness, and asked for between the room and the hall, then approved that song in the values now in the file (2026-12-26). It is one fixed value for every render, the arranger's `arranged.wav` too, so that what the user approves is what the video plays.
 
 The SoundFont is Salamander Grand Piano V3, for listening and for video audio. Every video description carries its credit line: "Piano sound: Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0), via FreePats." Upright Piano KW (CC0 1.0, on the same FreePats page) is the fallback if the sound disappoints.
 

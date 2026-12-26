@@ -6,7 +6,7 @@ import pytest
 import soundfile
 from typer.testing import CliRunner
 
-from pianoize import render
+from pianoize import render, reverb
 from pianoize.cli import app
 
 real_fluidsynth = pytest.mark.skipif(
@@ -76,15 +76,53 @@ def test_normalize_keeps_tempo_and_each_channels_sustain():
     assert pedal == {0: 127, 1: 0}
 
 
-def test_render_returns_the_clips_peak(tmp_path, song, fake_fluidsynth):
+def test_render_writes_the_clip_in_the_room_and_returns_its_peak(tmp_path, song, fake_fluidsynth):
     wav = tmp_path / "out.wav"
 
     peak = render.render(song, wav, tmp_path / "font.sf2")
 
-    assert peak == pytest.approx(float(abs(fake_fluidsynth.clip).max()), abs=1e-4)
+    written, rate = soundfile.read(wav, always_2d=True)
+    dry = fake_fluidsynth.clip.reshape(len(written), -1)
+    assert written == pytest.approx(reverb.add(dry, rate), abs=1e-4)
+    assert peak == pytest.approx(float(abs(written).max()), abs=1e-4)
+    assert soundfile.info(wav).subtype == "PCM_16"
     assert fake_fluidsynth.calls[0]["wav"].parent.parent == tmp_path
     assert [p.name for p in tmp_path.iterdir()] == ["out.wav"]
     assert not fake_fluidsynth.calls[0]["mid"].exists()
+
+
+def test_the_peak_shows_clipping_in_the_dry_render_or_with_the_room(
+    tmp_path, song, fake_fluidsynth, monkeypatch
+):
+    wav = tmp_path / "out.wav"
+    dry = float(abs(fake_fluidsynth.clip).max())
+
+    monkeypatch.setattr(reverb, "add", lambda audio, rate: audio * 0.5)
+    assert render.render(song, wav, tmp_path / "font.sf2") == pytest.approx(dry, abs=1e-4)
+
+    monkeypatch.setattr(reverb, "add", lambda audio, rate: audio * 3)
+    assert render.render(song, wav, tmp_path / "font.sf2") == pytest.approx(3 * dry, abs=1e-3)
+    assert abs(soundfile.read(wav)[0]).max() == pytest.approx(1.0, abs=1e-3)
+
+
+def test_a_failed_write_raises_and_keeps_an_existing_destination(
+    tmp_path, song, fake_fluidsynth, monkeypatch
+):
+    (tmp_path / "out.wav").write_bytes(b"old")
+
+    def full_disk(audio, rate):
+        def write(*args, **kwargs):
+            raise soundfile.LibsndfileError(2)
+
+        monkeypatch.setattr(render.soundfile, "write", write)
+        return audio
+
+    monkeypatch.setattr(reverb, "add", full_disk)
+    with pytest.raises(render.RenderError, match="cannot write"):
+        render.render(song, tmp_path / "out.wav", tmp_path / "font.sf2")
+
+    assert (tmp_path / "out.wav").read_bytes() == b"old"
+    assert [p.name for p in tmp_path.iterdir()] == ["out.wav"]
 
 
 def test_failed_render_raises_with_stderr_and_keeps_an_existing_destination(
@@ -181,7 +219,8 @@ def test_cli_render_prints_the_peak_from_the_env_soundfont(
     result = CliRunner().invoke(app, ["render", str(mid), "-o", str(tmp_path / "out.wav")])
 
     assert result.exit_code == 0
-    assert result.stdout.startswith("peak 0.5")
+    written, _ = soundfile.read(tmp_path / "out.wav")
+    assert result.stdout.startswith(f"peak {abs(written).max():.3f}")
 
 
 @pytest.mark.parametrize("target", ["in.mid", "font.sf2"])

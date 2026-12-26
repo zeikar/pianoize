@@ -14,6 +14,8 @@ pianoize render-video ARRANGED.mid --cards CARDS.txt -o OUT.mp4 [--background PI
 
 `pianoize render MIDI -o OUT.wav [--soundfont SF2] [--gain G]` renders one MIDI file with FluidSynth and prints the peak amplitude. `--soundfont` defaults to `$PIANOIZE_SOUNDFONT`; without either, it is a usage error. `--gain` defaults to 0.5. It warns when the peak could clip; lower `--gain` then.
 
+The piano is heard in a small hall: `reverb.py` adds one fixed reverb to every render, the video's included, without changing its length. Its values are that file's constants, with no option for them.
+
 ## The arrangement JSON
 
 `pianoize export-arrangement ARRANGED.mid -o OUT.json` writes the notes of a two-hand MIDI as the JSON the viewer draws. The viewer reads nothing else about the music. The MIDI must have a track named `Right Hand` and one named `Left Hand`, as `build-arrangement` names them.
@@ -183,7 +185,7 @@ It is drawn at the frame's size and scaled down by ffmpeg.
 | Title card | 0 to 2, in the middle of the roll as the first notes fall in, fading out over its last `cards.fadeSeconds` (0.5, in `viewer/js/style.js`) |
 | Music | its first note sounds at 2 (`INTRO_SECONDS`), to the nearest frame. A rest before it longer than that is cut. The music runs to the later of the audio's end and the MIDI's end, rounded up to a whole frame; the video ends there |
 
-The audio's end is FluidSynth's release tail; the MIDI's end is its last tick. The frame rate is `FPS` = 60. These constants are in `src/pianoize/video.py`.
+The audio's end is about 3 s after the MIDI's, where FluidSynth stops and the reverb has died away; the MIDI's end is its last tick. The frame rate is `FPS` = 60. These constants are in `src/pianoize/video.py`.
 
 ### The format
 

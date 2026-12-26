@@ -6,7 +6,10 @@ import tempfile
 from pathlib import Path
 
 import mido
+import numpy as np
 import soundfile
+
+from . import reverb
 
 DRUM_CHANNEL = 9
 
@@ -59,7 +62,7 @@ def render(
     gain: float = 0.5,
     sample_rate: int = 44100,
 ) -> float:
-    """Render `midi` to `wav` and return the peak amplitude."""
+    """Render `midi` to `wav`, in the reverb's room, and return the peak amplitude."""
     binary = shutil.which(fluidsynth)
     if binary is None:
         raise RenderError(f"{fluidsynth} not found on PATH; install FluidSynth")
@@ -81,19 +84,25 @@ def render(
             ) from exc
         except OSError as exc:
             raise RenderError(f"cannot run {fluidsynth}: {exc}") from exc
-        peak = _peak(partial, fluidsynth)
+        dry, rate = _read(partial, fluidsynth)
+        wet = reverb.add(dry, rate)
+        # Either can clip: FluidSynth's own 16-bit file, or the sum with the room.
+        peak = max(float(abs(dry).max()), float(abs(wet).max()))
+        try:
+            soundfile.write(partial, wet, rate, subtype=soundfile.info(partial).subtype)
+        except RuntimeError as exc:  # soundfile's LibsndfileError, a full disk's for one
+            raise RenderError(f"cannot write the audio beside {wav}: {exc}") from exc
         partial.replace(wav)
     return peak
 
 
-def _peak(wav: Path, fluidsynth: str) -> float:
+def _read(wav: Path, fluidsynth: str) -> tuple[np.ndarray, int]:
     try:
-        audio, _ = soundfile.read(wav, dtype="float32")
+        audio, rate = soundfile.read(wav, always_2d=True)
     except (OSError, RuntimeError) as exc:  # soundfile raises LibsndfileError, a RuntimeError
         raise RenderError(f"{fluidsynth} wrote no readable audio to {wav}: {exc}") from exc
     if audio.size == 0:
         raise RenderError(f"{fluidsynth} wrote no audio to {wav}")
-    peak = float(abs(audio).max())
-    if peak == 0:
+    if not audio.any():
         raise RenderError(f"the render is silent; check the soundfont and its program: {wav}")
-    return peak
+    return audio, rate
