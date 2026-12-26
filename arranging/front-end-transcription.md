@@ -26,7 +26,7 @@ Step 1 of the workflow, in two commands:
 
 A source whose tracks are named `t00-p039` was read by `extract-nds` from a Nintendo DS game's own data, not transcribed. The rules in this file and the ones it names hold, except:
 
-- **Its notes are the game's,** with their exact pitch and timing, so there are no strays to skip and nothing to check against a recording. An instrument can still sit an octave off where its sample's pitch was unclear.
+- **Its notes are the game's,** with their exact pitch and timing, so there are no strays to skip and nothing to check against a recording. An instrument can still sit an octave off where its samples' pitch was unclear.
 - **A name is a track and a program,** not an instrument: `t03-p018` is what track 3 plays on program 18. A line can pass from one name to another where its track changes instrument, so follow the track number. Tell the bass, the chords and the tune by register and rhythm, and record which is which under "Grid tracks" and "Melody" in `notes.md`.
 - **Grid:** it has no `piano` or `electric_bass`, so give `build-grid` a `--track` for the bass and one for each voice that carries the chords.
 - **No regrid:** its tempo map is the song's own. Skip step 2 of "Grid and regrid"; every `'<cover>'` stands for `'<out>/grid.mid'`.

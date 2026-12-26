@@ -12,7 +12,8 @@ from pianoize.cli import app
 
 RATE = 16384
 ROOT = 69  # the key every sample here is mapped to
-AT_PITCH, OCTAVE_DOWN, DRUMS, SQUARE = 0, 1, 2, 3  # the bank's programs
+# The bank's programs.
+AT_PITCH, OCTAVE_DOWN, DRUMS, SQUARE, TORN, HALF_CLEAR, MOSTLY_CLEAR, HALF_MISSING = range(8)
 
 
 def _varlen(value: int) -> bytes:
@@ -73,7 +74,7 @@ def _sine(key: float) -> bytes:
 def _waves() -> bytes:
     samples = [
         struct.pack("<BBHHHI", 1, 1, RATE, 0, 0, len(data) // 4) + data
-        for data in (_sine(ROOT), _sine(ROOT - 12))
+        for data in map(_sine, (ROOT, ROOT - 12, ROOT + 12, ROOT + 5, ROOT - 12))
     ]
     out, at = b"", 0x3C + 4 * len(samples)
     for sample in samples:
@@ -87,7 +88,13 @@ def _bank() -> bytes:
         return struct.pack("<HH", wave, 0) + bytes([ROOT, 127, 127, 127, 127, 64])
 
     drums = bytes([36, 38]) + b"".join(struct.pack("<H", 1) + plays(0) for _ in range(3))
+
+    def split(*waves: int) -> bytes:  # a sample up to B4, one up to B5 and one above it
+        ends = bytes([71, 83, 127][: len(waves) - 1]) + b"\x7f"
+        return ends.ljust(8, b"\0") + b"".join(struct.pack("<H", 1) + plays(w) for w in waves)
+
     entries = [(1, plays(0)), (1, plays(1)), (16, drums), (2, plays(0))]
+    entries += [(17, split(1, 0)), (17, split(1, 3)), (17, split(1, 4, 3)), (17, split(0, 60000))]
     table, body, at = b"", b"", 0x3C + 4 * len(entries)
     for kind, data in entries:
         table += struct.pack("<I", kind | (at + len(body)) << 8)
@@ -192,6 +199,25 @@ def test_each_track_and_program_is_a_voice_at_the_pitch_it_sounds(rom, tmp_path)
     [change] = [m for m in found["tempo"] if m.type == "set_tempo"]
     [meter] = [m for m in found["tempo"] if m.type == "time_signature"]
     assert change.tempo == 400000 and (meter.numerator, meter.denominator) == (3, 4)
+
+
+@pytest.mark.parametrize(
+    ("instrument", "keys"),
+    [
+        (TORN, (67, 76)),  # one sample an octave down and one at pitch: the measuring is wrong
+        (HALF_CLEAR, (67, 76)),  # one clear sample of two could be a misreading
+        (MOSTLY_CLEAR, (55, 64)),  # two of three, so the unclear one goes with them
+    ],
+)
+def test_an_instrument_moves_whole_or_not_at_all(rom, tmp_path, instrument, keys):
+    line = program(instrument) + note(67, 48) + note(76, 48) + END  # each side of the split
+    found = _extract(rom({"SEQ_A": tracks(line)}), tmp_path / "song")
+    assert _notes(found[f"t00-p{instrument:03d}"]) == [(0, 48, keys[0]), (48, 48, keys[1])]
+
+
+def test_a_sample_that_cannot_be_read_stops_nothing(rom, tmp_path):
+    path = rom({"SEQ_A": tracks(program(HALF_MISSING) + note(67, 48) + END)})
+    assert _notes(_extract(path, tmp_path / "song")["t00-p007"]) == [(0, 48, 67)]
 
 
 def test_the_loop_plays_once_and_a_shorter_one_goes_round(rom, tmp_path):
@@ -369,13 +395,13 @@ def test_each_sample_format_decodes_to_its_wave():
     assert packed[:2].tolist() == [11, 9]
 
 
-@pytest.mark.parametrize(("sounds", "octaves"), [(69, 0), (57, -1), (45, -2), (81, 1), (62, 0)])
-def test_octaves_off_moves_whole_octaves_only(sounds, octaves):
+@pytest.mark.parametrize(("sounds", "octaves"), [(69, 0), (57, -1), (45, -2), (81, 1), (62, None)])
+def test_octaves_off_is_clear_only_for_whole_octaves(sounds, octaves):
     samples = np.frombuffer(_sine(sounds), "<i2").astype(float)
     assert nds.octaves_off(samples, RATE, ROOT) == octaves
 
 
-def test_a_little_of_the_octave_below_moves_nothing():
+def test_a_little_of_the_octave_below_is_not_clear():
     written = np.frombuffer(_sine(69), "<i2").astype(float)
     below = np.frombuffer(_sine(57), "<i2").astype(float)
-    assert nds.octaves_off(written + 0.3 * below, RATE, ROOT) == 0
+    assert nds.octaves_off(written + 0.3 * below, RATE, ROOT) is None

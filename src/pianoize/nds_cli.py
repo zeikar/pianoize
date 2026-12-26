@@ -129,7 +129,7 @@ def extract_nds(
     for name, notes in played.voices.items():
         keys = [note.key for note in notes]
         moved = played.octaves.get(name)
-        shift = f"  sounds {', '.join(f'{n:+d}' for n in moved)} octaves" if moved else ""
+        shift = f"  sounds {moved:+d} octaves" if moved else ""
         typer.echo(
             f"{name}  {len(notes)} notes  {pitch_name(min(keys))}-{pitch_name(max(keys))}{shift}"
         )

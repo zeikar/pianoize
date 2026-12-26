@@ -395,8 +395,8 @@ def _wave(waves: bytes, index: int) -> tuple[np.ndarray, int]:
     return samples.astype(float), rate
 
 
-def octaves_off(samples: np.ndarray, rate: int, root: int) -> int:
-    """How many octaves above the key it is mapped to a sample sounds, 0 unless that is clear.
+def octaves_off(samples: np.ndarray, rate: int, root: int) -> int | None:
+    """How many octaves above the key it is mapped to a sample sounds, None where that is unclear.
 
     From the autocorrelation: the shortest period that repeats as well as the best one is the
     pitch, and for a lower octave the root's own period must not repeat, so a sample with a little
@@ -406,24 +406,24 @@ def octaves_off(samples: np.ndarray, rate: int, root: int) -> int:
     part = part - part.mean() if len(part) else part
     size = len(part)
     if size < 256 or not rate or not part.any():
-        return 0
+        return None
     spectrum = np.abs(np.fft.rfft(part, 2 * size)) ** 2
     again = np.fft.irfft(spectrum)[:size] / (size - np.arange(size))
     again /= again[0]
     low, high = max(2, rate // 4000), min(size // 2, rate // 30)
     peaks = [lag for lag in range(low, high) if again[lag - 1] <= again[lag] >= again[lag + 1]]
     if not peaks:
-        return 0
+        return None
     best = max(again[lag] for lag in peaks)
     lag = next(lag for lag in peaks if again[lag] >= _SAME * best)
     interval = 69 + 12 * np.log2(rate / lag / 440) - root
     octaves = round(interval / 12)
     if best < _PERIODIC or abs(interval - 12 * octaves) > 0.5:
-        return 0
+        return None
     if octaves < 0:
         written = round(rate / (440 * 2 ** ((root - 69) / 12)))
         if written < 1 or again[max(1, written - 1) : written + 2].max() >= _WEAK * best:
-            return 0
+            return None
     return octaves
 
 
@@ -435,7 +435,7 @@ class Bank:
         self._data = archive.file(_BANK, index)
         record = archive.record(_BANK, index)
         self._waves = [_u16(archive.data, record + 4 + 2 * slot) for slot in range(4)]
-        self._octaves = cache(self._measure)  # each sample measured once
+        self._octaves = cache(self._measure)  # each program measured once
 
     def _region(self, program: int, key: int) -> tuple[int, int, int]:
         """(the program's kind, the kind of what the key plays, where its parameters are)"""
@@ -458,9 +458,28 @@ class Bank:
             return kind, kind, at
         return kind, _u16(self._data, at), at + 2
 
-    def _measure(self, slot: int, wave: int, root: int) -> int:
-        waves = self._archive.file(_WAVES, self._waves[slot])
-        return octaves_off(*_wave(waves, wave), root)
+    def _measure(self, program: int) -> int:
+        """The octaves a program sounds above its keys. An instrument is sampled at several keys
+        and tuned as one, so it moves as a whole, and only when more than half its samples have a
+        clear pitch and all of those say the same. Inharmonic partials, a bell's or a timpani's,
+        mislead the measuring of single samples, and moved one by one they would scramble a
+        line."""
+        samples = set()
+        for key in range(128):
+            _, plays, at = self._region(program, key)
+            if plays == _SAMPLE and _u16(self._data, at + 2) < 4:
+                form = (_u16(self._data, at + 2), _u16(self._data, at), _u8(self._data, at + 4))
+                samples.add(form)
+        found = [self._sample_octaves(*sample) for sample in samples]
+        clear = [octaves for octaves in found if octaves is not None]
+        agree = len(set(clear)) == 1 and 2 * len(clear) > len(found)
+        return clear[0] if agree else 0
+
+    def _sample_octaves(self, slot: int, wave: int, root: int) -> int | None:
+        try:
+            return octaves_off(*_wave(self._archive.file(_WAVES, self._waves[slot]), wave), root)
+        except NdsError:  # often one no song plays, so it is no reason to refuse this one
+            return None
 
     def sounds(self, program: int, key: int) -> tuple[bool, int] | None:
         """Whether a key of a program is a drum, and the octaves it sounds above the key; None for
@@ -470,10 +489,7 @@ class Bank:
             return None
         if kind == _DRUM_SET or plays == _NOISE:
             return True, 0
-        if plays != _SAMPLE:
-            return False, 0
-        wave, slot, root = (_u16(self._data, at), _u16(self._data, at + 2), _u8(self._data, at + 4))
-        return False, self._octaves(slot, wave, root) if slot < 4 else 0
+        return False, self._octaves(program) if plays == _SAMPLE else 0
 
 
 # --- the band MIDI ---
@@ -483,7 +499,7 @@ class Bank:
 class Band:
     voices: dict[str, list[Note]]  # by track name, at the pitch each sounds
     drums: list[Note]
-    octaves: dict[str, list[int]]  # the voices whose notes moved, and by how many octaves
+    octaves: dict[str, int]  # the voices whose notes moved, and by how many octaves
     echoes: list[tuple[str, str, int]]  # (the voice left out, the one it echoes, ticks late)
     silent: int  # the notes on keys their instrument has no sound for
 
@@ -508,7 +524,7 @@ def band(sequence: Sequence, bank: Bank) -> Band:
     """The notes by instrument. A track that changes program is several instruments in turn, so a
     voice is one track's notes on one program, `t03-p018`; every drum goes to one voice."""
     voices: dict[str, list[Note]] = defaultdict(list)
-    moved: dict[str, set[int]] = defaultdict(set)
+    moved: dict[str, int] = {}
     drums, silent = [], 0
     for number, notes in sorted(sequence.tracks.items()):
         for note in notes:
@@ -524,7 +540,7 @@ def band(sequence: Sequence, bank: Bank) -> Band:
             key = note.key + 12 * octaves
             if octaves and 0 <= key <= 127:
                 note = replace(note, key=key)
-                moved[name].add(octaves)
+                moved[name] = octaves
             voices[name].append(note)
     echoes = []
     for name in list(voices):
@@ -534,7 +550,7 @@ def band(sequence: Sequence, bank: Bank) -> Band:
                 echoes.append((name, other, late))
                 del voices[name]
                 break
-    octaves = {name: sorted(moved[name]) for name in voices if name in moved}
+    octaves = {name: moved[name] for name in voices if name in moved}
     return Band(dict(voices), sorted(drums, key=lambda n: (n.tick, n.key)), octaves, echoes, silent)
 
 
