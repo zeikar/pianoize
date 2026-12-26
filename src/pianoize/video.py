@@ -30,9 +30,14 @@ TRUE_PEAK_CEILING = -1.0  # dBTP
 # The pictures a background may be: what Chrome decodes and serve.py names the type of.
 BACKGROUND_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp")
 MOMENT_STEP = 0.25  # seconds between the music times a thumbnail is chosen from
-# The viewer is page assets, not Python, so it stays at the checkout's top level rather than
-# inside the package; pianoize runs from a checkout.
-VIEWER = Path(__file__).resolve().parents[2] / "viewer"
+# The viewer is page assets, not Python, so it stays at the checkout's top level. A wheel carries a
+# copy inside the package, where there is no checkout.
+_PACKAGED_VIEWER = Path(__file__).resolve().parent / "viewer"
+VIEWER = (
+    _PACKAGED_VIEWER
+    if _PACKAGED_VIEWER.is_dir()
+    else Path(__file__).resolve().parents[2] / "viewer"
+)
 
 
 class VideoError(Exception):

@@ -195,7 +195,7 @@ The audio's end is about 3 s after the MIDI's, where FluidSynth stops and the re
 
 - **Chrome** is the installed Google Chrome, driven through `playwright-core` from `viewer/`. No browser is downloaded.
 - **ffmpeg** and **FluidSynth** run as subprocesses. They are separately installed tools.
-- **Node.js** runs `viewer/tools/capture.mjs`. Install its one dependency in `viewer/` with `npm ci`, in an installed plugin again after each update.
+- **Node.js** runs `viewer/tools/capture.mjs`. Install its one dependency in `viewer/` with `npm ci`, in an installed plugin or package again after each update.
 
 ### Errors
 
@@ -217,7 +217,7 @@ Two renders of the same inputs with the same Chrome and ffmpeg gave identical fr
 
 ## The viewer
 
-`viewer/` is the page, plain ES modules with no build step. Python serves it and the run's files, and Chrome captures it. It is also published on GitHub Pages ([below](#on-github-pages)).
+`viewer/` is the page, plain ES modules with no build step. Python serves it and the run's files, and Chrome captures it. It is also published on GitHub Pages ([below](#on-github-pages)), and the package on PyPI carries a copy inside `pianoize/`.
 
 | file | what it is for |
 | --- | --- |

@@ -174,17 +174,25 @@ uv run pianoize render song.mid -o song.wav
 uv run pianoize render-video arranged.mid --cards cards.txt -o video.mp4
 ```
 
+### Publishing
+
+The package on PyPI is the command line and the viewer it renders with; the skills come with the plugin. A pushed tag, `v` and the version in `pyproject.toml`, has `publish.yml` test, build and publish it ([decision](docs/decisions.md#the-package-on-pypi)). Tag a commit that is on `main` with its tests green:
+
+```sh
+git tag v$(uv version --short) && git push origin v$(uv version --short)
+```
+
 ### Layout
 
 - `src/pianoize/`: the arrangement engine, in Python
 - `viewer/`: the falling-notes page, `index.html` with its stylesheets in `css/` and its ES modules in `js/`; the capture script and the script that draws its link preview in `tools/`; the README's pictures in `images/`; plain HTML, CSS and ES modules, with playwright-core installed by `npm ci` in `viewer/`; the page is also on [GitHub Pages](https://zeikar.dev/pianoize/), where it plays an arrangement JSON with its audio, both read in the browser ([docs/rendering.md](docs/rendering.md#on-github-pages))
-- `docs/`: the pages listed under [Documentation](#documentation)
+- `docs/`: the pages listed under [Documentation](#documentation), and `pypi.md`, the package's page on PyPI
 - `skills/`: the six skills shared by Claude Code and Codex. [`prepare-song`](skills/prepare-song/SKILL.md) makes a song's inputs, [`extract-nds`](skills/extract-nds/SKILL.md) reads them from a Nintendo DS game instead, [`arrange-vocal`](skills/arrange-vocal/SKILL.md) drives the arranging commands from the transcription and the melody, the default for a sung song, [`arrange-transcription`](skills/arrange-transcription/SKILL.md) the same from the transcription alone, the default for an instrumental, [`arrange-cover`](skills/arrange-cover/SKILL.md) the same from the cover, and [`make-video`](skills/make-video/SKILL.md) renders the video and writes its upload
 - `arranging/`: the rule files the arranging skills share: reading the dump, the common rules, a file per right and left hand, a front end per input, the audio check, exceptions for improvised solos and sections the piano leads, the arranger's workflow and the main session's steps
 - `agents/`: the [arranger](agents/arranger.md) definition. Claude Code registers it as a named subagent. Codex gives the same instructions to a fresh subagent.
 - `.claude-plugin/`: the Claude Code plugin and marketplace manifests
 - `.codex-plugin/plugin.json` and `.agents/plugins/marketplace.json`: the Codex plugin and marketplace manifests; `.agents/skills` links to `skills/` for Codex in a checkout
-- `.github/workflows/`: `pages.yml`, which publishes the viewer to GitHub Pages, and `tests.yml`, which runs the tests
+- `.github/workflows/`: `pages.yml`, which publishes the viewer to GitHub Pages, `tests.yml`, which runs the tests, and `publish.yml`, which publishes the package to PyPI from a version tag
 - `work/`: recordings and everything made from them, gitignored
 
 The engine and the viewer meet at a documented arrangement JSON: the notes and the hand playing each ([docs/rendering.md](docs/rendering.md#the-arrangement-json)).

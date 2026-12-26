@@ -9,6 +9,7 @@ Project-specific instructions for pianoize. The global ~/.claude/CLAUDE.md still
 - [docs/preparing.md](docs/preparing.md): `pianoize setup` and `prepare`, and what they install and write, and `extract-nds`
 - [docs/arranging.md](docs/arranging.md): the score format, the arranging commands and the check's limits
 - [docs/rendering.md](docs/rendering.md): rendering a MIDI file, the arrangement JSON, the viewer and the video commands
+- [docs/pypi.md](docs/pypi.md): the package's page on PyPI
 - CLAUDE.md (this file): rules to follow while working
 
 ## Rules
@@ -24,6 +25,7 @@ The [rules in the README](README.md#rules) apply. The reasons for those and for 
 - **Models with conflicting dependencies run in their own environments**, not in the core package.
 - Tests synthesize their audio. The default suite runs no model and downloads nothing.
 - **Keep the version identical in `pyproject.toml`, `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`.** Run `uv lock` after changing it; code reads it through `importlib.metadata`. A plugin copied into a user's cache gets new commits only when the version changes, so a push that changes anything in the repository but `README.md`, `CLAUDE.md`, `tests/` and `.github/` raises it: the minor where a command, skill, option or rule is added or removed, or a command, skill or option changes what it asks for, or a format breaks, while the version is 0.x; the patch for the rest, a rule's wording or thresholds adjusted included. `docs/` counts, since the skills read it.
+- **Publish to PyPI only when the user asks,** by pushing the version's tag (README, "Publishing"). A published version can't be replaced.
 - The arrangement JSON's schema is in docs/rendering.md; changes to it are breaking.
 - **The viewer is plain HTML, CSS and ES modules, with no bundler.** Its only npm dependency is playwright-core. npm keeps its default cache (`~/.npm`).
 - **Commit to `main` and push, once the tests pass:** `uv run pytest`, and `npm test` in `viewer/` where it changed, for a text-only change too, since `tests/test_skills.py` reads the skills and docs. Work done on a separate branch is merged into `main` and pushed once it's finished. Commit messages are conventional commits (`feat(scope): …`, `chore: …`).

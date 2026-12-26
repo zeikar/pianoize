@@ -1,0 +1,50 @@
+# Publishes the package to PyPI when a version tag is pushed: `v` and the version in pyproject.toml.
+# PyPI trusts this workflow and its `pypi` environment, so there is no token to keep. The build
+# runs apart from the job that may publish.
+name: Publish
+
+on:
+  push:
+    tags: [v*]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - name: The tag is the package's version
+        run: test "$GITHUB_REF_NAME" = "v$(uv version --short)"
+      - run: uv run --python 3.12 --frozen --extra dev pytest
+      - run: uv build
+      - name: The wheel runs on its own and brings the viewer
+        working-directory: ${{ runner.temp }}
+        run: |
+          uv run --no-project --isolated --with "$GITHUB_WORKSPACE"/dist/*.whl python -c '
+          from pianoize import video
+          for name in ("index.html", "css/style.css", "js/main.js", "tools/capture.mjs", "package-lock.json"):
+              assert (video.VIEWER / name).is_file(), name
+          '
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pianoize
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - run: uv publish --trusted-publishing always
