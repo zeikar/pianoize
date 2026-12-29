@@ -10,7 +10,7 @@ from pianoize import __version__, arrangement
 from pianoize.cli import app
 
 ROOT = Path(__file__).resolve().parents[1]
-# Each skill's directory under skills/, and the doc of the commands it runs.
+# Each skill's directory under .agents/skills/, and the doc of the commands it runs.
 SKILLS = {
     "arrange-cover": ROOT / "docs" / "arranging.md",
     "arrange-transcription": ROOT / "docs" / "arranging.md",
@@ -31,12 +31,13 @@ FLAG = re.compile(r"(?<![^\s\[])--?[A-Za-z][A-Za-z-]*")  # after a space or a [,
 # A file a skill names in code, from the skill's directory: one of its references, its own SKILL.md
 # or another skill's, or a rule file the arranging skills share.
 REFERENCE = re.compile(
-    r"`(references/[\w.-]+\.md|(?:\.\./[a-z-]+/)?SKILL\.md|\.\./\.\./arranging/[\w-]+\.md)`"
+    r"`(references/[\w.-]+\.md|(?:\.\./[a-z-]+/)?SKILL\.md|\.\./\.\./\.\./arranging/[\w-]+\.md)`"
 )
 # A relative path in code: each must be one REFERENCE matches, or it would go unchecked.
 RELATIVE = re.compile(r"`(\.\./[^`\s]+\.md)`")
 # The rule files the arranging skills share, which their dispatch prompts name by path, and the
 # names the shared files use for each other.
+SKILL_DIR = ROOT / ".agents" / "skills"
 SHARED = ROOT / "arranging"
 PROMPT_FILE = re.compile(r"<root>/arranging/([\w-]+\.md)")
 BARE = re.compile(r"`([a-z-]+\.md)`")
@@ -103,7 +104,7 @@ def _text(path: Path) -> str:
 def _documents(skill: str) -> list[Path]:
     """A skill's SKILL.md, its references, the shared rule files for an arranging skill, and its
     doc."""
-    directory = ROOT / "skills" / skill
+    directory = SKILL_DIR / skill
     shared = sorted(SHARED.glob("*.md")) if skill in ARRANGING_SKILLS else []
     references = sorted((directory / "references").glob("*.md"))
     return [directory / "SKILL.md", *references, *shared, SKILLS[skill]]
@@ -243,15 +244,15 @@ def test_the_arranging_skills_dispatch_the_arranger():
     # Codex hands a subagent the whole conversation by default, past the clean room.
     assert '`fork_turns: "none"`' in session
     for skill in ARRANGING_SKILLS:
-        text = _text(ROOT / "skills" / skill / "SKILL.md")
+        text = _text(SKILL_DIR / skill / "SKILL.md")
         assert "Workflow: <root>/arranging/workflow.md" in text, skill
-        assert "`../../arranging/main-session.md`" in text, skill  # its only route to the steps
+        assert "`../../../arranging/main-session.md`" in text, skill  # its only route to the steps
         assert skill in _text(agent), skill
 
 
 @pytest.mark.parametrize("skill", ARRANGING_SKILLS)
 def test_each_arranging_skill_names_its_combination(skill):
-    text = _text(ROOT / "skills" / skill / "SKILL.md")
+    text = _text(SKILL_DIR / skill / "SKILL.md")
     front_end, modes = COMBINATIONS[skill]
     rows = MODE_ROW.findall(text)
     lines = _prompt(text, skill).splitlines()
@@ -274,18 +275,18 @@ def test_each_arranging_skill_names_its_combination(skill):
 @pytest.mark.parametrize("skill", CLEAN_ROOM_SKILLS)
 def test_the_clean_room_skills_read_no_cover(skill):
     # It asks for no cover and gives the arranger none, under the rule both skills state alike.
-    text = _text(ROOT / "skills" / skill / "SKILL.md")
+    text = _text(SKILL_DIR / skill / "SKILL.md")
     assert "Cover:" not in _prompt(text, skill)
     assert "<cover>" not in text and "`cover.mid`" not in text
     [rule] = CLEAN_ROOM_RULE.findall(text)
     for other in CLEAN_ROOM_SKILLS:
-        assert CLEAN_ROOM_RULE.findall(_text(ROOT / "skills" / other / "SKILL.md")) == [rule], other
+        assert CLEAN_ROOM_RULE.findall(_text(SKILL_DIR / other / "SKILL.md")) == [rule], other
 
 
 def test_the_clean_room_skills_give_the_stem_table_for_the_audio_check():
     # Only the transcription paths check a line against the recording; the cover's has no table.
     for skill in ARRANGING_SKILLS:
-        prompt = _prompt(_text(ROOT / "skills" / skill / "SKILL.md"), skill)
+        prompt = _prompt(_text(SKILL_DIR / skill / "SKILL.md"), skill)
         stems = [line for line in prompt.splitlines() if line.startswith("Stems:")]
         expected = ["Stems: '<stems>' (or: none)"] if skill in CLEAN_ROOM_SKILLS else []
         assert stems == expected, skill
@@ -298,7 +299,7 @@ def test_the_clean_room_skills_give_the_stem_table_for_the_audio_check():
 
 
 def test_the_nds_skill_gives_the_loop_and_reads_velocities():
-    prompt = _prompt(_text(ROOT / "skills" / "arrange-nds" / "SKILL.md"), "arrange-nds")
+    prompt = _prompt(_text(SKILL_DIR / "arrange-nds" / "SKILL.md"), "arrange-nds")
     assert "Loop: <loop>" in prompt.splitlines()
     assert "Cover:" not in prompt and "Melody: none" in prompt.splitlines()
     for name in ("front-end-nds.md", "right-hand-taking-away.md"):
@@ -320,7 +321,7 @@ def test_the_notes_record_the_dispatch_for_a_later_session():
 
 
 def test_the_prepare_skill_sets_up_and_prepares_into_a_directory():
-    lines = list(_command_lines(_text(ROOT / "skills" / "prepare-song" / "SKILL.md")))
+    lines = list(_command_lines(_text(SKILL_DIR / "prepare-song" / "SKILL.md")))
     assert "setup" in {name for name, _ in lines}
     assert any(name == "prepare" and "-o" in flags for name, flags in lines)
     assert any(name == "prepare" and "--melody-track" in flags for name, flags in lines)
@@ -328,7 +329,7 @@ def test_the_prepare_skill_sets_up_and_prepares_into_a_directory():
 
 @pytest.mark.parametrize("skill", SKILLS)
 def test_named_references_exist(skill):
-    directory = ROOT / "skills" / skill
+    directory = SKILL_DIR / skill
     documents = [directory / "SKILL.md", *sorted((directory / "references").glob("*.md"))]
     named = [(path.name, name) for path in documents for name in REFERENCE.findall(_text(path))]
     assert named, "the skill names no reference"
@@ -352,8 +353,8 @@ def test_what_the_shared_files_name_exists():
 def test_no_skill_cites_another_skills_references():
     # What two skills share is in arranging/, not in one skill's references.
     documents = [
-        *sorted((ROOT / "skills").glob("*/SKILL.md")),
-        *sorted((ROOT / "skills").glob("*/references/*.md")),
+        *sorted(SKILL_DIR.glob("*/SKILL.md")),
+        *sorted(SKILL_DIR.glob("*/references/*.md")),
         *sorted(SHARED.glob("*.md")),
     ]
     assert documents
@@ -365,7 +366,7 @@ def test_references_need_no_plugin_root():
     # Claude Code substitutes ${CLAUDE_PLUGIN_ROOT} only in SKILL.md, never in the files it names.
     references = [
         *sorted(SHARED.glob("*.md")),
-        *sorted((ROOT / "skills").glob("*/references/*.md")),
+        *sorted(SKILL_DIR.glob("*/references/*.md")),
     ]
     assert references
     for path in references:
@@ -393,9 +394,11 @@ def test_both_plugins_install_the_package_at_its_version(manifest, marketplace_d
 def test_codex_loads_the_shared_skills():
     plugin = json.loads(_text(ROOT / ".codex-plugin" / "plugin.json"))
     directory = ROOT / plugin["skills"]
-    assert directory == ROOT / "skills"
+    assert directory == SKILL_DIR
     # Codex started in a checkout reads this one, with no plugin installed.
-    assert (ROOT / ".agents" / "skills").resolve() == directory.resolve()
+    assert directory.is_dir() and not directory.is_symlink()
+    claude = json.loads(_text(ROOT / ".claude-plugin" / "plugin.json"))
+    assert ROOT / claude["skills"] == directory
     skills = {path.parent.name: _frontmatter(path) for path in directory.glob("*/SKILL.md")}
     assert skills.keys() == SKILLS.keys()
     for name, front in skills.items():

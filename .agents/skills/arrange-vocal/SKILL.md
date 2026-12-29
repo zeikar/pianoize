@@ -28,7 +28,7 @@ Ask the user for any input that is missing and stop until you have it. The `prep
 
 ## The command line
 
-In Codex, resolve `../..` from the directory containing this `SKILL.md` to get the plugin root. In Claude Code, use `${CLAUDE_PLUGIN_ROOT}`. Read **`../../arranging/main-session.md`** and follow it to set the command line and dispatch the arranger with the prompt below.
+In Codex, resolve `../../..` from the directory containing this `SKILL.md` to get the plugin root. In Claude Code, use `${CLAUDE_PLUGIN_ROOT}`. Read **`../../../arranging/main-session.md`** and follow it to set the command line and dispatch the arranger with the prompt below.
 
 ## Modes
 
@@ -56,7 +56,7 @@ Task: arrange
 
 ## Output files
 
-All in `<out>`. The front end adds these two; the rest are under "Output files" in `../../arranging/main-session.md`.
+All in `<out>`. The front end adds these two; the rest are under "Output files" in `../../../arranging/main-session.md`.
 
 | file | written by | holds |
 | --- | --- | --- |
@@ -65,8 +65,8 @@ All in `<out>`. The front end adds these two; the rest are under "Output files" 
 
 ## Additional resources
 
-- **`../../arranging/main-session.md` and `../../arranging/workflow.md`:** the two sides. Yours: the command line, the rules, the steps from dispatch to approval, and the output files. The arranger's: its rules, commands, steps, `notes.md` outline and report, and the rule files it reads beside it, how to read the dump and the arranging rules every arrangement shares.
-- **`../../arranging/front-end-transcription.md`:** the arranger's clean room, the grid and its regrid, how to read `C` and the melody without a cover.
-- **`../../arranging/right-hand-full.md` and `../../arranging/left-hand-accompaniment.md`:** the hands: the right for listening, the melody on top and the band's parts in its register under it; the left as a pianist's accompaniment, within the check's limits; in the intermediate mode, `../../arranging/right-hand-intermediate.md` and `../../arranging/left-hand-intermediate.md`, both hands within an intermediate pianist's limits.
-- **`../../arranging/audio-check.md`:** the arranger's audio check: `check-line` on the melody and each section's tune, how to weigh what it lists against the transcription, `read-stem` on a bar where the transcription lost a line, and the lines it can't cover.
+- **`../../../arranging/main-session.md` and `../../../arranging/workflow.md`:** the two sides. Yours: the command line, the rules, the steps from dispatch to approval, and the output files. The arranger's: its rules, commands, steps, `notes.md` outline and report, and the rule files it reads beside it, how to read the dump and the arranging rules every arrangement shares.
+- **`../../../arranging/front-end-transcription.md`:** the arranger's clean room, the grid and its regrid, how to read `C` and the melody without a cover.
+- **`../../../arranging/right-hand-full.md` and `../../../arranging/left-hand-accompaniment.md`:** the hands: the right for listening, the melody on top and the band's parts in its register under it; the left as a pianist's accompaniment, within the check's limits; in the intermediate mode, `../../../arranging/right-hand-intermediate.md` and `../../../arranging/left-hand-intermediate.md`, both hands within an intermediate pianist's limits.
+- **`../../../arranging/audio-check.md`:** the arranger's audio check: `check-line` on the melody and each section's tune, how to weigh what it lists against the transcription, `read-stem` on a bar where the transcription lost a line, and the lines it can't cover.
 - **pianoize's `agents/arranger.md` and `docs/arranging.md`:** the subagent's definition, its tools limited to the shell and the files; the score format, every command, the check's limits and the output formats.

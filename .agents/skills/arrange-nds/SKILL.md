@@ -25,7 +25,7 @@ Ask the user for any input that is missing and stop until you have it.
 
 ## The command line
 
-In Codex, resolve `../..` from the directory containing this `SKILL.md` to get the plugin root. In Claude Code, use `${CLAUDE_PLUGIN_ROOT}`. Read **`../../arranging/main-session.md`** and follow it to set the command line and dispatch the arranger with the prompt below.
+In Codex, resolve `../../..` from the directory containing this `SKILL.md` to get the plugin root. In Claude Code, use `${CLAUDE_PLUGIN_ROOT}`. Read **`../../../arranging/main-session.md`** and follow it to set the command line and dispatch the arranger with the prompt below.
 
 ## Modes
 
@@ -56,11 +56,11 @@ Task: arrange
 
 ## Listening
 
-A full arrangement is settled by ear, a passage at a time. Beside what `../../arranging/main-session.md` has you relay, tell the user which lines were taken out whole, which were kept over the tune and which bursts were joined or kept, by time. Where the user is torn over one of them, have the arranger make the other version in a new directory, so that the two can be heard side by side. Copy the whole of `<out>` there but `arranged.*`: the arranger's script, `first-score.txt` and `removed.json` are what it changes a version with. Send the new `Out:` line with the task.
+A full arrangement is settled by ear, a passage at a time. Beside what `../../../arranging/main-session.md` has you relay, tell the user which lines were taken out whole, which were kept over the tune and which bursts were joined or kept, by time. Where the user is torn over one of them, have the arranger make the other version in a new directory, so that the two can be heard side by side. Copy the whole of `<out>` there but `arranged.*`: the arranger's script, `first-score.txt` and `removed.json` are what it changes a version with. Send the new `Out:` line with the task.
 
 ## Output files
 
-All in `<out>`. This path adds these; the rest are under "Output files" in `../../arranging/main-session.md`.
+All in `<out>`. This path adds these; the rest are under "Output files" in `../../../arranging/main-session.md`.
 
 | file | written by | holds |
 | --- | --- | --- |
@@ -70,8 +70,8 @@ All in `<out>`. This path adds these; the rest are under "Output files" in `../.
 
 ## Additional resources
 
-- **`../../arranging/main-session.md` and `../../arranging/workflow.md`:** the two sides. Yours: the command line, the rules, the steps from dispatch to approval, and the output files. The arranger's: its rules, commands, steps, `notes.md` outline and report, and the rule files it reads beside it.
-- **`../../arranging/front-end-nds.md`:** what a game's notes are and are not, the grid, the tune, the loop and the ending.
-- **`../../arranging/right-hand-taking-away.md` and `../../arranging/left-hand-taking-away.md`:** the full mode's method, for both hands: what goes first, how to weigh a note by its velocity and the passage's density, and what stays as it is.
-- **`../../arranging/right-hand-playable.md`, `../../arranging/left-hand-accompaniment.md`, `../../arranging/right-hand-intermediate.md` and `../../arranging/left-hand-intermediate.md`:** the hands of the other two modes, as the other arranging skills use them.
+- **`../../../arranging/main-session.md` and `../../../arranging/workflow.md`:** the two sides. Yours: the command line, the rules, the steps from dispatch to approval, and the output files. The arranger's: its rules, commands, steps, `notes.md` outline and report, and the rule files it reads beside it.
+- **`../../../arranging/front-end-nds.md`:** what a game's notes are and are not, the grid, the tune, the loop and the ending.
+- **`../../../arranging/right-hand-taking-away.md` and `../../../arranging/left-hand-taking-away.md`:** the full mode's method, for both hands: what goes first, how to weigh a note by its velocity and the passage's density, and what stays as it is.
+- **`../../../arranging/right-hand-playable.md`, `../../../arranging/left-hand-accompaniment.md`, `../../../arranging/right-hand-intermediate.md` and `../../../arranging/left-hand-intermediate.md`:** the hands of the other two modes, as the other arranging skills use them.
 - **pianoize's `agents/arranger.md` and `docs/arranging.md`:** the subagent's definition, its tools limited to the shell and the files; the score format, every command, the check's limits and the output formats.

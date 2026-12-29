@@ -414,7 +414,7 @@ A cover whose [meter](#meter) changes, or a type 2 cover, melody or source, prin
 
 ## Running the skills
 
-Four arranging skills run the [workflow](#workflow) above. Two write from tsumugi's transcription under a clean-room rule, reading no cover: `arrange-vocal`, in `skills/arrange-vocal/`, for a sung song, a right hand for listening over a pianist's left hand; and `arrange-transcription`, in `skills/arrange-transcription/`, for an instrumental, the band's layers in both hands, or on request a playable arrangement. `arrange-nds`, in `skills/arrange-nds/`, writes from the notes `extract-nds` read out of a Nintendo DS game, by taking away from all of them what is too much on a piano. `arrange-cover`, in `skills/arrange-cover/`, writes from the cover. All four can write an intermediate arrangement on request.
+Four arranging skills run the [workflow](#workflow) above. Two write from tsumugi's transcription under a clean-room rule, reading no cover: `arrange-vocal`, in `.agents/skills/arrange-vocal/`, for a sung song, a right hand for listening over a pianist's left hand; and `arrange-transcription`, in `.agents/skills/arrange-transcription/`, for an instrumental, the band's layers in both hands, or on request a playable arrangement. `arrange-nds`, in `.agents/skills/arrange-nds/`, writes from the notes `extract-nds` read out of a Nintendo DS game, by taking away from all of them what is too much on a piano. `arrange-cover`, in `.agents/skills/arrange-cover/`, writes from the cover. All four can write an intermediate arrangement on request.
 
 Each `SKILL.md` gives the main session the inputs, modes and prompt for a separate arranger subagent. Claude Code registers [the arranger](../agents/arranger.md) as `pianoize:arranger` with shell and file tools only. In Codex, or whenever that type is unavailable, a fresh general-purpose subagent reads the same definition first. It follows the shell and file restriction by instruction. Both clients use the same [plugin files](#the-plugin).
 
@@ -465,14 +465,14 @@ The two clean-room skills' prompts also give the arranger a `Stems:` line, the [
 
 ### The plugin
 
-[Install pianoize in Claude Code or Codex](../README.md#quick-start). Both marketplaces point at the repository root, so both clients install all seven skills in `skills/`, the shared rules in `arranging/`, the arranger definition, the docs, the Python CLI and the viewer together. The other three skills are [prepare-song](preparing.md#running-the-skill), which makes the arranging inputs from a recording, [extract-nds](preparing.md#extracting-from-a-nintendo-ds-game), which reads them from a Nintendo DS game, and [make-video](rendering.md#running-the-skill), which renders an approved arrangement and writes the upload text.
+[Install pianoize in Claude Code or Codex](../README.md#quick-start). Both marketplaces point at the repository root, so both clients install all seven skills in `.agents/skills/`, the shared rules in `arranging/`, the arranger definition, the docs, the Python CLI and the viewer together. The other three skills are [prepare-song](preparing.md#running-the-skill), which makes the arranging inputs from a recording, [extract-nds](preparing.md#extracting-from-a-nintendo-ds-game), which reads them from a Nintendo DS game, and [make-video](rendering.md#running-the-skill), which renders an approved arrangement and writes the upload text.
 
 | client | plugin | marketplace | how a skill locates the installed root |
 | --- | --- | --- | --- |
 | Claude Code | `.claude-plugin/plugin.json` | `.claude-plugin/marketplace.json` | Claude Code expands `${CLAUDE_PLUGIN_ROOT}` in `SKILL.md`. |
-| Codex | `.codex-plugin/plugin.json` | `.agents/plugins/marketplace.json` | The root is two directories above the folder containing `SKILL.md`. |
+| Codex | `.codex-plugin/plugin.json` | `.agents/plugins/marketplace.json` | The root is three directories above the folder containing `SKILL.md`. |
 
-The skills run `uv run --project '<root>' pianoize <command> …` from the user's working directory, keeping `work/` there. In a Claude Code checkout, `.claude/settings.json` also registers the checkout as a marketplace and enables the plugin, so all seven skills run from the working tree once the first session's trust prompt is accepted; `claude plugin marketplace add .` does the same by hand. In Codex, `.agents/skills`, a link to `skills/`, gives a checkout the same seven skills with no plugin installed.
+The skills run `uv run --project '<root>' pianoize <command> …` from the user's working directory, keeping `work/` there. In a Claude Code checkout, `.claude/settings.json` also registers the checkout as a marketplace and enables the plugin, so all seven skills run from the working tree once the first session's trust prompt is accepted; `claude plugin marketplace add .` does the same by hand. In Codex, `.agents/skills` gives a checkout the same seven skills with no plugin installed.
 
 ### Known gaps
 

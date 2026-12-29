@@ -29,7 +29,7 @@ Ask the user for any input that is missing and stop until you have it.
 
 ## The command line
 
-- **Plugin root.** In Codex, resolve `../..` from the directory containing this `SKILL.md` to get the plugin root. In Claude Code, use `${CLAUDE_PLUGIN_ROOT}`. If it is missing, unexpanded or lacks `pyproject.toml`, use the current pianoize checkout. If neither is available, tell the user to install the pianoize plugin and stop.
+- **Plugin root.** In Codex, resolve `../../..` from the directory containing this `SKILL.md` to get the plugin root. In Claude Code, use `${CLAUDE_PLUGIN_ROOT}`. If it is missing, unexpanded or lacks `pyproject.toml`, use the current pianoize checkout. If neither is available, tell the user to install the pianoize plugin and stop.
 - **Command line.** Set `<root>` to the absolute path of that directory. Run `uv run --project '<root>' pianoize <command> …` from the user's working directory so `work/` stays there. The docs are in `<root>/docs/`. Below, `pianoize <command> …` stands for that command line.
 - **Codex's sandbox** blocks this command line by default, since it writes to `~/.cache` and `<root>`, and `render-video` opens Chrome. It blocks a `uvx` download the same way. Request the user's approval to run them outside the sandbox, rather than stopping or working around it.
 - Without `uv` on `PATH` (`command -v uv`), tell the user to install it (https://docs.astral.sh/uv/) and stop.
