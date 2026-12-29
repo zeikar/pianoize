@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -35,6 +36,7 @@ def clean_env(monkeypatch, tmp_path):
         "STEM_SPLITTER_CACHE", "DYLD_FALLBACK_LIBRARY_PATH", "HF_HUB_OFFLINE",
     ):  # fmt: skip
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "user"))
     monkeypatch.setenv("HOME", str(tmp_path / "user"))
 
 
@@ -133,6 +135,13 @@ def test_from_env_uses_home(monkeypatch, tmp_path):
 
 def _setup(*options: str):
     return CliRunner().invoke(app, ["setup", *options])
+
+
+def test_fake_tools_refuse_path_search_and_external_commands(fake_installers):
+    for command in ("unlisted-fixture-tool", sys.executable):
+        with pytest.raises(AssertionError, match="refusing to launch"):
+            subprocess.run([command, "--version"], check=True)
+    assert fake_installers.calls() == []
 
 
 def test_setup_installs_only_what_is_mit_by_default(fake_installers, tmp_path):
@@ -316,7 +325,9 @@ def test_setup_stops_at_a_failed_clone_and_clones_again(fake_installers, monkeyp
     result = _setup()
 
     assert result.exit_code == 1
-    assert "git clone failed with exit code 1; see the output above" in result.output
+    name = "git.exe" if os.name == "nt" else "git"
+    git = shlex.quote(str(fake_installers.home.parent / "bin" / name))
+    assert f"{git} clone failed with exit code 1; see the output above" in result.output
     # Streamed, not captured: git's own message reached the terminal.
     assert "fatal: fake git: clone failed" in capfd.readouterr().err
     assert not install.tsumugi_dir.exists()
@@ -561,7 +572,7 @@ def test_generate_returns_the_cover(fake_install, monkeypatch, tmp_path):
 
 
 def test_generate_names_the_cover_it_did_not_write(fake_install, tmp_path):
-    fake_install.install.cover_python.write_text("#!/bin/sh\necho 'no cover'\n")
+    fake_install.install.cover_python.write_text("print('no cover')\n")
     expected = tmp_path / "cover" / "source_ch0_0.mid"
 
     with pytest.raises(tsumugi.TsumugiError, match=re.escape(f"wrote no {expected}")):
@@ -635,7 +646,7 @@ def test_a_failing_splitter_names_its_error_and_its_log(fake_install, tmp_path):
 
 
 def test_measure_names_a_stem_the_splitter_did_not_write(fake_install, tmp_path):
-    fake_install.install.tsumugi_python.write_text("#!/bin/sh\necho 'separated'\n")
+    fake_install.install.tsumugi_python.write_text("print('separated')\n")
     log = tmp_path / "stems.log"
 
     with pytest.raises(tsumugi.TsumugiError) as info:
@@ -670,5 +681,6 @@ def test_an_interrupted_transcribe_stops_the_worker(
         tsumugi.transcribe(fake_install.install, _wav(tmp_path), tmp_path / "source.mid", log)
 
     [proc] = interrupt_after_started
-    assert proc.returncode == -signal.SIGTERM
+    # Popen.terminate() uses TerminateProcess with exit code 1 on Windows.
+    assert proc.returncode == (1 if os.name == "nt" else -signal.SIGTERM)
     assert log.read_text(encoding="utf-8").splitlines() == ["started"]
