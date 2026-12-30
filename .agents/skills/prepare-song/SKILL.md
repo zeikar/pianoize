@@ -33,7 +33,7 @@ Single-quote every path in a command, writing a `'` inside it as `'\''`: song fi
 
 ## Running pianoize
 
-- **Plugin root.** In Codex, resolve `../..` from the directory containing this `SKILL.md` to get the plugin root. In Claude Code, use `${CLAUDE_PLUGIN_ROOT}`. If it is missing, unexpanded or lacks `pyproject.toml`, use the current pianoize checkout. If neither is available, tell the user to install the pianoize plugin and stop.
+- **Plugin root.** In Codex, resolve `../../..` from the directory containing this `SKILL.md` to get the plugin root. In Claude Code, use `${CLAUDE_PLUGIN_ROOT}`. If it is missing, unexpanded or lacks `pyproject.toml`, use the current pianoize checkout. If neither is available, tell the user to install the pianoize plugin and stop.
 - **Command line.** Set `<root>` to the absolute path of that directory. Run `uv run --project '<root>' pianoize <command> …` from the user's working directory so `work/` stays there. The docs are in `<root>/docs/`. The first run may take a few minutes to build the environment.
 - **Codex's sandbox** blocks this command line by default, since it writes to `~/.cache` and `<root>`. It blocks the `uvx` download of a link the same way. Request the user's approval to run both outside the sandbox, rather than stopping or working around it.
 - Without `uv` on `PATH`, tell the user to install it (https://docs.astral.sh/uv/) and stop.
