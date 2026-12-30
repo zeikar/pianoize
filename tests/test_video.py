@@ -1,6 +1,7 @@
 import json
 import math
 import os
+import shlex
 import shutil
 import struct
 import subprocess
@@ -307,6 +308,7 @@ def test_loudness_gain_stops_at_the_true_peak_ceiling():
     assert video.loudness_gain(-24.2, -8.9) == (pytest.approx(7.9), True)
 
 
+@pytest.mark.usefixtures("fake_scripts")
 def test_match_loudness_scales_the_audio(tmp_path, synth):
     wav = tmp_path / "audio.wav"
     soundfile.write(wav, synth, SAMPLE_RATE, subtype="FLOAT")
@@ -380,6 +382,7 @@ def _render(inputs: dict[str, Path], out: Path):
     return CliRunner().invoke(app, [*args, "--soundfont", str(inputs["soundfont"]), "-o", str(out)])
 
 
+@pytest.mark.usefixtures("fake_scripts")
 def test_render_video_replaces_the_output(inputs, tmp_path, monkeypatch, fake_fluidsynth, stopped):
     _encoders(monkeypatch, tmp_path, 0)
     out = tmp_path / "out.mp4"
@@ -400,6 +403,7 @@ def test_render_video_replaces_the_output(inputs, tmp_path, monkeypatch, fake_fl
     assert not list(tmp_path.glob(".video-*"))
 
 
+@pytest.mark.usefixtures("fake_scripts")
 def test_render_video_keeps_the_output_when_ffmpeg_fails(
     inputs, tmp_path, monkeypatch, fake_fluidsynth, stopped
 ):
@@ -571,7 +575,8 @@ def test_render_video_refuses_a_score_that_is_not_playable(scored, inputs):
     score = inputs["midi"].parent / "score.txt"
     assert error == (
         f"error: {score}: the sheet needs a playable score, and the check finds 7 problems; "
-        f"see pianoize check-arrangement {score} --cover {inputs['midi']}"
+        f"see pianoize check-arrangement {shlex.quote(str(score))} "
+        f"--cover {shlex.quote(str(inputs['midi']))}"
     )
     assert len(shown) == 5
     # As the check prints it.
@@ -713,11 +718,15 @@ def _encode(tmp_path: Path, node: str, ffmpeg: str) -> None:
     video.encode(tools, "http://127.0.0.1:1/", moments, tmp_path / "a.wav", tmp_path / "o.mp4")
 
 
+@pytest.mark.usefixtures("fake_scripts")
 def test_encode_names_an_ffmpeg_that_dies_without_hanging(tmp_path):
     node = """
 import os, signal, sys, time
 signal.signal(signal.SIGTERM, signal.SIG_IGN)  # as under Playwright: only a failed write ends it
-signal.alarm(10)  # so a hang fails the test instead of stalling the suite
+import threading
+watchdog = threading.Timer(10, os._exit, args=(124,))
+watchdog.daemon = True
+watchdog.start()
 try:
     sys.stdout.buffer.write(bytes(1_000_000))
     sys.stdout.flush()
@@ -740,6 +749,7 @@ sys.exit("pipe:: Invalid data found when processing input")
     assert time.monotonic() - start < 5
 
 
+@pytest.mark.usefixtures("fake_scripts")
 def test_encode_names_a_node_that_fails_after_ffmpeg_succeeds(tmp_path):
     node = "import sys\nsys.stdout.buffer.write(b'frame')\nsys.exit(3)\n"
     ffmpeg = "import sys\nsys.stdin.buffer.read()\n"
@@ -748,6 +758,7 @@ def test_encode_names_a_node_that_fails_after_ffmpeg_succeeds(tmp_path):
         _encode(tmp_path, node, ffmpeg)
 
 
+@pytest.mark.usefixtures("fake_scripts")
 def test_encode_names_node_when_ffmpeg_fails_on_an_empty_input(tmp_path):
     node = "import sys\nsys.exit(1)\n"
     ffmpeg = """
@@ -762,6 +773,7 @@ if not sys.stdin.buffer.read():
     assert "ffmpeg" not in str(caught.value)
 
 
+@pytest.mark.usefixtures("fake_scripts")
 def test_encode_stops_node_when_ffmpeg_cannot_start(tmp_path, monkeypatch):
     started = []
     popen = subprocess.Popen

@@ -1,3 +1,4 @@
+import os
 import re
 import signal
 from pathlib import Path
@@ -380,7 +381,8 @@ def test_a_stopped_run_stops_the_worker_and_leaves_no_scratch(
     # Typer's KeyboardInterrupt path: exit 130, as a shell reports a SIGINT.
     assert result.exit_code == 130, result.output
     [proc] = interrupt_after_started
-    assert proc.returncode == -signal.SIGTERM
+    # Popen.terminate() uses TerminateProcess with exit code 1 on Windows.
+    assert proc.returncode == (1 if os.name == "nt" else -signal.SIGTERM)
     assert listing(out) == ["song.wav", "transcribe.log"]
 
 
