@@ -16,7 +16,7 @@ Rhythms for the left hand to choose from, section by section. It is a list, not 
    - No drums: 2, 3 or 4; 5 for a light texture.
 
    **Density outranks this list and step 3.** Where the pattern you'd choose, from the drums or the band's own figure, strikes less often than "Density rises through the song" in `left-hand-accompaniment.md` asks, take a denser one that also fits, 8 before 6 and 18 before 15, even if the song has used it; except where the band itself thins the section ("Drops, builds and hits" there).
-3. **A chorus is not its verse's pattern**, and a verse keeps one pattern to its end, unless its drums or strum change inside it. A pre-chorus may be a third, and a bridge a fourth. Where two fit as well, take the one the song hasn't used. Low octaves added to the verse's pattern are still the verse's pattern.
+3. **A chorus is not its verse's pattern**, and a verse keeps one pattern to its end, unless its drums or strum change inside it. A pre-chorus may be a third, and a bridge a fourth. Where two fit as well, take the one the song hasn't used, except in a later verse, which keeps the first's ("Density rises through the song" in `left-hand-accompaniment.md`). Low octaves added to the verse's pattern are still the verse's pattern.
 4. **In a verse the bass is a single root,** or an octave at `0` alone; a chorus takes its pattern's octaves. A first verse takes a pattern of four or five strikes, or three where the band's own accents are that few (12).
 5. **Record it** under "Left-hand figures" in `notes.md`: the section, the pattern's name, and what in the band it follows. Name each in the report, so the user can ask for another by name.
 
