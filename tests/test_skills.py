@@ -10,6 +10,7 @@ from pianoize import __version__, arrangement
 from pianoize.cli import app
 
 ROOT = Path(__file__).resolve().parents[1]
+SKILL_DIR = ROOT / ".agents" / "skills"
 # Each skill's directory under .agents/skills/, and the doc of the commands it runs.
 SKILLS = {
     "arrange-cover": ROOT / "docs" / "arranging.md",
@@ -37,7 +38,6 @@ REFERENCE = re.compile(
 RELATIVE = re.compile(r"`(\.\./[^`\s]+\.md)`")
 # The rule files the arranging skills share, which their dispatch prompts name by path, and the
 # names the shared files use for each other.
-SKILL_DIR = ROOT / ".agents" / "skills"
 SHARED = ROOT / "arranging"
 PROMPT_FILE = re.compile(r"<root>/arranging/([\w-]+\.md)")
 BARE = re.compile(r"`([a-z-]+\.md)`")
