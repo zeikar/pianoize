@@ -19,6 +19,14 @@ jobs:
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       - run: uv run --python 3.12 --frozen --extra dev pytest
 
+  windows-python:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - run: uv run --python 3.12 --frozen --extra dev pytest -vv
+
   viewer:
     runs-on: ubuntu-latest
     defaults:
