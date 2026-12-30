@@ -236,11 +236,31 @@ class FakePython:
 
     def calls(self) -> list[list[str]]:
         """Every fake program's argv in order, the program named by its file name."""
-        return [[Path(r["argv"][0]).name, *r["argv"][1:]] for r in self.records()]
+        return [
+            [Path(argv[0]).name.removesuffix(".exe"), *argv[1:]]
+            for argv in (r["argv"] for r in self.records())
+        ]
 
 
 @pytest.fixture
-def fake_python(tmp_path, monkeypatch) -> FakePython:
+def fake_scripts(tmp_path, monkeypatch):
+    # Run the generated scripts with the test interpreter, including on Windows where
+    # CreateProcess cannot execute a shebang. Never dispatch an unexpected real tool.
+    popen = subprocess.Popen
+
+    def run_script(argv, *args, **kwargs):
+        script = Path(argv[0])
+        if not script.is_absolute() or not script.resolve().is_relative_to(tmp_path.resolve()):
+            raise AssertionError(f"refusing to launch {script}")
+        if not script.exists():  # Exercise CreateProcess/exec's missing-file error.
+            return popen(argv, *args, **kwargs)
+        return popen([sys.executable, "-I", *argv], *args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "Popen", run_script)
+
+
+@pytest.fixture
+def fake_python(tmp_path, monkeypatch, fake_scripts) -> FakePython:
     """An interpreter script that logs its calls. As `-c CODE REPO REVISION CACHE` it stands in
     for setup's snapshot download: it writes the weights files into CACHE's snapshot of REPO at
     REVISION, leaving out $FAKE_PYTHON_LEAVE_OUT, and prints the snapshot. HF_HUB_CACHE is set to
@@ -438,7 +458,7 @@ class FakeInstallers(FakePython):
 
 @pytest.fixture
 def fake_installers(tmp_path, monkeypatch, fake_python) -> FakeInstallers:
-    """`git` and `uv` scripts first on PATH that log their calls with the fake interpreter's,
+    """`git` and `uv` scripts on an isolated PATH that log their calls with the fake interpreter's,
     PIANOIZE_HOME set to tmp_path/home and the test run from tmp_path. `git clone URL DIR` makes
     DIR, with the cover worker when URL is the cover's, then fails if $FAKE_GIT_CLONE_FAILS is
     set; `git checkout` only logs. `uv sync` and `uv venv DIR` put the fake interpreter where the
@@ -465,15 +485,16 @@ if args[0] == "clone":
 elif args[0] != "checkout":
     sys.exit(f"fake git: unexpected arguments {{args}}")
 """
+    interpreter = "Scripts/python.exe" if os.name == "nt" else "bin/python"
     uv = f"""
 # Real uv's project commands, such as `uv sync`, warn about a VIRTUAL_ENV that is not the
 # project's env; setup drops it, and this checks it does.
 if "VIRTUAL_ENV" in os.environ:
     sys.exit("fake uv: VIRTUAL_ENV is set")
 if args[0] == "sync":
-    python = Path.cwd() / ".venv" / "bin" / "python"
+    python = Path.cwd() / ".venv" / {interpreter!r}
 elif args[0] == "venv":
-    python = Path(args[-1]) / "bin" / "python"
+    python = Path(args[-1]) / {interpreter!r}
 elif args[:2] == ["pip", "install"]:
     python = None
 else:
@@ -483,10 +504,12 @@ if python is not None:
     shutil.copy({str(fake_python.path)!r}, python)
 """
     for name, body in (("git", git), ("uv", uv)):
-        script = bin_dir / name
+        script = bin_dir / (name + ".exe" if os.name == "nt" else name)
         script.write_text(f"#!{sys.executable}\n" + log_call + body, encoding="utf-8")
         script.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("PATH", str(bin_dir))
+    if os.name == "nt":
+        monkeypatch.setenv("PATHEXT", ".exe")
     monkeypatch.setenv("PIANOIZE_HOME", str(tmp_path / "home"))
     # As `uv run pianoize` leaves it: pianoize's own venv.
     monkeypatch.setenv("VIRTUAL_ENV", str(tmp_path / "pianoize-venv"))
