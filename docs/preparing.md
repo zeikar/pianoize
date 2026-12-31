@@ -163,7 +163,7 @@ stems.npz: 212.4 s, guitar, other, piano, vocals
 
 ### The stem table
 
-`stems.npz` is what [`check-line`](arranging.md#checking-a-line-against-the-audio) compares a transcribed line with, what [`read-stem`](arranging.md#reading-a-stem) prints a few bars of, and what [`compare-repeats`](arranging.md#comparing-a-melodys-repeats) weighs a melody's repeats with. The last step runs tsumugi's stem splitter on a two-channel copy of `song.wav` (the recording itself when it has two channels; a mono one doubled, a wider one cut to its first two, as tsumugi's own pipeline does), into the scratch directory, then pianoize's worker (`src/pianoize/workers/stem_worker.py`) reads four of the six stems and writes the table. The stems themselves are never kept: the scratch directory is removed, and only the table is renamed into place.
+`stems.npz` is what [`check-line`](arranging.md#checking-a-line-against-the-audio) compares a transcribed line with, what [`read-stem`](arranging.md#reading-a-stem) prints a few bars of, and what [`compare-repeats`](arranging.md#comparing-a-melodys-repeats) weighs a melody's repeats with. The last step runs tsumugi's stem splitter on a two-channel copy of `song.wav` (the recording itself when it has two channels; a mono one doubled, a wider one cut to its first two, as tsumugi's own pipeline does), into the scratch directory, then pianoize's worker (`src/pianoize/workers/stem_worker.py`) reads four of the six stems and writes the table. Only the table is renamed into place. The stems stay in scratch until cleanup.
 
 The stems are separated a second time because Cover Studio's worker deletes the stems of the transcription's run and has no option to keep them, and pianoize runs it as installed, wrapped only to choose tsumugi's trackers. A step of its own also gives the table to a folder prepared before it. It runs last, so a failure or a stop there loses nothing the arranging already had.
 
@@ -229,11 +229,11 @@ The install is checked before any step, so even a run that would reuse every out
 
 ### Writing
 
-Each output appears whole or not at all. `song.wav`, `source.mid` and `melody.mid` are written by pianoize to a scratch file beside their destination and renamed into place. The tools write `transcription.mid`, `cover.mid` and `stems.npz` into a scratch directory, `.prepare-*` in `DIR`, from which each is renamed into place once its step succeeds. The scratch directory also holds tsumugi's stems, and the two-channel copy of a recording that isn't stereo, while it runs, and is removed when the run ends, whether it succeeds, fails or is [stopped](#stopping). A run killed outright, by SIGKILL (`kill -9`) or a crash, leaves its `.prepare-*` directory behind, and later runs don't sweep it: delete it by hand. Either way, a failed or stopped step leaves no output, never a partial one, and a file `prepare` reuses is a finished one.
+Each output appears whole or not at all. `song.wav`, `source.mid` and `melody.mid` are written by pianoize to a scratch file beside their destination and renamed into place. The tools write `transcription.mid`, `cover.mid` and `stems.npz` into a scratch directory, `.prepare-*` in `DIR`, from which each is renamed into place once its step succeeds. The scratch directory also holds tsumugi's stems, and the two-channel copy of a recording that isn't stereo, while it runs. `prepare` cleans up when it succeeds, fails or is [stopped](#stopping). On Windows, if removal fails, it retries for a few seconds, then prints the path of any leftover directory without changing the result. A run killed outright, by SIGKILL (`kill -9`) or a crash, leaves its `.prepare-*` directory behind, and later runs don't sweep it: delete it by hand. Either way, a failed or stopped step leaves no output, never a partial one, and a file `prepare` reuses is a finished one.
 
 ### Stopping
 
-Ctrl-C, `kill` (SIGTERM) and closing the terminal (SIGHUP) stop it the same way: a running tool is terminated and waited for, the scratch directory is removed, and `prepare` exits 130 with no message. The outputs finished before the stop stay, for the next run to reuse.
+Ctrl-C, `kill` (SIGTERM) and closing the terminal (SIGHUP) stop it the same way: a running tool is terminated and waited for, then `prepare` tries to remove the scratch directory and exits 130. The outputs finished before the stop stay, for the next run to reuse.
 
 ### Errors
 
