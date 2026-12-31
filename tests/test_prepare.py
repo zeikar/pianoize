@@ -2,6 +2,8 @@ import os
 import re
 import signal
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import DEFAULT, Mock
 
 import mido
 import numpy as np
@@ -11,7 +13,7 @@ from conftest import SAMPLE_RATE
 from test_steady import bent_transcription, random_transcription
 from typer.testing import CliRunner
 
-from pianoize import notes, tsumugi
+from pianoize import notes, prepare_cli, tsumugi
 from pianoize.cli import app
 from pianoize.prepare_cli import _stereo
 
@@ -47,6 +49,72 @@ def listing(out: Path) -> list[str]:
 
 def option(argv: list[str], name: str) -> str:
     return argv[argv.index(name) + 1]
+
+
+@pytest.fixture
+def busy_scratch(monkeypatch):
+    # Exercise the Windows branch on either host without affecting other temporary directories.
+    monkeypatch.setattr(prepare_cli, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(prepare_cli, "shutil", Mock(wraps=prepare_cli.shutil))
+    delays = []
+    monkeypatch.setattr(prepare_cli, "time", Mock(wraps=prepare_cli.time, sleep=delays.append))
+    return prepare_cli.shutil.rmtree, delays
+
+
+def test_prepare_retries_scratch_cleanup(busy_scratch, fake_install, flac, tmp_path):
+    remove, delays = busy_scratch
+    remove.side_effect = [PermissionError("busy"), DEFAULT]
+    out = tmp_path / "out"
+    result = prepare(flac, "-o", out)
+
+    assert result.exit_code == 0, result.output
+    assert remove.call_count == 2 and delays == [0.5]
+    assert not list(out.glob(".prepare-*"))
+    assert ".prepare-" not in result.stderr
+
+
+@pytest.mark.parametrize("filename_type", [Path, str])
+def test_prepare_scratch_already_gone(busy_scratch, tmp_path, capsys, filename_type):
+    remove, delays = busy_scratch
+    with prepare_cli._scratch(tmp_path) as scratch:
+        scratch.rmdir()
+        remove.side_effect = FileNotFoundError(2, "gone", filename_type(scratch))
+    assert remove.call_count == 1 and not delays
+    assert not capsys.readouterr().err
+
+
+def test_prepare_retries_inaccessible_scratch(busy_scratch, tmp_path, capsys, monkeypatch):
+    remove, delays = busy_scratch
+    with monkeypatch.context() as patch, prepare_cli._scratch(tmp_path) as scratch:
+        remove.side_effect = PermissionError(13, "denied", scratch)
+        # Python 3.14 also returns False for inaccessible paths.
+        patch.setattr(Path, "exists", lambda self: False)
+    assert remove.call_count == 7 and delays == [0.5] * 6
+    assert scratch.is_dir() and str(scratch) in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("error", "code"),
+    [(None, 0), (tsumugi.TsumugiError("step failed"), 1), (KeyboardInterrupt(), 130)],
+)
+def test_prepare_reports_leftover_scratch(
+    busy_scratch, fake_install, flac, tmp_path, monkeypatch, error, code
+):
+    remove, delays = busy_scratch
+    remove.side_effect = PermissionError("busy")
+    if error:
+        monkeypatch.setattr(tsumugi, "transcribe", Mock(side_effect=error))
+    out = tmp_path / "out"
+    result = prepare(flac, "-o", out)
+
+    assert result.exit_code == code, result.output
+    assert remove.call_count == 7 and delays == [0.5] * 6
+    [scratch] = out.glob(".prepare-*")
+    assert scratch.is_dir() and str(scratch) in result.stderr
+    if code == 0:
+        assert (out / "stems.npz").is_file()
+    elif code == 1:
+        assert "error: step failed" in result.stderr
 
 
 def test_prepare_writes_the_six_files_and_a_summary(fake_install, flac, tmp_path):

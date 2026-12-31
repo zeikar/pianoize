@@ -5,8 +5,11 @@ rest of the CLI."""
 from __future__ import annotations
 
 import shutil
+import sys
 import tempfile
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Annotated
 
@@ -237,6 +240,32 @@ def _summary(wav: Path, source: Path, melody: Path, cover: Path, table: Path) ->
     typer.echo(f"stems.npz: {loaded.seconds:.1f} s, {', '.join(loaded.stems)}")
 
 
+@contextmanager
+def _scratch(out_dir: Path) -> Iterator[Path]:
+    if sys.platform != "win32":
+        with tempfile.TemporaryDirectory(dir=out_dir, prefix=".prepare-") as tmp:
+            yield Path(tmp)
+        return
+
+    scratch = Path(tempfile.mkdtemp(dir=out_dir, prefix=".prepare-"))
+    try:
+        yield scratch
+    finally:
+        # Windows may still have a file open. Give it three seconds to close.
+        for attempt in range(7):
+            if attempt:
+                time.sleep(0.5)
+            try:
+                shutil.rmtree(scratch)
+                break
+            except OSError as exc:
+                if isinstance(exc, FileNotFoundError) and str(exc.filename) == str(scratch):
+                    break
+        else:
+            with suppress(OSError, ValueError):  # A closed stderr mustn't hide the step's error.
+                typer.echo(f"warning: could not remove scratch directory {scratch}", err=True)
+
+
 @app.command()
 def prepare(
     audio: Annotated[
@@ -313,9 +342,7 @@ def prepare(
         )
     _check_terms(transcription, source, sheetsage)
     try:
-        # The tools write here, and a failed or stopped step leaves nothing behind.
-        with tempfile.TemporaryDirectory(dir=out_dir, prefix=".prepare-") as tmp:
-            scratch = Path(tmp)
+        with _scratch(out_dir) as scratch:
             if not _reusing(wav):
                 _decode(audio, wav)
             # A source.mid already made never looks for its transcription, so a directory from

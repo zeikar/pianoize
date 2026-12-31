@@ -109,7 +109,7 @@ What the video shows is under [Rendering](#rendering).
 - **The logs** keep the tools' output in order, a line at a time, and leave out the `@@` lines the worker streams to Cover Studio's page.
 - **The melody goes through `grid.build`,** keeping only the `melody` track with `source.mid`'s tempo changes and time signatures, so it carries no chord markers and reads on the tempo map the cover is built from.
 - **The stems are measured into a table and not kept,** for disk space: six stems of a song are far larger than the table, which holds what the audio check reads. The table, `stems.npz`, stays in the song's folder ([the audio check](#the-audio-check)).
-- **A stopped `prepare` exits 130** and removes its scratch directory.
+- **A stopped `prepare` exits 130** and tries to remove its scratch directory. On Windows, a file may still be open, so it retries briefly and reports the path if cleanup fails.
 - **The transcription is kept.** tsumugi's transcriber is not deterministic, so each transcription is one draw: `transcription.mid` is kept and reused rather than made again. The cover is generated with seed 0.
 
 ### The steady tempo grid
