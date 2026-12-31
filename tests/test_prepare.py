@@ -73,6 +73,26 @@ def test_prepare_retries_scratch_cleanup(busy_scratch, fake_install, flac, tmp_p
     assert ".prepare-" not in result.stderr
 
 
+@pytest.mark.parametrize("filename_type", [Path, str])
+def test_prepare_scratch_already_gone(busy_scratch, tmp_path, capsys, filename_type):
+    remove, delays = busy_scratch
+    with prepare_cli._scratch(tmp_path) as scratch:
+        scratch.rmdir()
+        remove.side_effect = FileNotFoundError(2, "gone", filename_type(scratch))
+    assert remove.call_count == 1 and not delays
+    assert not capsys.readouterr().err
+
+
+def test_prepare_retries_inaccessible_scratch(busy_scratch, tmp_path, capsys, monkeypatch):
+    remove, delays = busy_scratch
+    with monkeypatch.context() as patch, prepare_cli._scratch(tmp_path) as scratch:
+        remove.side_effect = PermissionError(13, "denied", scratch)
+        # Python 3.14 also returns False for inaccessible paths.
+        patch.setattr(Path, "exists", lambda self: False)
+    assert remove.call_count == 7 and delays == [0.5] * 6
+    assert scratch.is_dir() and str(scratch) in capsys.readouterr().err
+
+
 @pytest.mark.parametrize(
     ("error", "code"),
     [(None, 0), (tsumugi.TsumugiError("step failed"), 1), (KeyboardInterrupt(), 130)],

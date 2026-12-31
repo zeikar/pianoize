@@ -259,7 +259,7 @@ def _scratch(out_dir: Path) -> Iterator[Path]:
                 shutil.rmtree(scratch)
                 break
             except OSError as exc:
-                if isinstance(exc, FileNotFoundError) and exc.filename == str(scratch):
+                if isinstance(exc, FileNotFoundError) and str(exc.filename) == str(scratch):
                     break
         else:
             with suppress(OSError, ValueError):  # A closed stderr mustn't hide the step's error.
