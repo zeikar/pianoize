@@ -1,6 +1,5 @@
 import os
 import re
-import shutil
 import signal
 from pathlib import Path
 from types import SimpleNamespace
@@ -56,12 +55,10 @@ def option(argv: list[str], name: str) -> str:
 def busy_scratch(monkeypatch):
     # Exercise the Windows branch on either host without affecting other temporary directories.
     monkeypatch.setattr(prepare_cli, "sys", SimpleNamespace(platform="win32"))
-    tools = Mock(wraps=shutil)
-    monkeypatch.setattr(prepare_cli, "shutil", tools)
+    monkeypatch.setattr(prepare_cli, "shutil", Mock(wraps=prepare_cli.shutil))
     delays = []
-    clock = SimpleNamespace(monotonic=prepare_cli.time.monotonic, sleep=delays.append)
-    monkeypatch.setattr(prepare_cli, "time", clock)
-    return tools.rmtree, delays
+    monkeypatch.setattr(prepare_cli, "time", Mock(wraps=prepare_cli.time, sleep=delays.append))
+    return prepare_cli.shutil.rmtree, delays
 
 
 def test_prepare_retries_scratch_cleanup(busy_scratch, fake_install, flac, tmp_path):

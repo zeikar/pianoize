@@ -258,8 +258,9 @@ def _scratch(out_dir: Path) -> Iterator[Path]:
             try:
                 shutil.rmtree(scratch)
                 break
-            except OSError:
-                pass
+            except OSError as exc:
+                if isinstance(exc, FileNotFoundError) and exc.filename == str(scratch):
+                    break
         else:
             with suppress(OSError, ValueError):  # A closed stderr mustn't hide the step's error.
                 typer.echo(f"warning: could not remove scratch directory {scratch}", err=True)
