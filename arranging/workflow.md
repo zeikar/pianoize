@@ -135,7 +135,7 @@ pianoize's commands are deterministic and never call an LLM. You write two text 
 - bars 60-63: a breakdown, the drums on the downbeat only, the band holding its chords
 ## Into each section
 - chorus 1, bar 20: the strings' run, thinned to six sixteenths on `M`
-- last chorus, bar 63: the toms alone; the last chord struck in their rhythm
+- last chorus, bar 63: the toms alone; the last chord struck with them, on the beats
 - verse 2, bar 36: nothing runs into it
 ## Inferred, filled and copied
 - bar 18: `C` drops the chord; G inferred from the bass and the repeat at bar 34
