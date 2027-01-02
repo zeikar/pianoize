@@ -307,10 +307,10 @@ With `--source`, a second list follows the backing's: each bar a `bars A-B = C-D
 
 `pianoize read-stem STEMS.npz --cover COVER.mid --stem STEM --bars A-B` prints what one stem of the table sounds in bars A to B, sixteenth by sixteenth, with no transcription beside it. `check-line` lists a sound only where no track of the stem has a note, so a phrase the transcription lost under a strummed chord or a pad is never listed; this is the table's own reading of such a bar. It writes no file.
 
-- **The stem** is one the table holds: `vocals`, `guitar`, `other` or `piano`. The cover gives the meter and the tempo map, as `check-line` takes them. `--bars` is required: the command is for the few bars in doubt, not for a song. A bar past the table's end prints its header and no reading, as a silent one does.
+- **The stem** is one the table holds: `vocals`, `guitar`, `other` or `piano`, or `guitar-centre`, a lead guitar without the rhythm guitars doubled left and right ([the stem table](preparing.md#the-stem-table)). The cover gives the meter and the tempo map, as `check-line` takes them. `--bars` is required: the command is for the few bars in doubt or a solo, not for a song. A bar past the table's end prints its header and no reading, as a silent one does.
 - **The readings.** A sixteenth's frames are those centred in it.
   - On `guitar`, `other` and `piano`, each semitone's level is its mean over them. The sixteenth sounds when the loudest is within 30 dB of the stem's loud level. Its readings are the peaks, a semitone louder than the one under it and no quieter than the one over it, within 10 dB of the loudest: the three loudest, loudest first, a tie going lower.
-  - On `vocals` it sounds when half its frames or more do, and its one reading is their commonest pitch, a tie going lower, its level the mean of the frames at that pitch.
+  - On `vocals` and `guitar-centre` it sounds when half its frames or more do, and its one reading is their commonest pitch, a tie going lower, its level the mean of the frames at that pitch.
   - A reading's level is in dB against the stem's loud level, the one `check-line` reads against.
 - **The output** is two lines a bar, headed as the dump heads one: `=== bar N  m:ss.ss`, then the stem's name and each sixteenth that sounds, `POSITION:PITCH(LEVEL)`, its readings comma-separated. A made-up example:
 
@@ -320,7 +320,7 @@ With `--source`, a second list follows the backing's: each bar a `bars A-B = C-D
   ```
 
 - **It is evidence, not the answer key.** An instrument's overtones can outweigh its note, a distorted or bright one's most of all, so a reading can sit an octave or two over what is played: its pitch name is firmer than its octave. A stem holds every instrument the splitter put there, and the three readings are whichever are loudest, a chord's tones among them.
-- **Errors.** A table it can't read and a stem the table doesn't hold print `error: STEMS.npz: …`, the stem's as `check-line` words it, and a type 2 cover or one whose meter can't be read `error: COVER.mid: …`; each exits 1. A `--bars` that is not `A-B` is a usage error, exit 2.
+- **Errors.** A table it can't read and a stem the table doesn't hold, `guitar-centre` in one made before 0.29.0 among them, print `error: STEMS.npz: …`, the stem's as `check-line` words it or, for the centre, saying how to add it, and a type 2 cover or one whose meter can't be read `error: COVER.mid: …`; each exits 1. A `--bars` that is not `A-B` is a usage error, exit 2.
 
 ## Comparing a melody's repeats
 
@@ -424,7 +424,7 @@ The rest is in rule files the skills share, in `arranging/`: `SKILL.md` points t
 - `workflow.md`: the arranger's rules, commands, steps, `notes.md` outline and report. The arranger reads it first, then the three other files the prompt names.
 - `reading-the-dump.md`: how to read the [dump](#dumping) into `notes.md`: the lines, the markers, the chords, the hits and stops, the drums, the melody and the instrument lines.
 - `arranging-rules.md`: the judgment every arrangement shares: the feel, the sections where no one sings, the bars that run into a section, what to take from the band, inferring, the transcription's errors, velocity, readability, the pedal, the chords and how to fix each finding of the check.
-- `instrumental-solos.md`: an improvised instrumental solo, written as arpeggios that follow its phrases rather than transcribed; `arranging-rules.md` sends the arranger to it where a section has one.
+- `instrumental-solos.md`: an improvised instrumental solo, written as arpeggios that follow its phrases rather than transcribed, or from the recording where the user asks for its own line; `arranging-rules.md` sends the arranger to it where a section has one.
 - `piano-led-sections.md`: a section the band's piano carries, written from that piano's part in both hands and read against it by [`check-piano`](#checking-a-piano-led-section); `front-end-transcription.md` sends the arranger to it, and `front-end-nds.md` in a playable or intermediate arrangement.
 - `audio-check.md`: [`check-line`](#checking-a-line-against-the-audio) on the melody and each section's tune, how to weigh its list, [`read-stem`](#reading-a-stem) on a bar where the transcription lost a line, and the lines it can't cover; `front-end-transcription.md` sends the arranger to it where the prompt gives a stem table, so it applies on the transcription paths.
 - `front-end-cover.md`: the cover regridded, its notes, the melody off it, and the comparison with the band.

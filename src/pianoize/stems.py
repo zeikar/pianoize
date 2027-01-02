@@ -2,8 +2,10 @@
 flagged: the stem table is evidence like the transcription, with errors of its own (the tracker's
 octave slips, a backing voice, reverb). The table, `stems.npz`, is what `prepare` measures from
 the separated stems: on `vocals`, a pitch and a level per frame; on `guitar`, `other` and `piano`,
-a level per semitone per frame. No threshold is an absolute level: a level is read against the
-stem's loud level or against the line's own notes. On a line's notes, in seconds:
+a level per semitone per frame; and for `read-stem` alone, `guitar-centre`, a pitch and a level
+per frame of what the guitar stem's two channels share. No threshold is an absolute level: a
+level is read against the stem's loud level or against the line's own notes. On a line's notes, in
+seconds:
 
 - a frame's reading is, on the vocals, its pitch and its level; on a levels stem, for a note at
   pitch p, the lead, the loudest semitone from p - LEAD_SEMITONES to p + LEAD_SEMITONES, a tie
@@ -49,9 +51,9 @@ is in doubt where it has notes, which no stretch covers. A sixteenth's frames ar
 in it. On a levels stem each semitone's level is its mean over them, and the sixteenth sounds
 when the loudest is within SOUNDING_DB of the stem's loud level; its readings are the peaks, a
 semitone louder than the one under it and no quieter than the one over it, within CARRY_DB of
-the loudest, the SLOT_PITCHES loudest of them, a tie going lower. On the vocals it sounds when
-half its frames or more do, and its one reading is their commonest rounded pitch, a tie going
-lower. A reading's level is against the stem's loud level."""
+the loudest, the SLOT_PITCHES loudest of them, a tie going lower. On the vocals and on
+`guitar-centre` it sounds when half its frames or more do, and its one reading is their commonest
+rounded pitch, a tie going lower. A reading's level is against the stem's loud level."""
 
 import itertools
 import zipfile
@@ -73,6 +75,7 @@ from .playability import SUNG_MIN
 VERSION = 1
 LEVEL_STEMS = ("guitar", "other", "piano")
 PITCH_STEM = "vocals"
+CENTRE_STEM = "guitar-centre"  # a lead guitar without the rhythm guitars doubled either side
 
 LOUD_PERCENTILE = 95  # the stem's loud level is not its single loudest frame, a peak
 LOUD_WITHIN_DB = 40  # its quiet frames left out, a stem silent most of the song still has one
@@ -155,7 +158,9 @@ _ARRAYS = (
     "vocals_high",
     "vocals_level",
 )
-_PER_FRAME = (*LEVEL_STEMS, "vocals_pitch", "vocals_level")
+# A table made before they were measured holds neither.
+_CENTRE = ("guitar_centre_pitch", "guitar_centre_level")
+_PER_FRAME = (*LEVEL_STEMS, "vocals_pitch", "vocals_level", *_CENTRE)
 
 
 class StemsError(ValueError):
@@ -174,6 +179,7 @@ class Table:
     vocals_low: int  # the pitch tracker's range, as MIDI pitches
     vocals_high: int
     vocals_level: np.ndarray
+    centre: tuple[np.ndarray, np.ndarray] | None = None  # its pitch and level, as the vocals'
 
     @property
     def stems(self) -> tuple[str, ...]:
@@ -187,8 +193,20 @@ class Table:
         """Raise StemsError unless the table holds `stem`."""
         if stem not in self.stems:
             reason = "is not measured" if stem in STEM_OF.values() else "is not in the table"
+            if stem == CENTRE_STEM:
+                reason = "is for read-stem alone"
             raise StemsError(
                 f"stem {stem!r} {reason}; name one with --stem: {', '.join(self.stems)}"
+            )
+
+    def readable(self, stem: str) -> None:
+        """Raise StemsError unless `heard` can read `stem`: a measured one or the centre."""
+        if stem != CENTRE_STEM:
+            self.measured(stem)
+        elif self.centre is None:
+            raise StemsError(
+                f"stem {stem!r} is not in this table, which an older pianoize made; to add it, "
+                "delete the table and run prepare again"
             )
 
 
@@ -216,10 +234,11 @@ def load(path: Path) -> Table:
         raise StemsError("missing array version")
     if int(arrays["version"]) != VERSION:
         raise StemsError(f"version {int(arrays['version'])}; this pianoize reads {VERSION}")
-    missing = [name for name in _ARRAYS if name not in arrays]
+    centred = any(name in arrays for name in _CENTRE)
+    missing = [name for name in (*_ARRAYS, *_CENTRE * centred) if name not in arrays]
     if missing:
         raise StemsError(f"missing array{'s' * (len(missing) > 1)} {', '.join(missing)}")
-    counts = {name: arrays[name].shape[-1] for name in _PER_FRAME}
+    counts = {name: arrays[name].shape[-1] for name in _PER_FRAME if name in arrays}
     if len(set(counts.values())) > 1:
         listed = ", ".join(f"{name} {count}" for name, count in counts.items())
         raise StemsError(f"arrays of unequal frame counts: {listed}")
@@ -233,6 +252,12 @@ def load(path: Path) -> Table:
         vocals_low=int(arrays["vocals_low"]),
         vocals_high=int(arrays["vocals_high"]),
         vocals_level=_decibels(arrays["vocals_level"]),
+        centre=(
+            arrays["guitar_centre_pitch"].astype(np.float32),
+            _decibels(arrays["guitar_centre_level"]),
+        )
+        if centred
+        else None,
     )
 
 
@@ -474,10 +499,13 @@ def heard(table: Table, stem: str, spans: list[tuple[float, float]]) -> list[lis
     level in dB against the stem's loud level, rounded. A span that doesn't sound has none."""
     centres = np.arange(len(table.vocals_level)) * table.frame_seconds
     found: list[list[tuple[int, int]]] = []
-    if stem == PITCH_STEM:
-        loud = _loud(table.vocals_level)
-        pitched = ~np.isnan(table.vocals_pitch) & _sounds(table.vocals_level, loud)
-        rounded = np.rint(np.nan_to_num(table.vocals_pitch)).astype(int)
+    if stem in (PITCH_STEM, CENTRE_STEM):
+        voice = (table.vocals_pitch, table.vocals_level) if stem == PITCH_STEM else table.centre
+        assert voice is not None  # Table.readable
+        sung_pitch, sung_level = voice
+        loud = _loud(sung_level)
+        pitched = ~np.isnan(sung_pitch) & _sounds(sung_level, loud)
+        rounded = np.rint(np.nan_to_num(sung_pitch)).astype(int)
         for start, end in spans:
             span = slice(*np.searchsorted(centres, [start, end]))
             sung = rounded[span][pitched[span]]
@@ -486,7 +514,7 @@ def heard(table: Table, stem: str, spans: list[tuple[float, float]]) -> list[lis
                 continue
             counts = Counter(sung.tolist())
             pitch = min(counts, key=lambda p: (-counts[p], p))
-            level = table.vocals_level[span][pitched[span] & (rounded[span] == pitch)].mean()
+            level = sung_level[span][pitched[span] & (rounded[span] == pitch)].mean()
             found.append([(pitch, round(float(level) - loud))])
         return found
     rows = table.levels[stem]

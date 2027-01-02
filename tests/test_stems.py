@@ -887,6 +887,37 @@ def test_read_stem_names_a_stem_it_cannot_read(tmp_path, read_stem, stem, messag
     assert result.output == f"error: {tmp_path / 'stems.npz'}: {message}\n"
 
 
+def test_the_guitars_centre_is_read_as_the_vocals_are(stem_table):
+    lead = Voice().sing(100, 120, 76.2, -3).sing(120, 140, 78, -3)
+    table = stems.load(stem_table(FRAMES, centre=(lead.pitch, lead.level)))
+    assert table.stems == ("guitar", "other", "piano", "vocals")  # check-line's, without it
+    spans = [(t(100), t(120)), (t(120), t(140)), (t(200), t(220))]
+    assert stems.heard(table, "guitar-centre", spans) == [[(76, 0)], [(78, 0)], []]
+
+
+def test_a_table_from_before_the_centre_says_how_to_add_it(tmp_path, read_stem):
+    result = read_stem("--stem", "guitar-centre", "--bars", "1-1")
+    assert result.exit_code == 1
+    assert result.output == (
+        f"error: {tmp_path / 'stems.npz'}: stem 'guitar-centre' is not in this table, which an "
+        "older pianoize made; to add it, delete the table and run prepare again\n"
+    )
+
+
+def test_half_a_centre_is_refused(stem_table):
+    lead = Voice().sing(100, 120, 76)
+    path = rewrite(stem_table(FRAMES, centre=(lead.pitch, lead.level)), guitar_centre_level=None)
+    with pytest.raises(stems.StemsError, match="^missing array guitar_centre_level$"):
+        stems.load(path)
+
+
+def test_check_line_does_not_take_the_centre(stem_table):
+    lead = Voice().sing(100, 120, 76)
+    table = stems.load(stem_table(FRAMES, centre=(lead.pitch, lead.level)))
+    with pytest.raises(stems.StemsError, match="'guitar-centre' is for read-stem alone"):
+        table.measured("guitar-centre")
+
+
 def test_read_stem_needs_its_bars(read_stem):
     result = read_stem("--stem", "other")
     assert result.exit_code == 2

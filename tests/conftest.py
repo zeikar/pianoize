@@ -120,10 +120,12 @@ def write_stem_table(
     levels: dict[str, np.ndarray] | None = None,
     pitch: np.ndarray | None = None,
     level: np.ndarray | None = None,
+    centre: tuple[np.ndarray, np.ndarray] | None = None,
 ) -> Path:
     """Writes a stem table of `frames` frames to `path` as prepare's worker does and returns the
     path: `levels` maps a levels stem to its 72 semitone rows from C2 by frames, `pitch` is the
     vocals' fractional MIDI pitch per frame, NaN where unvoiced, and `level` their level per frame.
+    `centre` is the same pair for guitar-centre; without it the table is one from before it.
     Levels are in dB, scaled to the table's bytes; a stem left out is at the scale's floor, and
     the vocals unvoiced."""
 
@@ -149,6 +151,14 @@ def write_stem_table(
         vocals_low=45,
         vocals_high=84,
         vocals_level=scaled(floor if level is None else level, (frames,)),
+        **(
+            {}
+            if centre is None
+            else {
+                "guitar_centre_pitch": np.asarray(centre[0], np.float32),
+                "guitar_centre_level": scaled(centre[1], (frames,)),
+            }
+        ),
     )
     return path
 
@@ -157,8 +167,8 @@ def write_stem_table(
 def stem_table(tmp_path: Path) -> Callable[..., Path]:
     """write_stem_table to tmp_path/stems.npz."""
 
-    def write(frames: int, levels=None, pitch=None, level=None) -> Path:
-        return write_stem_table(tmp_path / "stems.npz", frames, levels, pitch, level)
+    def write(frames: int, levels=None, pitch=None, level=None, centre=None) -> Path:
+        return write_stem_table(tmp_path / "stems.npz", frames, levels, pitch, level, centre)
 
     return write
 

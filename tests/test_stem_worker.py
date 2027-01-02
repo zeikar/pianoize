@@ -58,6 +58,7 @@ def test_the_worker_measures_synthesized_stems(tmp_path, tick_midi):
     assert (middle.argmax(axis=0) + table.low_pitch == 69).all()
     assert np.allclose(table.vocals_pitch[frames(0.2, 0.8)], 57, atol=0.2)
     assert np.isnan(table.vocals_pitch[frames(1.2, 1.8)]).all()
+    assert np.isnan(table.centre[0]).all()  # the silent guitar's
 
     def track(name, notes):
         meta = [(0, mido.MetaMessage("track_name", name=name))]
@@ -76,6 +77,33 @@ def test_the_worker_measures_synthesized_stems(tmp_path, tick_midi):
         result = CliRunner().invoke(app, argv)
         assert result.exit_code == 0, result.output
         assert result.output == f"audio check: {stem}, 0 of 1 notes unsupported, 0 untranscribed\n"
+
+
+def test_the_centre_keeps_a_lead_and_drops_guitars_doubled_either_side(tmp_path):
+    """A lead at E5 in both channels, under a louder guitar at G3 on each side, the two a quarter
+    turn apart as two takes' phases are on average."""
+    directory = tmp_path / "stems" / "song"
+    silence = np.zeros(SECONDS * SAMPLE_RATE)
+    for stem in ("other", "piano", "vocals"):
+        _stereo(directory / f"song_{stem}.wav", silence)
+    t = np.arange(SECONDS * SAMPLE_RATE) / SAMPLE_RATE
+    lead = 0.15 * np.sin(2 * np.pi * 659.26 * t)
+    left, right = 0.4 * np.sin(2 * np.pi * 196 * t), 0.4 * np.cos(2 * np.pi * 196 * t)
+    sides = np.stack([lead + left, lead + right], axis=1)
+    soundfile.write(directory / "song_guitar.wav", sides.astype(np.float32), SAMPLE_RATE)
+    out = tmp_path / "stems.npz"
+
+    done = subprocess.run(
+        [Install.from_env().tsumugi_python, tsumugi.STEM_WORKER, "--stems", directory,
+         "--out", out],
+        capture_output=True, text=True,
+    )  # fmt: skip
+
+    assert done.returncode == 0, done.stderr
+    table = stems.load(out)
+    spans = [(0.5, 0.75), (1.0, 1.25)]
+    assert [slot[0][0] for slot in stems.heard(table, "guitar", spans)] == [55, 55]
+    assert [slot[0][0] for slot in stems.heard(table, "guitar-centre", spans)] == [76, 76]
 
 
 def test_measure_separates_and_measures_a_recording(tmp_path):

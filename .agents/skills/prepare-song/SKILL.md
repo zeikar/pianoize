@@ -77,7 +77,7 @@ All in `<song>`:
 | `melody.mid` | `prepare` | the `melody` track, or the track `--melody-track` names, on `source.mid`'s tempo changes and time signatures; none on an instrumental without it |
 | `cover.mid` | `prepare --cover`, with tsumugi-piano-cover | the piano cover generated from `source.mid`, seed 0 |
 | `transcribe.log` | `prepare` | tsumugi's output: its progress, and its error after a failure; it names SheetSage2-Refined where `--sheetsage` ran it, which is what the video's terms are read from |
-| `stems.npz` | `prepare`, with tsumugi's stem splitter | the stem table: per frame, the vocals' pitch and level and a level per semitone for the guitar, other and piano stems; the stems themselves are not kept |
+| `stems.npz` | `prepare`, with tsumugi's stem splitter | the stem table: per frame, the vocals' pitch and level and a level per semitone for the guitar, other and piano stems, and the pitch and level of the guitar's centre; the stems themselves are not kept |
 | `generate.log` | `prepare --cover` | the generator's output |
 | `stems.log` | `prepare` | the stem splitter's and the table worker's output |
 

@@ -3,7 +3,7 @@
 splitter's `<name>_<stem>.wav` at 44.1 kHz.
 
 tsumugi's interpreter runs it, after tsumugi's stem splitter, so it imports only what that
-environment holds (numpy, soundfile, librosa) and nothing of pianoize, which is not installed
+environment holds (numpy, scipy, soundfile, librosa) and nothing of pianoize, which is not installed
 there. It sits alone in its directory because the interpreter puts a script's directory first on
 sys.path, where pianoize's module names (`notes`, `files`, `cli`) would shadow the libraries'."""
 
@@ -14,6 +14,7 @@ from pathlib import Path
 import librosa
 import numpy as np
 import soundfile
+from scipy.ndimage import uniform_filter
 
 VERSION = 1
 SAMPLE_RATE = 44100  # the splitter's
@@ -23,10 +24,15 @@ SEMITONES = 72  # C2 to B7
 BINS_PER_SEMITONE = 3
 LEVEL_STEMS = ("guitar", "other", "piano")
 # pyin's rate and hop, a frame of the same length as HOP at SAMPLE_RATE.
-VOCALS_RATE = 22050
-VOCALS_HOP = 256
-VOCALS_FRAME = 2048
+PITCH_RATE = 22050
+PITCH_HOP = 256
+PITCH_FRAME = 2048
 VOCALS_LOW, VOCALS_HIGH = 45, 84  # A2 to C6, the range pyin tracks
+# D3, over a rhythm guitar's low roots, to A6, the 24th fret's E6 with room for a bend.
+CENTRE_LOW, CENTRE_HIGH = 50, 93
+CENTRE_FFT = 4096
+CENTRE_HOP = 1024
+CENTRE_SMOOTH = (3, 7)  # bins by frames the channels' likeness is averaged over
 
 
 def find(directory: Path, stem: str) -> Path:
@@ -37,11 +43,26 @@ def find(directory: Path, stem: str) -> Path:
 
 
 def read(path: Path) -> np.ndarray:
-    """The WAV at `path`, its channels averaged."""
+    """The WAV at `path`, samples by channels."""
     signal, rate = soundfile.read(path, dtype="float32", always_2d=True)
     if rate != SAMPLE_RATE:
         sys.exit(f"stem worker: {path} is at {rate} Hz, not the splitter's {SAMPLE_RATE}")
-    return signal.mean(axis=1)
+    return signal
+
+
+def centre(signal: np.ndarray) -> np.ndarray:
+    """What the two channels share: each cell of their average's spectrum times the square of the
+    channels' likeness around it, 1 where they are the same and 0 where unrelated. Rhythm guitars
+    doubled left and right drop out, and a lead panned to the middle stays."""
+    left, right = (
+        librosa.stft(channel, n_fft=CENTRE_FFT, hop_length=CENTRE_HOP)
+        for channel in (signal[:, 0], signal[:, -1])
+    )
+    shared = uniform_filter((left * right.conj()).real, CENTRE_SMOOTH)
+    power = uniform_filter(np.abs(left) ** 2 + np.abs(right) ** 2, CENTRE_SMOOTH)
+    likeness = np.clip(2 * shared / np.maximum(power, 1e-12), 0, 1)
+    middle = (left + right) / 2 * likeness**2
+    return librosa.istft(middle, hop_length=CENTRE_HOP, length=len(signal))
 
 
 def semitones(signal: np.ndarray) -> np.ndarray:
@@ -58,19 +79,19 @@ def semitones(signal: np.ndarray) -> np.ndarray:
     return np.abs(bins).reshape(SEMITONES, BINS_PER_SEMITONE, -1).max(axis=1)
 
 
-def vocals(signal: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """The vocals' pitch per frame as a fractional MIDI number, NaN where unvoiced, and their
-    RMS."""
-    signal = librosa.resample(signal, orig_sr=SAMPLE_RATE, target_sr=VOCALS_RATE)
+def voice(signal: np.ndarray, low: int, high: int) -> tuple[np.ndarray, np.ndarray]:
+    """One voice's pitch per frame as a fractional MIDI number from `low` to `high`, NaN where
+    unvoiced, and its RMS."""
+    signal = librosa.resample(signal, orig_sr=SAMPLE_RATE, target_sr=PITCH_RATE)
     f0, _, _ = librosa.pyin(
         signal,
-        fmin=librosa.midi_to_hz(VOCALS_LOW),
-        fmax=librosa.midi_to_hz(VOCALS_HIGH),
-        sr=VOCALS_RATE,
-        frame_length=VOCALS_FRAME,
-        hop_length=VOCALS_HOP,
+        fmin=librosa.midi_to_hz(low),
+        fmax=librosa.midi_to_hz(high),
+        sr=PITCH_RATE,
+        frame_length=PITCH_FRAME,
+        hop_length=PITCH_HOP,
     )
-    rms = librosa.feature.rms(y=signal, frame_length=VOCALS_FRAME, hop_length=VOCALS_HOP)[0]
+    rms = librosa.feature.rms(y=signal, frame_length=PITCH_FRAME, hop_length=PITCH_HOP)[0]
     return librosa.hz_to_midi(f0).astype(np.float32), rms
 
 
@@ -92,11 +113,13 @@ def main() -> None:
     args = parser.parse_args()
     # Found first, so a missing stem fails before the minutes of measuring.
     paths = {stem: find(args.stems, stem) for stem in (*LEVEL_STEMS, "vocals")}
-    levels = {stem: semitones(read(paths[stem])) for stem in LEVEL_STEMS}
-    pitch, rms = vocals(read(paths["vocals"]))
+    levels = {stem: semitones(read(paths[stem]).mean(axis=1)) for stem in LEVEL_STEMS}
+    pitch, rms = voice(read(paths["vocals"]).mean(axis=1), VOCALS_LOW, VOCALS_HIGH)
+    lead, lead_rms = voice(centre(read(paths["guitar"])), CENTRE_LOW, CENTRE_HIGH)
     # The readings' frame counts differ by the last frame or so; cut before scaling, so each
     # stem's loudest is in the table.
-    frames = min(len(pitch), len(rms), *(rows.shape[1] for rows in levels.values()))
+    tracks = (pitch, rms, lead, lead_rms)
+    frames = min(*map(len, tracks), *(rows.shape[1] for rows in levels.values()))
     # Written to the file object, as savez_compressed adds `.npz` to a name without it.
     with args.out.open("wb") as out:
         np.savez_compressed(
@@ -109,6 +132,8 @@ def main() -> None:
             vocals_low=VOCALS_LOW,
             vocals_high=VOCALS_HIGH,
             vocals_level=scaled(rms[:frames]),
+            guitar_centre_pitch=lead[:frames],
+            guitar_centre_level=scaled(lead_rms[:frames]),
         )
     print(f"{args.out}: {frames} frames")
 

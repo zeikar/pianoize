@@ -443,7 +443,15 @@ def read_stem(
             dir_okay=False,
         ),
     ],
-    stem: Annotated[str, typer.Option("--stem", metavar="STEM", help="The stem to read.")],
+    stem: Annotated[
+        str,
+        typer.Option(
+            "--stem",
+            metavar="STEM",
+            help="The stem to read, or guitar-centre: a lead guitar, without the rhythm guitars "
+            "doubled left and right.",
+        ),
+    ],
     bar_range: Annotated[str, typer.Option("--bars", metavar="A-B", help="The bars to read.")],
 ) -> None:
     """Print what a stem of the recording sounds in bars A to B, sixteenth by sixteenth.
@@ -462,7 +470,7 @@ def read_stem(
         raise _fail(f"{cover}: {exc}") from exc
     try:
         table = stems.load(stems_path)
-        table.measured(stem)
+        table.readable(stem)
     except stems.StemsError as exc:
         raise _fail(f"{stems_path}: {exc}") from exc
     typer.echo(stems.reading(table, stem, meter, notes.tempo_map(midi), selected))
